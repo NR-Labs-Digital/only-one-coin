@@ -2484,7 +2484,10 @@
       "did_not_sit_short": "Não fez",
       "add_grade": "Nota",
       "add_grade_title": "Nota do exame final",
-      "confirm_grade_title": "Confirmar nota do exame final"
+      "confirm_grade_title": "Confirmar nota do exame final",
+      "col_students": "Alunos",
+      "next_class": "Próxima aula",
+      "finished_hint": "Terminou. Fica aqui até a coordenação fechá-la, caso falte alguma nota."
     },
     "class_facts": {
       "code": "Código da turma",
@@ -3035,7 +3038,9 @@
       "demo_state_what": "Ativa: a pessoa já criou a senha ou aceitou o convite. Sem ativar: ainda não. Revogada: não entra mais.",
       "demo_state_how": "Revogar fecha a conta para sempre e aposenta a turma demo.",
       "teach_class_tools_what": "Ferramentas para a aula ao vivo: sortear um aluno, formar grupos, um cronômetro e a ordem de participação, com os nomes dos seus alunos confirmados.",
-      "teach_class_tools_how": "É um protótipo: nada é salvo nem enviado, e ao recarregar a página tudo começa de novo. Não registra presença nem participação."
+      "teach_class_tools_how": "É um protótipo: nada é salvo nem enviado, e ao recarregar a página tudo começa de novo. Não registra presença nem participação.",
+      "teach_card_grades_what": "Quantas notas do registro deste grupo você já lançou, e em que estado ele está.",
+      "teach_card_grades_how": "Lance as notas na turma e envie o registro para revisão antes do prazo. Quando a coordenação confirma, ele sai deste cartão."
     },
     "payment_over_capacity": {
       "badge": "Acima do limite"

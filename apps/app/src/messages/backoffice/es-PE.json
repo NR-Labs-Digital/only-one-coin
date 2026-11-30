@@ -2484,7 +2484,10 @@
       "did_not_sit_short": "No rindió",
       "add_grade": "Nota",
       "add_grade_title": "Nota del examen final",
-      "confirm_grade_title": "Confirmar nota del examen final"
+      "confirm_grade_title": "Confirmar nota del examen final",
+      "col_students": "Alumnos",
+      "next_class": "Próxima clase",
+      "finished_hint": "Terminó. Sigue aquí hasta que coordinación la cierre, por si falta alguna nota."
     },
     "class_facts": {
       "code": "Código del aula",
@@ -3035,7 +3038,9 @@
       "demo_state_what": "Activa: la persona ya creó su contraseña o aceptó la invitación. Sin activar: todavía no. Revocada: ya no entra.",
       "demo_state_how": "Revocar cierra la cuenta para siempre y retira el aula demo.",
       "teach_class_tools_what": "Herramientas para la clase en vivo: sortear un alumno, formar grupos, un temporizador y turnos de participación, con los nombres de tus alumnos confirmados.",
-      "teach_class_tools_how": "Es un prototipo: nada se guarda ni se envía, y al recargar la página todo empieza de nuevo. No registra asistencia ni participación."
+      "teach_class_tools_how": "Es un prototipo: nada se guarda ni se envía, y al recargar la página todo empieza de nuevo. No registra asistencia ni participación.",
+      "teach_card_grades_what": "Cuántas notas del registro de este grupo ya lanzaste, y en qué estado está.",
+      "teach_card_grades_how": "Lánzalas en el aula y envía el registro a revisión antes del plazo. Cuando la coordinación lo confirma, sale de esta tarjeta."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"

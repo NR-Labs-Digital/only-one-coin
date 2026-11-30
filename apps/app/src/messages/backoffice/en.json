@@ -2484,7 +2484,10 @@
       "did_not_sit_short": "Did not sit",
       "add_grade": "Grade",
       "add_grade_title": "Final exam grade",
-      "confirm_grade_title": "Confirm final exam grade"
+      "confirm_grade_title": "Confirm final exam grade",
+      "col_students": "Students",
+      "next_class": "Next class",
+      "finished_hint": "Finished. It stays here until coordination closes it, in case a grade is missing."
     },
     "class_facts": {
       "code": "Class code",
@@ -3035,7 +3038,9 @@
       "demo_state_what": "Active: the person set a password or accepted the invite. Not activated: not yet. Revoked: no longer signs in.",
       "demo_state_how": "Revoking closes the account for good and retires the demo class group.",
       "teach_class_tools_what": "Tools for the live class: pick a student, make groups, a timer and a turn order, with the names of your confirmed students.",
-      "teach_class_tools_how": "It is a prototype: nothing is saved or sent, and reloading the page starts over. It records no attendance or participation."
+      "teach_class_tools_how": "It is a prototype: nothing is saved or sent, and reloading the page starts over. It records no attendance or participation.",
+      "teach_card_grades_what": "How many grades of this group's register you have posted, and its state.",
+      "teach_card_grades_how": "Post them in the class and send the register for review before the deadline. Once coordination confirms it, it leaves this card."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"
