@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js App Router (server components + client islands), next-intl (`bo` namespace, three locales), Tailwind v4, shadcn/ui primitives in `components/ui`, Vitest; Fastify + Zod + Drizzle on the API.
 
-**Spec:** `docs/superpowers/specs/2026-11-30-teacher-portal-redesign-design.md` (section "PR 1 — Redesign"). PR 2 (shared account + profiles) gets its own plan after this one ships.
+**Spec:** `docs/superpowers/specs/2026-11-30-teacher-portal-redesign-design.md` (section "Redesign"). The shared account with profiles was dropped on 30/11/2026: one portal account per teacher, as today.
 
 ## Global Constraints
 
