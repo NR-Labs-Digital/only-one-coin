@@ -154,7 +154,8 @@ describe("GET /teachers/:teacherId as a teacher", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ id: TEACHER_ID, classGroups: [] });
+    // Nor the load counts: they count enrolling class groups and reserved seats.
+    expect(response.json()).toMatchObject({ id: TEACHER_ID, classGroups: [], activeClassGroups: 0, studentCount: 0 });
   });
 
   it("answers 404 for another teacher's file, without reading it", async () => {

@@ -32,7 +32,10 @@ export async function ClassGroupList({
   registers,
   today,
   nowMinutes,
+  classLinks,
 }: {
+  /** `teacher.class_links`: the Meet, Classroom and material doors on each card. */
+  classLinks: boolean
   groups: TeachingClassGroup[]
   /** The open grade registers (OOC-170); null when that read failed — the cards then show no grades line. */
   registers: OwnGradeRegisterRow[] | null
@@ -155,7 +158,11 @@ export async function ClassGroupList({
                       </div>
                     )}
 
-                    {group.status === 'in_progress' && (
+                    {/* The doors, finished class groups too (their final grade
+                        comes after the last class); the card's title already
+                        opens the class group, so no button to it. Behind
+                        `teacher.class_links`, like every door of the portal. */}
+                    {classLinks && (
                       <ClassDoors
                         tone="light"
                         className="relative z-10"
@@ -164,7 +171,7 @@ export async function ClassGroupList({
                           classroomLinks: group.classroomLinks,
                           materialUrl: group.moduleMaterialUrl,
                           module: group.module,
-                          classPath: href,
+                          classPath: null,
                         })}
                       />
                     )}

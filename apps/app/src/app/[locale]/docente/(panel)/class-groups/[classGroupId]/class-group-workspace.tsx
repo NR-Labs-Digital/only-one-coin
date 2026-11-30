@@ -368,7 +368,10 @@ export function ClassGroupWorkspace({
         }
         actions={
           <>
-            {tools.classLinks && group.status === 'in_progress' && (
+            {/* A finished class group keeps its doors: its final grade is
+                posted after the last class, and the Classroom is still where
+                the class lives. The page is the class, so no button to it. */}
+            {tools.classLinks && (
               <ClassDoors
                 tone="dark"
                 doors={classDoors({
@@ -376,7 +379,7 @@ export function ClassGroupWorkspace({
                   classroomLinks: group.classroomLinks,
                   materialUrl: group.moduleMaterialUrl,
                   module: group.module,
-                  classPath: `/docente/class-groups/${group.id}`,
+                  classPath: null,
                 })}
               />
             )}

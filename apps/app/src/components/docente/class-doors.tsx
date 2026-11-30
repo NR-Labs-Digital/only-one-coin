@@ -30,7 +30,7 @@ export function ClassDoors({
 
   return (
     <span className={`flex flex-wrap items-center gap-2 ${className}`}>
-      {doors.primary.kind === 'meet' ? (
+      {doors.primary === null ? null : doors.primary.kind === 'meet' ? (
         <a href={doors.primary.href} target="_blank" rel="noopener noreferrer" className={primary}>
           <BoIcon name="video" size={16} />
           {t('teacher_ui.enter_meet')}

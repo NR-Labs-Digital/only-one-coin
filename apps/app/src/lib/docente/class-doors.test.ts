@@ -13,7 +13,7 @@ describe('classDoors', () => {
 
   it('primary falls back to open class', () => {
     expect(classDoors(base).primary).toEqual({ kind: 'open_class', href: '/docente/class-groups/x' })
-    expect(classDoors({ ...base, meetUrl: 'https://evil.example/meet' }).primary.kind).toBe('open_class')
+    expect(classDoors({ ...base, meetUrl: 'https://evil.example/meet' }).primary?.kind).toBe('open_class')
   })
 
   it('drops a non-Google material or classroom link', () => {
@@ -39,5 +39,11 @@ describe('classDoors', () => {
     expect(classDoors({ ...base, materialUrl: 'https://drive.google.com/drive/folders/m2' }).material).toBe(
       'https://drive.google.com/drive/folders/m2',
     )
+  })
+  it('has no main button without a Meet when the page itself is the class (no link to itself)', () => {
+    expect(classDoors({ ...base, classPath: null }).primary).toBeNull()
+    expect(
+      classDoors({ ...base, classPath: null, meetUrl: 'https://meet.google.com/abc-defg-hij' }).primary?.kind,
+    ).toBe('meet')
   })
 })

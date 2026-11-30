@@ -462,7 +462,7 @@ export function ClassEventDialog({
       })
     : null
   /* Without a Meet the main button already opens the class group: no second link to it. */
-  const showViewLink = !classLinks || doors?.primary.kind !== 'open_class'
+  const showViewLink = !classLinks || doors?.primary?.kind !== 'open_class'
 
   return (
     <Dialog open={event !== null} onOpenChange={(open) => !open && onClose()}>

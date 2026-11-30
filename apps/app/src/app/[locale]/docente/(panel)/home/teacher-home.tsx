@@ -150,10 +150,12 @@ export async function TeacherHome({
           actions={
             <ClassDoors
               tone="dark"
+              /* Behind `teacher.class_links` like every door of the portal:
+                 off, only the way into the class group is left. */
               doors={classDoors({
-                meetUrl: moment.event.group.meetUrl,
-                classroomLinks: moment.event.group.classroomLinks,
-                materialUrl: moment.event.group.materialUrl,
+                meetUrl: classLinks ? moment.event.group.meetUrl : null,
+                classroomLinks: classLinks ? moment.event.group.classroomLinks : [],
+                materialUrl: classLinks ? moment.event.group.materialUrl : null,
                 module: moment.event.group.module,
                 classPath: `/docente/class-groups/${moment.event.group.pageId}`,
               })}

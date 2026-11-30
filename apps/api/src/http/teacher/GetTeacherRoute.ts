@@ -10,7 +10,7 @@ import { serializeTeacherDetail, TeacherDetailResponseSchema, TeacherParamsSchem
  * never trusted by itself (CLAUDE.md §8, anti-IDOR). Another file answers 404,
  * the same as one that does not exist.
  *
- * The teacher reads their own file without its class groups (30/11/2026):
+ * The teacher reads their own file without its class groups or its load (30/11/2026):
  * that list is coordination's — every status, seats and capacity, the other
  * runs' teachers. The teacher's own runs come from `/teaching/*`, scoped to
  * what is running or finished and with no seats.
@@ -44,6 +44,9 @@ export const getTeacherRoute = RouteBuilder.get("/teachers/:teacherId")
     reply.status(200).send({
       ...detail,
       classGroups: ownFile ? [] : detail.classGroups,
+      // The load counts enrolling class groups and reserved seats — the same
+      // coordination data, so the teacher's own read gets none of it.
+      ...(ownFile ? { activeClassGroups: 0, studentCount: 0 } : {}),
       contractAlertDays: settings.contractAlertDays,
     });
   });
