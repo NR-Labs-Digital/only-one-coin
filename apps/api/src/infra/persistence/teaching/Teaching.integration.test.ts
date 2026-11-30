@@ -15,8 +15,8 @@ import {
   students,
 } from "@ooc/db";
 import {
-  ApplyOwnProgressionUseCase,
-  PreviewOwnProgressionUseCase,
+  ApplyProgressionUseCase,
+  PreviewProgressionUseCase,
   CatalogClassGroupNotFoundError,
   CorrectClassGroupGradeUseCase,
   GetOwnClassGroupUseCase,
@@ -80,6 +80,7 @@ const A_DRAFT = "018f2b5c-8200-7000-8000-000000000014";
 const A_RETIRED = "018f2b5c-8200-7000-8000-000000000015";
 const B_RUNNING = "018f2b5c-8200-7000-8000-000000000016";
 const NOBODYS = "018f2b5c-8200-7000-8000-000000000017";
+const A_ENROLLING = "018f2b5c-8200-7000-8000-000000000018";
 const UNKNOWN = "018f2b5c-8200-7000-8000-0000000000ff";
 
 const A_ACCOUNT = "usr_ooc82_a";
@@ -224,6 +225,7 @@ async function seeded(fn: (tx: Db) => Promise<void>): Promise<void> {
           groupRow(A_RETIRED, "OOC82-A5", ana.id, "enrolling", true),
           groupRow(B_RUNNING, "OOC82-B1", beto.id, "in_progress"),
           groupRow(NOBODYS, "OOC82-N1", null, "enrolling"),
+          groupRow(A_ENROLLING, "OOC82-A6", ana.id, "enrolling"),
         ]);
       await seedModuleRuns(tx);
 
@@ -256,7 +258,7 @@ describe("docente portal scope (OOC-82)", () => {
     await seeded(async (tx) => {
       const groups = await portal(tx).list.run({ userId: A_ACCOUNT });
 
-      // Closed, draft and retired are out; B's and the unallocated one were never A's.
+      // Enrolling, closed, draft and retired are out; B's and the unallocated one were never A's.
       expect(groups.map((group) => group.id).sort()).toEqual([A_RUNNING, A_FINISHED].sort());
       expect(groups.every((group) => group.courseName === "Curso (teaching integration)")).toBe(true);
     });
@@ -374,10 +376,10 @@ describe("docente portal scope (OOC-82)", () => {
     });
   });
 
-  it("keeps a closed, draft or retired class group out by URL too", async () => {
+  it("keeps an enrolling, closed, draft or retired class group out by URL too", async () => {
     await seeded(async (tx) => {
       const { get } = portal(tx);
-      for (const id of [A_CLOSED, A_DRAFT, A_RETIRED]) {
+      for (const id of [A_ENROLLING, A_CLOSED, A_DRAFT, A_RETIRED]) {
         await expect(get.run({ userId: A_ACCOUNT, classGroupId: id })).rejects.toBeInstanceOf(CatalogClassGroupNotFoundError);
       }
     });
@@ -492,8 +494,10 @@ describe("moving students on (OOC-156, part 2)", () => {
       const settings = new DrizzlePlatformSettingsRepository(tx);
       const record = new RecordOwnClassGroupGradesUseCase(get, reader, gradeRepository, settings);
       const progression = new DrizzleProgressionRepository(tx);
-      const preview = new PreviewOwnProgressionUseCase(get, progression, settings);
-      const apply = new ApplyOwnProgressionUseCase(get, progression, settings);
+      // Moving students on is coordination's (30/11/2026), on any run.
+      const preview = new PreviewProgressionUseCase(reader, progression, settings);
+      const apply = new ApplyProgressionUseCase(reader, progression, settings);
+      const run = { classGroupId: A_RUNNING, classGroupModuleId: A_RUNNING };
 
       await record.run({
         userId: A_ACCOUNT,
@@ -506,7 +510,7 @@ describe("moving students on (OOC-156, part 2)", () => {
 
       // OOC-180: posted is not official — nobody moves until coordination confirms the register.
       const registers = new DrizzleGradeRegisterRepository(tx);
-      const inReview = await preview.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
+      const inReview = await preview.run(run);
       expect(inReview.seats.map((seat) => seat.verdict)).toEqual(["not_official", "not_official"]);
       await new SubmitOwnGradeRegisterUseCase(get, registers).run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
       await new ConfirmGradeRegisterUseCase(reader, registers, settings).run({
@@ -515,19 +519,19 @@ describe("moving students on (OOC-156, part 2)", () => {
         classGroupModuleId: A_RUNNING,
       });
 
-      const before = await preview.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
+      const before = await preview.run(run);
       expect(before.next).toEqual({ id: second!.id, module: 2 });
       expect(before.seats.map((seat) => [seat.firstName, seat.verdict, seat.attempt])).toEqual([
         ["Pedro", "below_passing", 1],
         ["Lucía", "passed", 1],
       ]);
-      // The teacher never advances below the pass mark.
+      // Never below the pass mark without a reason.
       await expect(
-        apply.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING, advance: [pedro!.id], repeat: [] }),
-      ).rejects.toMatchObject({ reason: "teaching.progression_below_passing" });
+        apply.run({ ...run, actorId: A_ACCOUNT, advance: [pedro!.id], repeat: [], reason: null }),
+      ).rejects.toMatchObject({ reason: "teaching.progression_reason_required" });
 
       await expect(
-        apply.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING, advance: [lucia!.id], repeat: [pedro!.id] }),
+        apply.run({ ...run, actorId: A_ACCOUNT, advance: [lucia!.id], repeat: [pedro!.id], reason: null }),
       ).resolves.toEqual({ advanced: 1, repeated: 1 });
 
       const seats = await tx

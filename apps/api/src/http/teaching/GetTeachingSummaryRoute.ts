@@ -8,7 +8,7 @@ export const getTeachingSummaryRoute = RouteBuilder.get("/teaching/summary")
   .docs({
     tags: ["Teaching"],
     summary: "The signed-in teacher's home figures",
-    description: "Class groups teaching (enrolling or running), class groups in the portal, confirmed students across the ones teaching.",
+    description: "Class groups teaching (running), class groups in the portal, confirmed students across the ones teaching.",
   })
   .can("teaching.own_class_groups")
   .response(200, z.object({ teaching: z.number().int(), inPortal: z.number().int(), students: z.number().int() }))

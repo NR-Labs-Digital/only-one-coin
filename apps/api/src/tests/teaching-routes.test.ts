@@ -42,7 +42,6 @@ const TEACHING_ROUTES = [
   `/api/v1/teaching/class-groups/${ID}`,
   `/api/v1/teaching/class-groups/${ID}/students`,
   `/api/v1/teaching/class-groups/${ID}/grades`,
-  `/api/v1/teaching/class-groups/${ID}/progression`,
   "/api/v1/teaching/summary",
   "/api/v1/teaching/grade-registers",
 ];
@@ -71,7 +70,7 @@ const NOT_A_TEACHERS: [string, string][] = [
   ["GET", `/api/v1/catalog/class-groups/${ID}/grades`],
   ["POST", `/api/v1/catalog/class-groups/${ID}/grades`],
   ["POST", `/api/v1/catalog/class-groups/${ID}/grades/${ID}/correction`],
-  // Coordination's progression (OOC-156): a teacher moves students only through /teaching, never forcing.
+  // Coordination's progression (OOC-156): moving students on is the backoffice's, never the teacher's (30/11/2026).
   ["GET", `/api/v1/catalog/class-groups/${ID}/modules/${ID}/progression`],
   ["POST", `/api/v1/catalog/class-groups/${ID}/modules/${ID}/progression`],
   ["GET", "/api/v1/catalog/courses"],
@@ -178,16 +177,16 @@ describe("posting grades refuses every cargo but teacher (OOC-38)", () => {
   });
 });
 
-describe("moving students on refuses every cargo but teacher (OOC-156)", () => {
-  it.each(STAFF)("POST progression refuses %s", async (role) => {
-    signIn(role);
+describe("the teacher portal has no way to move students on (30/11/2026)", () => {
+  it.each(["GET", "POST"] as const)("%s /teaching/class-groups/:id/progression does not exist", async (method) => {
+    signIn("teacher");
     const response = await app.inject({
-      method: "POST",
+      method,
       url: `/api/v1/teaching/class-groups/${ID}/progression`,
       cookies: { [SESSION_COOKIE_NAME]: "token" },
-      payload: { advance: [ID] },
+      ...(method === "POST" ? { payload: { advance: [ID] } } : {}),
     });
-    expect(response.statusCode).toBe(403);
+    expect(response.statusCode).toBe(404);
   });
 });
 

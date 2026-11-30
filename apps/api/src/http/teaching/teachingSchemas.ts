@@ -5,6 +5,9 @@ import { ClassroomLinkSchema, WeeklySlotSchema } from "@/http/catalog/CatalogSch
 /**
  * A class group as the docente portal reads it. `teacherId` stays behind: it
  * is the check, not something the screen needs — the teacher is the reader.
+ * So do the seats (capacity, taken): how full a class group is, is sales and
+ * coordination's business, not the teacher's (30/11/2026) — the teacher reads
+ * the roster of their own run.
  */
 export const TeachingClassGroupSchema = z.object({
   id: z.string().uuid(),
@@ -16,8 +19,6 @@ export const TeachingClassGroupSchema = z.object({
   /** ISO 8601, UTC — rendered in America/Lima by the screen. */
   startsOn: z.string().datetime().nullable(),
   endsOn: z.string().datetime().nullable(),
-  capacity: z.number().int(),
-  seatsTaken: z.number().int(),
   status: ClassGroupStatusSchema,
   /** One Classroom per module it teaches (OOC-144), in order; empty = coordination has not pasted one yet. */
   classroomLinks: z.array(ClassroomLinkSchema),
@@ -43,8 +44,6 @@ export function serializeTeachingClassGroup(group: TeachingClassGroup): z.infer<
     slots: group.slots,
     startsOn: group.startsOn?.toISOString() ?? null,
     endsOn: group.endsOn?.toISOString() ?? null,
-    capacity: group.capacity,
-    seatsTaken: group.seatsTaken,
     status: group.status,
     classroomLinks: group.classroomLinks,
     meetUrl: group.meetUrl,

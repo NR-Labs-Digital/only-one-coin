@@ -56,9 +56,7 @@ import {
   CreateClassGroupUseCase,
   UpdateClassGroupUseCase,
   AddClassGroupModuleUseCase,
-  ApplyOwnProgressionUseCase,
   ApplyProgressionUseCase,
-  PreviewOwnProgressionUseCase,
   PreviewProgressionUseCase,
   UpdateClassGroupModuleUseCase,
   RetireClassGroupModuleUseCase,
@@ -433,8 +431,6 @@ export interface AppUseCases {
     listClassGroupGrades: ListClassGroupGradesUseCase;
     recordClassGroupGrades: RecordClassGroupGradesUseCase;
     correctClassGroupGrade: CorrectClassGroupGradeUseCase;
-    previewOwnProgression: PreviewOwnProgressionUseCase;
-    applyOwnProgression: ApplyOwnProgressionUseCase;
     previewProgression: PreviewProgressionUseCase;
     applyProgression: ApplyProgressionUseCase;
   };
@@ -1292,8 +1288,6 @@ function buildContainer(): AppContainer {
           platformSettingsRepository,
         ),
         summary: new GetTeachingSummaryUseCase(listOwnClassGroups, teachingReader),
-        previewOwnProgression: new PreviewOwnProgressionUseCase(getOwnClassGroup, progressionRepository, platformSettingsRepository),
-        applyOwnProgression: new ApplyOwnProgressionUseCase(getOwnClassGroup, progressionRepository, platformSettingsRepository),
         previewProgression: new PreviewProgressionUseCase(teachingReader, progressionRepository, platformSettingsRepository),
         applyProgression: new ApplyProgressionUseCase(teachingReader, progressionRepository, platformSettingsRepository),
         listClassGroupGrades: new ListClassGroupGradesUseCase(teachingReader, gradeRepository),

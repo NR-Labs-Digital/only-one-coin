@@ -127,13 +127,10 @@ export {
 } from "./teaching/Grade.js";
 export { GRADING_OPEN, postGrades, type GradingScope } from "./teaching/gradePosting.js";
 export {
-  ApplyOwnProgressionUseCase,
   ApplyProgressionUseCase,
-  PreviewOwnProgressionUseCase,
   PreviewProgressionUseCase,
   verdictOf,
   type ApplyProgressionInput,
-  type ApplyOwnProgressionInput,
   type IProgressionRepository,
   type ProgressionPreview,
   type ProgressionPreviewSeat,

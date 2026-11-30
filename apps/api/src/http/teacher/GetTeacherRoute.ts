@@ -9,6 +9,11 @@ import { serializeTeacherDetail, TeacherDetailResponseSchema, TeacherParamsSchem
  * the id in the URL is compared against the one derived from the session,
  * never trusted by itself (CLAUDE.md §8, anti-IDOR). Another file answers 404,
  * the same as one that does not exist.
+ *
+ * The teacher reads their own file without its class groups (30/11/2026):
+ * that list is coordination's — every status, seats and capacity, the other
+ * runs' teachers. The teacher's own runs come from `/teaching/*`, scoped to
+ * what is running or finished and with no seats.
  */
 export const getTeacherRoute = RouteBuilder.get("/teachers/:teacherId")
   .docs({
@@ -23,7 +28,8 @@ export const getTeacherRoute = RouteBuilder.get("/teachers/:teacherId")
   .response(404, ErrorResponseSchema)
   .handler(async (request, reply) => {
     const user = request.currentUser!;
-    if (user.role === "teacher") {
+    const ownFile = user.role === "teacher";
+    if (ownFile) {
       const own = await container.repositories.teacher.findByUserId(user.id);
       if (own?.id !== request.params.teacherId) throw new TeacherNotFoundError();
     }
@@ -34,5 +40,10 @@ export const getTeacherRoute = RouteBuilder.get("/teachers/:teacherId")
     ]);
     if (!teacher) throw new TeacherNotFoundError();
 
-    reply.status(200).send({ ...serializeTeacherDetail(teacher), contractAlertDays: settings.contractAlertDays });
+    const detail = serializeTeacherDetail(teacher);
+    reply.status(200).send({
+      ...detail,
+      classGroups: ownFile ? [] : detail.classGroups,
+      contractAlertDays: settings.contractAlertDays,
+    });
   });
