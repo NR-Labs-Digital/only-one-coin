@@ -86,14 +86,21 @@ describe('resolveFlags', () => {
   })
 
   it('tells each staff surface apart when deciding whether to show the banner', () => {
-    // In the registry today some docente sections are off in production; one
-    // backoffice section is switched off on the panel here.
+    // In the registry today some docente sections are off in production, and
+    // so are the Classroom accounts on the backoffice; one more backoffice
+    // section is switched off on the panel here.
     const inputs = production({ 'backoffice.students': false })
     const view = resolveFlags(inputs, 'owner')
 
     expect(surfaceHasHiddenFlags(view, 'teacher')).toBe(true)
     expect(surfaceHasHiddenFlags(view, 'backoffice')).toBe(true)
-    expect(surfaceHasHiddenFlags(resolveFlags(production(), 'owner'), 'backoffice')).toBe(false)
+    expect(surfaceHasHiddenFlags(resolveFlags(production(), 'owner'), 'backoffice')).toBe(true)
+    expect(
+      surfaceHasHiddenFlags(
+        resolveFlags(production({ 'backoffice.classroom_accounts': true }), 'owner'),
+        'backoffice',
+      ),
+    ).toBe(false)
     expect(surfaceHasHiddenFlags(resolveFlags(inputs, null), 'teacher')).toBe(false)
     expect(surfaceHasHiddenFlags(resolveFlags(inputs, null), 'backoffice')).toBe(false)
   })

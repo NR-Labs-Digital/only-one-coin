@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@/lib/feature-flags/server'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { getConstanciaFeeCents, getPlatformSettings } from '@/lib/backoffice/platform-settings'
@@ -74,6 +75,7 @@ export default async function SettingsPage({
           progressionRequiresPassingGrade: settings.progressionRequiresPassingGrade,
           classroomAccountMaxTeachers: settings.classroomAccountMaxTeachers,
         }}
+        showClassroomCap={await isFeatureEnabled('backoffice.classroom_accounts')}
       />
       <ConstanciaPriceForm amountCents={constanciaFeeCents} />
     </div>

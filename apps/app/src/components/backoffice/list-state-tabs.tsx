@@ -3,15 +3,14 @@
 export interface ListStateTab<K extends string> {
   key: K
   label: string
-  /** From the server, under the reader's other filters. */
-  count: number
 }
 
 /**
  * The cut a list makes between what still needs work and what is done
- * (OOC-113) — GitHub's `Open 12 · Closed 340`. The list opens on the first
- * tab, and every tab carries its count, so the one not on screen still says
- * what is behind it.
+ * (OOC-113). The list opens on the first tab. No tab carries a number
+ * (30/11/2026): the counters read as a second, competing figure next to the
+ * list's own, and the team asked for the tabs to name the cut and nothing
+ * else.
  *
  * A segmented row, not the browser-style strip of `tab-strip.ts`: that strip
  * already names the section's screens right above, and two rows of the same
@@ -31,7 +30,7 @@ export function ListStateTabs<K extends string>({
   label: string
 }) {
   return (
-    /* `overflow-x-auto`: on a 343px phone three labels with counts may not
+    /* `overflow-x-auto`: on a 343px phone three or four labels may not
        fit, and the row scrolls instead of widening the page (CLAUDE.md §5). */
     <div
       role="tablist"
@@ -54,13 +53,6 @@ export function ListStateTabs<K extends string>({
             }`}
           >
             {tab.label}
-            <span
-              className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${
-                selected ? 'bg-brand-blue text-white' : 'bg-slate-200 text-muted-foreground'
-              }`}
-            >
-              {tab.count}
-            </span>
           </button>
         )
       })}

@@ -144,7 +144,7 @@ export function TeamView({
   const [resetLink, setResetLink] = useState<{ name: string; link: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
-  /** The tab is the first cut; every filter and count below reads this list. */
+  /** The tab is the first cut; every filter below reads this list. */
   const scoped = useMemo(
     () => members.filter((row) => row.status === tab),
     [members, tab],
@@ -167,15 +167,6 @@ export function TeamView({
         .includes(needle)
     })
   }, [scoped, query, role, labelOf])
-
-  const counts = useMemo(
-    () => ({
-      active: members.filter((row) => row.status === 'active').length,
-      invited: members.filter((row) => row.status === 'invited').length,
-      inactive: members.filter((row) => row.status === 'inactive').length,
-    }),
-    [members],
-  )
 
   const activeFilters = role !== ALL ? 1 : 0
 
@@ -423,9 +414,6 @@ export function TeamView({
               className={tabClass(active)}
             >
               {t(label)}
-              <span className={active ? 'text-brand-blue/60' : 'text-slate-400'}>
-                {counts[value]}
-              </span>
             </button>
           )
         })}

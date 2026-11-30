@@ -652,10 +652,11 @@ sessão nenhuma.
 | `backoffice` | backoffice | O painel inteiro |
 | `backoffice.students` | backoffice | Diretório de alunos e ficha |
 | `backoffice.enrollments` | backoffice | Matrículas (só vaga confirmada) |
-| `backoffice.payments` | backoffice | Pagamentos, fila de revisão, parâmetros |
+| `backoffice.payments` | backoffice | Pagamentos — uma tela só desde 30/11/2026: *Abiertos* é a fila de revisão, *Resueltos*/*Todos* o livro |
 | `backoffice.complaints` | backoffice | A caixa do Libro de Reclamaciones (OOC-58): as hojas, tomar e responder, o contador do menu e o bloco na ficha do aluno. Ligada em produção desde 26/11/2026. O formulário público (`/libro-de-reclamaciones`) não tem flag: é canal legal — ver `apps/app/CLAUDE.md` |
 | `backoffice.academic` | backoffice | Turmas + cursos |
 | `backoffice.teachers` | backoffice | Docentes e fichas |
+| `backoffice.classroom_accounts` | backoffice | Contas do Classroom compartilhadas (OOC-196): a tela de contas, o seletor e a linha na ficha, o teto em Configuração e o *Ver mis accesos de Classroom* do portal do docente (que lê esta flag também). Filha de `backoffice.teachers`. **`production: false`** desde 30/11/2026, enquanto o escopo da integração Classroom/Meet (OOC-157) não fecha |
 | `backoffice.email` | backoffice | Módulo de e-mail |
 | `backoffice.reports` | backoffice | Relatórios |
 | `backoffice.staff` | backoffice | Equipe (cargos, MFA) |

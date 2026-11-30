@@ -24,7 +24,7 @@ const inputClass =
 /**
  * The complaints book (OOC-58): every sheet filed from the public form, the
  * newest first. Opens on what still waits for the team — the rest is a tab
- * away, with its count (the same rule as Payments, OOC-113). The status, the
+ * away (the same rule as Payments, OOC-113). The status, the
  * deadline and the link to a student file come from the API, never stored.
  */
 export default async function ComplaintsPage({
@@ -51,13 +51,6 @@ export default async function ComplaintsPage({
   const rows = (inbox?.items ?? []).filter((row) =>
     tab === 'all' ? true : tab === 'open' ? row.status !== 'answered' : row.status === (tab as ComplaintStatus),
   )
-
-  const tabCount = (value: Tab): number | undefined => {
-    if (!counts) return undefined
-    if (value === 'all') return counts.received + counts.in_progress + counts.answered
-    if (value === 'open') return counts.received + counts.in_progress
-    return counts[value]
-  }
 
   const hrefOf = (value: Tab) => {
     const next = new URLSearchParams()
@@ -96,22 +89,16 @@ export default async function ComplaintsPage({
 
       <div className="flex items-end gap-1.5">
         <nav className={`${tabStripClass} min-w-0 flex-1`}>
-          {TABS.map((value) => {
-            const count = tabCount(value)
-            return (
-              <Link
-                key={value}
-                href={hrefOf(value)}
-                aria-current={tab === value ? 'page' : undefined}
-                className={tabClass(tab === value)}
-              >
-                {t(`complaints.tab_${value}`)}
-                {count !== undefined && (
-                  <span className={tab === value ? 'text-brand-blue/60' : 'text-slate-400'}>{count}</span>
-                )}
-              </Link>
-            )
-          })}
+          {TABS.map((value) => (
+            <Link
+              key={value}
+              href={hrefOf(value)}
+              aria-current={tab === value ? 'page' : undefined}
+              className={tabClass(tab === value)}
+            >
+              {t(`complaints.tab_${value}`)}
+            </Link>
+          ))}
         </nav>
         <span className="pb-2">
           <HelpHint what={t('help.complaint_tabs_what')} how={t('help.complaint_tabs_how')} />
