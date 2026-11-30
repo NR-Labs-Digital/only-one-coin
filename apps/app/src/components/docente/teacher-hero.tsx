@@ -18,7 +18,10 @@ export function TeacherHero({
   actions,
   children,
   className = '',
+  as: Heading = 'h2',
 }: {
+  /** `h1` when the hero is the screen's title (a class group); `h2` under a page heading. */
+  as?: 'h1' | 'h2'
   label?: ReactNode
   title: ReactNode
   subtitle?: ReactNode
@@ -33,7 +36,7 @@ export function TeacherHero({
           {label && (
             <p className="text-[11px] font-bold uppercase tracking-wide text-brand-yellow">{label}</p>
           )}
-          <h1 className="mt-0.5 text-xl font-bold leading-tight sm:text-2xl">{title}</h1>
+          <Heading className="mt-0.5 text-xl font-bold leading-tight sm:text-2xl">{title}</Heading>
           {subtitle && <p className="mt-1 text-sm text-slate-300">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2 @2xl:justify-end">{actions}</div>}

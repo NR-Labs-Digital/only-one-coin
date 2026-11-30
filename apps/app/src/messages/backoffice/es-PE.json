@@ -1965,9 +1965,6 @@
       "overlap": "Se cruza con otra franja del mismo día"
     },
     "teacher_home": {
-      "metric_class_groups": "Aulas activas",
-      "metric_students": "Alumnos",
-      "class_groups_subtitle": "Lo que dictas ahora y lo que ya terminó, hasta que coordinación lo cierre.",
       "no_active_title": "No tienes cursos activos",
       "no_active_body": "Cuando coordinación te asigne un aula, aparece aquí. Las aulas cerradas salen del portal.",
       "load_error_title": "No pudimos cargar tus aulas",
@@ -1976,7 +1973,11 @@
       "finished_waiting_link": "Ver mis aulas",
       "registers_title": "Registros de notas pendientes",
       "registers_subtitle": "Los que todavía no son oficiales. Tienes {hours} horas desde el fin del módulo para enviar cada uno a revisión.",
-      "registers_load_error": "No pudimos cargar tus registros de notas. Recarga la página en unos minutos."
+      "registers_load_error": "No pudimos cargar tus registros de notas. Recarga la página en unos minutos.",
+      "week_title": "Esta semana",
+      "no_class_week": "No tienes clases esta semana.",
+      "no_upcoming_title": "Sin clases por delante",
+      "no_upcoming_body": "Tus aulas en curso no tienen clases en las próximas semanas. Si falta un horario o una fecha, avisa a coordinación."
     },
     "team": {
       "title": "Equipo",
