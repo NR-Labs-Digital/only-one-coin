@@ -1,7 +1,6 @@
 import {
   ApplyProgressionUseCase,
   PreviewProgressionUseCase,
-  Teacher,
   type IProgressionRepository,
   type ITeachingReader,
   type ProgressionSeat,
@@ -17,7 +16,6 @@ import { FakePlatformSettings, TEST_SETTINGS } from "./fakes/platformSettings.js
  * (30/11/2026): moving a student on a module is the backoffice's.
  */
 
-const ACCOUNT = "usr_progression_teacher";
 const TEACHER = "018f2b5c-1560-7000-8000-0000000000a1";
 const GROUP = "018f2b5c-1560-7000-8000-000000000011";
 const RUN_1 = "018f2b5c-1560-7000-8000-000000000021";
@@ -26,28 +24,6 @@ const ROSA = "018f2b5c-1560-7000-8000-0000000000e1"; // 16, passed
 const LUIS = "018f2b5c-1560-7000-8000-0000000000e2"; // 11, below
 const ANA = "018f2b5c-1560-7000-8000-0000000000e3"; // DA
 const JUAN = "018f2b5c-1560-7000-8000-0000000000e4"; // not graded yet
-
-function file(): Teacher {
-  return new Teacher({
-    ...Teacher.create({
-      firstName: "Ana",
-      lastName: "Docente",
-      nationalIdType: "DNI",
-      nationalId: "15634567",
-      personalEmail: "ana.progression@example.com",
-      phone: "+51900000156",
-      nationality: "PE",
-      country: "PE",
-      region: "Lima",
-      city: "Lima",
-      addressLine: "Av. Prueba 156",
-      languages: ["Inglés"],
-      availability: [],
-    }),
-    id: TEACHER,
-    userId: ACCOUNT,
-  });
-}
 
 function run(overrides: Partial<TeachingClassGroup> = {}): TeachingClassGroup {
   return {
