@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@/lib/feature-flags/server'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
@@ -35,11 +36,14 @@ export default async function TeacherDetailPage({
   const staff = await getStaffSession()
   if (!canManageTeachers(staff)) notFound()
 
+  const classroomAccountsOn = await isFeatureEnabled('backoffice.classroom_accounts')
   const [teacher, languageList, classroomAccounts] = await Promise.all([
     getTeacher(teacherId),
     listCatalogLanguages(),
     // The picker's list (OOC-196); null when the cargo cannot read it.
-    canViewClassroomAccounts(staff) ? listClassroomAccounts() : Promise.resolve(null),
+    classroomAccountsOn && canViewClassroomAccounts(staff)
+      ? listClassroomAccounts()
+      : Promise.resolve(null),
   ])
   if (!teacher) notFound()
 
@@ -67,6 +71,7 @@ export default async function TeacherDetailPage({
         canEdit={canEditTeachers(staff)}
         canOpenContracts={canOpenTeacherContracts(staff)}
         classroomAccounts={classroomAccounts}
+        showClassroomAccount={classroomAccountsOn}
       />
     </div>
   )

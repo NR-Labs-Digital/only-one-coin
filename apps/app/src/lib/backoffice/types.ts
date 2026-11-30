@@ -1009,22 +1009,6 @@ export interface PaymentRow {
   lot: PaymentLotItem[]
 }
 
-/**
- * Headline numbers of the payments section. Scoped to the academic period, not
- * to "today": the period is what the treasury closes against, and a daily
- * figure on a screen nobody opens on a Sunday reads as zero collection.
- */
-export interface PaymentMetrics {
-  /** Empty when no period has started yet — then every count is zero. */
-  periodName: string
-  inReview: number
-  /** Age of the oldest open payment; null when nothing is open. */
-  oldestOpenHours: number | null
-  approved: number
-  collectedCents: number
-  rejected: number
-}
-
 /** Where a payment's latest receipt upload stands, as the review queue reads it. */
 export type ReviewReceiptState = 'missing' | 'uploading' | 'ready' | 'refused'
 
@@ -1217,8 +1201,7 @@ export interface EnrollmentRow {
 }
 
 /**
- * Headline numbers of the section, scoped to the academic period for the same
- * reason the payment ones are (`PaymentMetrics`): the ciclo is what the
+ * Headline numbers of the section, scoped to the academic period: the ciclo is what the
  * institution closes against, and a daily count reads as zero on a Sunday.
  */
 export interface EnrollmentMetrics {

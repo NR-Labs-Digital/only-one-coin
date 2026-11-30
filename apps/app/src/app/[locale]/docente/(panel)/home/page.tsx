@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@/lib/feature-flags/server'
 import { setRequestLocale } from 'next-intl/server'
 import { getTeacherSession } from '@/lib/backoffice/session'
 import type { Locale } from '@/lib/format'
@@ -12,5 +13,11 @@ export default async function TeacherHomePage({
   const { locale } = await params
   setRequestLocale(locale)
   const staff = await getTeacherSession()
-  return <TeacherHome staff={staff} locale={locale as Locale} />
+  return (
+    <TeacherHome
+      staff={staff}
+      locale={locale as Locale}
+      classroomAccess={await isFeatureEnabled('backoffice.classroom_accounts')}
+    />
+  )
 }

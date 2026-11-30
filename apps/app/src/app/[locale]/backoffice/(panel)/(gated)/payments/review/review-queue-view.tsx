@@ -6,11 +6,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { PaymentReviewItem, ReviewDecision } from '@/lib/backoffice/types'
 import {
   MIN_SEARCH_LENGTH,
+  paymentLedgerSearchParams,
   reviewQueueSearchParams,
+  type PaymentLedgerState,
   type ReviewQueueQuery,
 } from '@/lib/backoffice/payment-ledger-query'
 import { approvePayment, rejectPayment, rereadReceipt } from '@/lib/backoffice/payment-client'
-import { formatDateTime, formatMoney, type Locale } from '@/lib/format'
+import { formatDateTime, type Locale } from '@/lib/format'
 import {
   Card,
   EmptyState,
@@ -19,15 +21,13 @@ import {
   TableShell,
   tdClass,
   thClass,
-  rowActionClass,
   Toolbar,
   toolbarSearchClass,
 } from '@/components/backoffice/ui'
 import { Toast } from '@/components/backoffice/controls'
-import { fraudSignalTone, receiptStateTone, verdictTone } from '@/components/backoffice/status-tone'
+import { paymentTone } from '@/components/backoffice/status-tone'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { BoIcon } from '@/components/backoffice/icons'
-import { StudentQuickActions } from '@/components/backoffice/student-quick-actions'
 import {
   ReceiptReviewDialog,
   deadlineState,
@@ -35,7 +35,7 @@ import {
   type RereadOutcome,
 } from './receipt-review-dialog'
 import { CASE_SHORTCUTS, QUEUE_SHORTCUTS, ShortcutList, isTypingTarget } from './shortcuts'
-import { LotLine } from '../payment-lot'
+import { PaymentStateTabs } from '../payment-state-tabs'
 
 /** Long enough to finish a word, short enough to feel like typing. */
 const SEARCH_DEBOUNCE_MS = 350
@@ -44,7 +44,8 @@ const SEARCH_DEBOUNCE_MS = 350
 const REREAD_POLL_MS = 4000
 
 /**
- * The queue as a work list. By default whoever paid first is answered first
+ * The queue as a work list — the Abiertos tab of Payments (30/11/2026). By
+ * default whoever paid first is answered first
  * — arrival order (OOC-146); the traffic-light priority (suggested rejection,
  * then review, then green, the least confident reading first within each —
  * ROADMAP Sessão 32) is one click away.
@@ -155,6 +156,22 @@ export function ReviewQueueView({
     // `navigate` closes over `query`, which is already a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText, query])
+
+  /** The other two tabs are the ledger, a different query: only the search follows. */
+  function openState(state: PaymentLedgerState) {
+    if (state === 'open') return
+    const search = paymentLedgerSearchParams({
+      page: 1,
+      state,
+      status: null,
+      method: null,
+      q: query.q,
+      sort: 'newest',
+    }).toString()
+    startTransition(() => {
+      router.push(search ? `${pathname}?${search}` : pathname, { scroll: false })
+    })
+  }
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const currentPage = Math.min(query.page, pageCount) - 1
@@ -355,8 +372,8 @@ export function ReviewQueueView({
   /**
    * The row opens the payment, it does not leave the queue. Sending a reviewer
    * to the student file mid-triage loses the page and the place in the list.
-   * The button in the last column is the keyboard path; this only covers the
-   * mouse.
+   * The keyboard gets there with J/K and Enter; the WhatsApp and file
+   * shortcuts live in the case, not on the row.
    */
   function rowProps(item: PaymentReviewItem, index: number) {
     const selected = index === cursor
@@ -378,16 +395,16 @@ export function ReviewQueueView({
     }
   }
 
+  /*
+   * The list says who, what for, where it stands and until when — nothing
+   * else (30/11/2026). The amount, the traffic light, the receipt and the
+   * signals are in the case, next to the image: the row only opens it.
+   */
   const columns = [
     t('review.col_student'),
     t('review.col_course'),
-    t('receipt_review.check_expected'),
-    t('review.col_verdict'),
-    t('review.col_submitted'),
+    t('payments.col_status'),
     t('review.col_deadline'),
-    t('review.col_receipt'),
-    t('review.col_signals'),
-    '',
   ]
 
   /** The (?) of each heading, by position in `columns` — null where the
@@ -395,56 +412,55 @@ export function ReviewQueueView({
   const columnHelp: ({ what: string; how?: string } | null)[] = [
     null,
     { what: t('help.payment_paid_for_what'), how: t('help.payment_paid_for_how') },
-    { what: t('help.payment_expected_what'), how: t('help.payment_expected_how') },
-    { what: t('help.payment_verdict_what'), how: t('help.payment_verdict_how') },
-    null,
+    { what: t('help.payment_status_what'), how: t('help.payment_status_how') },
     { what: t('help.payment_deadline_what'), how: t('help.payment_deadline_how') },
-    { what: t('help.payment_receipt_state_what'), how: t('help.payment_receipt_state_how') },
-    { what: t('help.payment_signals_what'), how: t('help.payment_signals_how') },
   ]
 
   return (
     <div className="flex flex-col gap-4">
-      <Toolbar>
-        <label className={toolbarSearchClass}>
-          <span className="sr-only">{t('review_queue.search_label')}</span>
-          <BoIcon
-            name="search"
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            ref={searchRef}
-            type="search"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            placeholder={t('review_queue.search_placeholder')}
-            className="w-full rounded-lg border border-line bg-white py-2 pl-9 pr-3 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
-          />
-        </label>
+      <div className="flex flex-col gap-3">
+        <PaymentStateTabs active="open" onSelect={openState} />
+        <Toolbar>
+          <label className={toolbarSearchClass}>
+            <span className="sr-only">{t('review_queue.search_label')}</span>
+            <BoIcon
+              name="search"
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              ref={searchRef}
+              type="search"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder={t('review_queue.search_placeholder')}
+              className="w-full rounded-lg border border-line bg-white py-2 pl-9 pr-3 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
+            />
+          </label>
 
-        <div className="flex items-center gap-1.5 self-start">
+          <div className="flex items-center gap-1.5 self-start">
+            <button
+              type="button"
+              onClick={() => navigate({ sort: query.sort === 'priority' ? 'oldest' : 'priority' })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:text-ink"
+            >
+              <BoIcon name="sort" size={16} />
+              {t(query.sort === 'priority' ? 'review_queue.sort_priority' : 'review_queue.sort_oldest')}
+            </button>
+            <HelpHint what={t('help.payment_queue_sort_what')} how={t('help.payment_queue_sort_how')} />
+          </div>
+
           <button
             type="button"
-            onClick={() => navigate({ sort: query.sort === 'priority' ? 'oldest' : 'priority' })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:text-ink"
+            onClick={() => setLegend((current) => !current)}
+            aria-expanded={legend}
+            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:text-ink"
           >
-            <BoIcon name="sort" size={16} />
-            {t(query.sort === 'priority' ? 'review_queue.sort_priority' : 'review_queue.sort_oldest')}
+            <BoIcon name="help" size={16} />
+            {t('shortcuts.button')}
           </button>
-          <HelpHint what={t('help.payment_queue_sort_what')} how={t('help.payment_queue_sort_how')} />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setLegend((current) => !current)}
-          aria-expanded={legend}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:text-ink"
-        >
-          <BoIcon name="help" size={16} />
-          {t('shortcuts.button')}
-        </button>
-      </Toolbar>
+        </Toolbar>
+      </div>
 
       {legend && (
         <Card className="grid gap-6 p-4 sm:grid-cols-2">
@@ -473,7 +489,7 @@ export function ReviewQueueView({
             <TableShell columns={columns}>
               <thead>
                 <tr>
-                  {columns.slice(0, -1).map((label, index) => {
+                  {columns.map((label, index) => {
                     const help = columnHelp[index]
                     return (
                       <th key={label} className={thClass}>
@@ -488,9 +504,6 @@ export function ReviewQueueView({
                       </th>
                     )
                   })}
-                  <th className={thClass}>
-                    <span className="sr-only">{t('common.actions')}</span>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -499,133 +512,35 @@ export function ReviewQueueView({
                   return (
                     <tr key={item.id} {...rowProps(item, index)}>
                       <td className={tdClass}>
-                        <span className="block max-w-[14rem] truncate font-semibold text-ink">
+                        <span className="block max-w-[16rem] truncate font-semibold text-ink">
                           {item.studentName}
                         </span>
                       </td>
 
-                      {/* The class group rides under the course: it says which
-                          seat the payment is holding — or, for a procedure,
-                          which enrollment it is about. */}
                       <td className={tdClass}>
-                        <span className="block max-w-[15rem]">
-                          <span className="block truncate text-sm text-ink">
-                            {item.courseName}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {item.classGroupName}
-                          </span>
-                          {item.lot.length > 0 ? (
-                            <LotLine payment={item} />
-                          ) : (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {item.monthlyModules
-                              ? t('payment_origin.monthly', { modules: item.monthlyModules.join(', ') })
-                              : t(`payment_origin.${item.procedureKind ?? 'enrollment'}`)}
-                            </span>
-                          )}
-                          {item.overCapacity && (
-                            <span className="block truncate text-xs font-semibold text-amber-700">
-                              {t('payment_over_capacity.badge')}
-                            </span>
-                          )}
+                        <span className="block max-w-[18rem] truncate text-sm text-ink">
+                          {item.courseName}
                         </span>
                       </td>
 
-                      <td className={`${tdClass} whitespace-nowrap font-semibold tabular-nums`}>
-                        {formatMoney(item.expectedAmountCents, item.currency, locale)}
-                      </td>
-
-                      {/* What the order is made of: the traffic light, and the
-                          shakiest of the three fields it decided on. */}
-                      <td className={`${tdClass} whitespace-nowrap`}>
-                        {item.verdict ? (
-                          <StatusBadge
-                            tone={verdictTone[item.verdict.verdict]}
-                            label={t(`review.verdict_short.${item.verdict.verdict}`)}
-                          />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            {t('review_queue.no_verdict')}
-                          </span>
-                        )}
-                        {item.confidence !== null && (
-                          <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
-                            {t('review_queue.confidence', { value: Math.round(item.confidence * 100) })}
-                          </span>
-                        )}
-                        {item.rereadRequestedAt && (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {t('review_queue.reread_pending')}
-                          </span>
-                        )}
-                      </td>
-
-                      <td
-                        className={`${tdClass} whitespace-nowrap text-sm tabular-nums text-muted-foreground`}
-                      >
-                        {formatDateTime(item.submittedAt, locale)}
+                      <td className={tdClass}>
+                        <StatusBadge
+                          tone={paymentTone[item.status]}
+                          label={t(`payment_status.${item.status}`)}
+                        />
                       </td>
 
                       {/* Red from a day out: the window closing is what the
                           reviewer needs to see before it happens. */}
                       <td
                         className={`${tdClass} whitespace-nowrap text-sm tabular-nums ${
-                          deadline !== 'ok'
-                            ? 'font-semibold text-red-600'
-                            : 'text-muted-foreground'
+                          deadline !== 'ok' ? 'font-semibold text-red-600' : 'text-muted-foreground'
                         }`}
                       >
                         {formatDateTime(item.reviewDeadline, locale)}
                         {deadline === 'overdue' && (
                           <span className="block text-xs">{t('review.deadline_overdue')}</span>
                         )}
-                      </td>
-
-                      <td className={tdClass}>
-                        <StatusBadge
-                          tone={receiptStateTone[item.receipt]}
-                          label={t(`receipt_state.${item.receipt}`)}
-                        />
-                      </td>
-
-                      <td className={tdClass}>
-                        {item.fraudSignals.length > 0 && (
-                          <span className="flex flex-wrap gap-1">
-                            {item.fraudSignals.map((signal) => (
-                              <StatusBadge
-                                key={signal}
-                                tone={fraudSignalTone[signal]}
-                                label={t(`fraud_signal.${signal}`)}
-                              />
-                            ))}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className={`${tdClass} whitespace-nowrap text-right`}>
-                        <span className="inline-flex items-center justify-end gap-1.5">
-                          <StudentQuickActions
-                            studentId={item.studentId}
-                            studentName={item.studentName}
-                            phone={item.studentPhone}
-                            canOpenFile={canOpenStudentFile}
-                            compact
-                          />
-                          {canReview && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setCursor(index)
-                                setReviewingId(item.id)
-                              }}
-                              className={rowActionClass}
-                            >
-                              {t('receipt_review.open')}
-                              <BoIcon name="chevron-right" size={14} />
-                            </button>
-                          )}
-                        </span>
                       </td>
                     </tr>
                   )

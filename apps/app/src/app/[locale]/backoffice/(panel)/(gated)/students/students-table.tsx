@@ -9,7 +9,6 @@ import {
   STUDENT_DIRECTORY_TABS,
   studentDirectorySearchParams,
   type StudentDirectoryQuery,
-  type StudentDirectoryTab,
 } from '@/lib/backoffice/student-directory-query'
 import {
   Card,
@@ -132,12 +131,6 @@ export function StudentsTable({
 
   const { items: pageRows, total, pageSize, counts } = directory
   const activeFilters = (query.minor ? 1 : 0) + (query.consentPending ? 1 : 0)
-  const tabCount: Record<StudentDirectoryTab, number> = {
-    active: counts.active,
-    former: counts.former,
-    no_enrollment: counts.noEnrollment,
-    all: counts.all,
-  }
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const currentPage = Math.min(query.page, pageCount) - 1
 
@@ -162,7 +155,6 @@ export function StudentsTable({
     <div className="flex flex-col gap-4">
       {/* Toolbar */}
       <div className="flex flex-col gap-3">
-        {/* The counters come from the server, over the search alone. */}
         <div className="flex max-w-full items-center gap-1.5 self-start">
           <ListStateTabs
             label={t('students.tabs_label')}
@@ -171,7 +163,6 @@ export function StudentsTable({
             tabs={STUDENT_DIRECTORY_TABS.map((tab) => ({
               key: tab,
               label: t(`students.tab_${tab}`),
-              count: tabCount[tab],
             }))}
           />
           <HelpHint what={t('help.stu_situation_what')} how={t('help.stu_situation_how')} />

@@ -86,6 +86,7 @@ export function TeacherFile({
   canEdit,
   canOpenContracts,
   classroomAccounts = null,
+  showClassroomAccount = false,
   classGroupBase = '/backoffice/class-groups',
 }: {
   teacher: TeacherDetail
@@ -100,6 +101,12 @@ export function TeacherFile({
    * leaves the account as it is.
    */
   classroomAccounts?: ClassroomAccountList | null
+  /**
+   * Whether the file shows its Classroom account at all — the
+   * `backoffice.classroom_accounts` flag. Off, the line is not drawn and the
+   * picker gets no list, so an edit leaves the account as it is.
+   */
+  showClassroomAccount?: boolean
   /**
    * Where a class group of the file opens. The same ficha is read by
    * coordination in the backoffice and by the teacher in their own portal,
@@ -580,18 +587,20 @@ export function TeacherFile({
                   personalEmail
                 )}
               </Field>
-              <Field label={t('teachers.field_classroom_account')}>
-                {(() => {
-                  const account =
-                    classroomAccounts?.items.find((item) => item.id === classroomAccountId) ??
-                    (teacher.classroomAccount?.id === classroomAccountId ? teacher.classroomAccount : null)
-                  return account ? (
-                    account.email
-                  ) : (
-                    <span className="text-muted-foreground">{t('teachers.classroom_account_none')}</span>
-                  )
-                })()}
-              </Field>
+              {showClassroomAccount && (
+                <Field label={t('teachers.field_classroom_account')}>
+                  {(() => {
+                    const account =
+                      classroomAccounts?.items.find((item) => item.id === classroomAccountId) ??
+                      (teacher.classroomAccount?.id === classroomAccountId ? teacher.classroomAccount : null)
+                    return account ? (
+                      account.email
+                    ) : (
+                      <span className="text-muted-foreground">{t('teachers.classroom_account_none')}</span>
+                    )
+                  })()}
+                </Field>
+              )}
               <Field label={t('teachers.field_phone')}>
                 {phone ?? t('teacher_file.onboarding_pending_value')}
               </Field>

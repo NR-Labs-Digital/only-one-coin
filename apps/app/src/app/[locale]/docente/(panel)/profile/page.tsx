@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@/lib/feature-flags/server'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getTeacher } from '@/lib/backoffice/teachers'
 import { getTeacherSession } from '@/lib/backoffice/session'
@@ -51,6 +52,7 @@ export default async function TeacherProfilePage({
         catalogue={[]}
         canEdit={false}
         canOpenContracts={false}
+        showClassroomAccount={await isFeatureEnabled('backoffice.classroom_accounts')}
         classGroupBase="/docente/class-groups"
       />
     </div>

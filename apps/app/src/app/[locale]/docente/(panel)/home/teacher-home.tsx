@@ -43,9 +43,12 @@ import { listOwnGradeRecords } from '@/lib/grade-records/server'
 export async function TeacherHome({
   staff,
   locale,
+  classroomAccess,
 }: {
   staff: StaffUser
   locale: Locale
+  /** The `backoffice.classroom_accounts` flag: draws "Ver mis accesos de Classroom". */
+  classroomAccess: boolean
 }) {
   const t = await getTranslations('bo')
   const [summary, classGroups, registers, records] = await Promise.all([
@@ -62,7 +65,7 @@ export async function TeacherHome({
       <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
         {t('dashboard.greeting', { name: staff.firstName })}
       </h1>
-      <OwnClassroomAccess />
+      {classroomAccess && <OwnClassroomAccess />}
     </header>
   )
 

@@ -109,6 +109,10 @@ export function EnrollmentDetailDialog({
                   {t('enrollment_detail.section_course')}
                 </SectionTitle>
                 <dl className="mt-2">
+                  {/* The code the student was given at checkout — what support
+                      matches when a person calls and reads it out. It left
+                      the list's row (30/11/2026) and lives here. */}
+                  <DataRow label={t('enrollment_detail.field_code')} value={enrollment.code} />
                   <DataRow
                     label={t('enrollment_detail.field_class_group')}
                     value={enrollment.classGroupName}

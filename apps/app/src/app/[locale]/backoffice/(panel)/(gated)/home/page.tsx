@@ -180,7 +180,7 @@ export default async function BackofficeHomePage({
               {/* Contador e porta são a mesma coisa: o número é o que chama, a
                   seta diz que dá pra ir. */}
               <Button asChild size="lg" className="shrink-0 font-semibold">
-                <Link href="/backoffice/payments/review" aria-label={t('review.see_all')}>
+                <Link href="/backoffice/payments" aria-label={t('review.see_all')}>
                   {t('review.pending_count', { count: queue.total })}
                   <ArrowRight data-icon="inline-end" />
                 </Link>

@@ -8,19 +8,17 @@ import type { PaymentRow } from '@/lib/backoffice/types'
 import type { PaymentLedger } from '@/lib/backoffice/payments'
 import {
   MIN_SEARCH_LENGTH,
-  PAYMENT_LEDGER_STATES,
   PAYMENT_METHODS,
   paymentLedgerSearchParams,
   statusesOf,
   type PaymentLedgerQuery,
 } from '@/lib/backoffice/payment-ledger-query'
-import { formatDateTime, formatMoney, type Locale } from '@/lib/format'
+import { formatDateTime, type Locale } from '@/lib/format'
 import { formatPaymentMethod } from '@/lib/payment-method'
 import {
   Card,
   EmptyState,
   Pager,
-  StatCard,
   StatusBadge,
   TableShell,
   tdClass,
@@ -31,23 +29,21 @@ import {
 import { paymentTone } from '@/components/backoffice/status-tone'
 import { BoIcon } from '@/components/backoffice/icons'
 import { FiltersDropdown } from '@/components/backoffice/filters-dropdown'
-import { ListStateTabs } from '@/components/backoffice/list-state-tabs'
+import { PaymentStateTabs } from './payment-state-tabs'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { PaymentDetailDialog } from './payment-detail-dialog'
-import { AutoGrid } from '@/components/layout/auto-grid'
-import { LotLine } from './payment-lot'
 
 /** Long enough to finish a word, short enough to feel like typing. */
 const SEARCH_DEBOUNCE_MS = 350
 
 /**
- * The ledger: every payment the institution received. Newest first here, the
- * opposite of the review queue: this screen answers "what came in", the queue
- * answers "what is somebody still waiting on".
+ * The ledger: the Resueltos and Todos tabs of Payments. Newest first here,
+ * the opposite of the review queue (the Abiertos tab): this answers "what came
+ * in", the queue answers "what is somebody still waiting on". No figures on
+ * top (30/11/2026): the screen is the list.
  *
- * It opens on the open tab (OOC-114) — the money still owed a decision. A
- * decided payment never leaves the ledger, only the default view: it is one
- * tab away, read by when it was decided.
+ * Payments opens on the open tab (OOC-114) — the money still owed a decision.
+ * A decided payment is one tab away, read by when it was decided.
  *
  * Search, filters, sort and paging are the URL, and the URL is a query to
  * Postgres (`GET /api/v1/payments`): this component never holds more than the
@@ -103,7 +99,7 @@ export function PaymentsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText, query])
 
-  const { items: pageRows, total, pageSize, metrics, counts } = ledger
+  const { items: pageRows, total, pageSize } = ledger
   const closedTab = query.state === 'closed'
 
   const activeFilters = [query.status, query.method].filter(
@@ -131,57 +127,15 @@ export function PaymentsView({
 
   return (
     <div className="flex flex-col gap-4">
-      <AutoGrid as="section" min="15rem" gap="gap-3">
-        {/* In review counts every period, like the Open tab; the three
-            decided figures count the current period (OOC-151). */}
-        <StatCard
-          icon="alert"
-          tone="warning"
-          label={t('payments.metric_in_review')}
-          hint={{ what: t('help.payment_metric_in_review_what') }}
-          value={String(metrics.inReview)}
-        />
-        <StatCard
-          icon="check"
-          tone="success"
-          label={t('payments.metric_approved')}
-          hint={{ what: t('help.payment_metric_decided_what') }}
-          value={String(metrics.approved)}
-        />
-        <StatCard
-          icon="payments"
-          tone="info"
-          label={t('payments.metric_collected')}
-          hint={{ what: t('help.payment_metric_decided_what') }}
-          value={formatMoney(metrics.collectedCents, 'PEN', locale)}
-        />
-        <StatCard
-          icon="close"
-          tone="danger"
-          label={t('payments.metric_rejected')}
-          hint={{ what: t('help.payment_metric_decided_what') }}
-          value={String(metrics.rejected)}
-        />
-      </AutoGrid>
-
       {/* Toolbar */}
       <div className="flex flex-col gap-3">
-        {/* The tab drops the fine status: one from the other tab would be an
-            empty list. The counters come from the server, under the search
-            and the other filters. */}
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ListStateTabs
-            label={t('payments.state_label')}
-            active={query.state}
-            onSelect={(state) => navigate({ state, status: null })}
-            tabs={PAYMENT_LEDGER_STATES.map((state) => ({
-              key: state,
-              label: t(`payments.state_${state}`),
-              count: state === 'all' ? counts.open + counts.closed : counts[state],
-            }))}
-          />
-          <HelpHint what={t('help.payment_state_tabs_what')} how={t('help.payment_state_tabs_how')} />
-        </div>
+        {/* The tab drops the fine status (one from the other tab would be an
+            empty list) and the order: the open tab is the review queue, with
+            an order of its own. */}
+        <PaymentStateTabs
+          active={query.state}
+          onSelect={(state) => navigate({ state, status: null, sort: 'newest' })}
+        />
         <Toolbar>
           <label className={toolbarSearchClass}>
             <span className="sr-only">{t('payments.search_label')}</span>
@@ -272,13 +226,14 @@ export function PaymentsView({
           </div>
         ) : (
           <>
+            {/* The same four columns as the open tab (30/11/2026): who, what
+                for, where it stands and when. Amount, rail and operation are
+                one click away, in the dialog. */}
             <TableShell
               columns={[
                 t('payments.col_student'),
                 t('payments.col_course'),
-                t('payments.col_amount'),
                 t('payments.col_status'),
-                t('payments.col_operation'),
                 t(closedTab ? 'payments.col_decided' : 'payments.col_submitted'),
               ]}
             >
@@ -293,123 +248,49 @@ export function PaymentsView({
                   </th>
                   <th className={thClass}>
                     <span className="inline-flex items-center gap-1.5">
-                      {t('payments.col_amount')}
-                      <HelpHint what={t('help.payment_amount_what')} />
-                    </span>
-                  </th>
-                  <th className={thClass}>
-                    <span className="inline-flex items-center gap-1.5">
                       {t('payments.col_status')}
                       <HelpHint what={t('help.payment_status_what')} how={t('help.payment_status_how')} />
                     </span>
                   </th>
-                  <th className={thClass}>{t('payments.col_operation')}</th>
                   <th className={thClass}>
                     {t(closedTab ? 'payments.col_decided' : 'payments.col_submitted')}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {pageRows.map((row) => {
-                  const mismatch = row.amountCents !== row.expectedAmountCents
-                  return (
-                    <tr key={row.id} {...rowProps(row)}>
-                      <td className={tdClass}>
-                        <Link
-                          href={`/backoffice/students/${row.studentId}`}
-                          className="block max-w-[14rem] truncate font-semibold text-ink transition hover:text-brand-blue"
-                        >
-                          {row.studentName}
-                        </Link>
-                      </td>
-
-                      {/* What was paid for: the enrollment, or a procedure about
-                          it (OOC-83). */}
-                      <td className={tdClass}>
-                        <span className="block max-w-[15rem] truncate text-sm text-ink">
-                          {row.courseName}
-                        </span>
-                        {row.lot.length > 0 ? (
-                          <LotLine payment={row} />
-                        ) : (
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {row.monthlyModules
-                              ? t('payment_origin.monthly', { modules: row.monthlyModules.join(', ') })
-                              : t(`payment_origin.${row.procedureKind ?? 'enrollment'}`)}
-                          </span>
-                        )}
-                        {row.overCapacity && (
-                          <span className="block truncate text-xs font-semibold text-amber-700">
-                            {t('payment_over_capacity.badge')}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className={`${tdClass} whitespace-nowrap`}>
-                        <span
-                          className={`font-semibold tabular-nums ${
-                            mismatch ? 'text-red-600' : 'text-ink'
-                          }`}
-                        >
-                          {formatMoney(row.amountCents, row.currency, locale)}
-                        </span>
-                        {/* The expected value only earns a line when it differs
-                            — otherwise it is noise on every row. */}
-                        {mismatch && (
-                          <span className="block text-xs tabular-nums text-muted-foreground">
-                            {t('review.expected', {
-                              amount: formatMoney(
-                                row.expectedAmountCents,
-                                row.currency,
-                                locale,
-                              ),
-                            })}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* One badge, nothing under it. The rail, the operation
-                          number and who settled it all live one click away in
-                          the dialog: stacked on the row they turned a ledger
-                          into four lines per payment. */}
-                      <td className={tdClass}>
-                        <StatusBadge
-                          tone={paymentTone[row.status]}
-                          label={t(`payment_status.${row.status}`)}
-                        />
-                      </td>
-
-                      <td
-                        className={`${tdClass} whitespace-nowrap text-xs text-muted-foreground`}
+                {pageRows.map((row) => (
+                  <tr key={row.id} {...rowProps(row)}>
+                    <td className={tdClass}>
+                      <Link
+                        href={`/backoffice/students/${row.studentId}`}
+                        className="block max-w-[16rem] truncate font-semibold text-ink transition hover:text-brand-blue"
                       >
-                        <span className="block font-semibold text-ink">
-                          {formatPaymentMethod(
-                            row.method,
-                            row.methodDetail,
-                            t('payment_method.other'),
-                          )}
-                        </span>
-                      </td>
+                        {row.studentName}
+                      </Link>
+                    </td>
 
-                      {/* The closed tab is ordered by the decision, so the
-                          column shows it — when, and who. */}
-                      <td
-                        className={`${tdClass} whitespace-nowrap text-sm tabular-nums text-muted-foreground`}
-                      >
-                        {closedTab && row.decidedAt ? (
-                          <>
-                            {formatDateTime(row.decidedAt, locale)}
-                            <span className="block text-xs">
-                              {row.decidedByName ?? t('payments.decided_by_unknown')}
-                            </span>
-                          </>
-                        ) : (
-                          formatDateTime(row.submittedAt, locale)
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
+                    <td className={tdClass}>
+                      <span className="block max-w-[18rem] truncate text-sm text-ink">
+                        {row.courseName}
+                      </span>
+                    </td>
+
+                    <td className={tdClass}>
+                      <StatusBadge
+                        tone={paymentTone[row.status]}
+                        label={t(`payment_status.${row.status}`)}
+                      />
+                    </td>
+
+                    {/* The closed tab is ordered by the decision, so the
+                        column shows when it was taken. */}
+                    <td
+                      className={`${tdClass} whitespace-nowrap text-sm tabular-nums text-muted-foreground`}
+                    >
+                      {formatDateTime(closedTab && row.decidedAt ? row.decidedAt : row.submittedAt, locale)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </TableShell>
 

@@ -149,9 +149,6 @@ export function TeachersView({
               className={tabClass(active)}
             >
               {t(value === 'active' ? 'teachers.tab_roster' : 'teachers.tab_inactive')}
-              <span className={active ? 'text-brand-blue/60' : 'text-slate-400'}>
-                {counts[value]}
-              </span>
             </button>
           )
         })}

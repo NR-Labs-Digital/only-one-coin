@@ -1,5 +1,5 @@
 import { apiFetch } from './api-client'
-import type { PaymentMetrics, PaymentReviewQueue, PaymentRow } from './types'
+import type { PaymentReviewQueue, PaymentRow } from './types'
 import {
   paymentLedgerSearchParams,
   reviewQueueSearchParams,
@@ -18,12 +18,8 @@ export interface PaymentLedger {
   items: PaymentRow[]
   /** Payments matching the query, across every page. */
   total: number
-  /** What each tab holds under the other filters — the tab counters. */
-  counts: { open: number; closed: number }
   page: number
   pageSize: number
-  /** The current period, never the filtered page. */
-  metrics: PaymentMetrics
 }
 
 /** GET a list endpoint; `null` on an error response or an unreachable API. */

@@ -202,7 +202,7 @@ export function PaymentDetailDialog({
             {undecided && canReview && (
               <DialogFooter className="border-t border-line p-5">
                 <Link
-                  href={`/backoffice/payments/review?${reviewCaseSearchParams(payment).toString()}`}
+                  href={`/backoffice/payments?${reviewCaseSearchParams(payment).toString()}`}
                   className="inline-flex min-h-tap w-full items-center justify-center gap-1.5 rounded-lg bg-brand-blue px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-blue-deep"
                 >
                   {t('payments.open_review')}

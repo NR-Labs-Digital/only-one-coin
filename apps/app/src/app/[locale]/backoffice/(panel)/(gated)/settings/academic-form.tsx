@@ -28,7 +28,14 @@ export type AcademicSettings = Pick<
  * teacher roster read them from there. What a procedure costs is next to it,
  * in `ConstanciaPriceForm`: it is a versioned price, not a setting (OOC-83).
  */
-export function AcademicSettingsForm({ settings }: { settings: AcademicSettings }) {
+export function AcademicSettingsForm({
+  settings,
+  showClassroomCap,
+}: {
+  settings: AcademicSettings
+  /** The `backoffice.classroom_accounts` flag: off, the cap is not drawn (and not changed). */
+  showClassroomCap: boolean
+}) {
   const t = useTranslations('bo')
   const { draft, set, dirty, saving, toast, dismissToast, save, cancel } = useSettingsForm(settings)
 
@@ -147,22 +154,24 @@ export function AcademicSettingsForm({ settings }: { settings: AcademicSettings 
             />
           </Row>
 
-          <Row
-            helpLabel={t('common.help')}
-            label={t('settings.classroom_max_label')}
-            hint={t('settings.classroom_max_hint')}
-            value={t('settings.teachers_value', { count: draft.classroomAccountMaxTeachers })}
-          >
-            <input
-              type="number"
-              min={1}
-              max={50}
-              aria-label={t('settings.classroom_max_label')}
-              value={draft.classroomAccountMaxTeachers}
-              onChange={(event) => set('classroomAccountMaxTeachers', Number(event.target.value))}
-              className={numberClass}
-            />
-          </Row>
+          {showClassroomCap && (
+            <Row
+              helpLabel={t('common.help')}
+              label={t('settings.classroom_max_label')}
+              hint={t('settings.classroom_max_hint')}
+              value={t('settings.teachers_value', { count: draft.classroomAccountMaxTeachers })}
+            >
+              <input
+                type="number"
+                min={1}
+                max={50}
+                aria-label={t('settings.classroom_max_label')}
+                value={draft.classroomAccountMaxTeachers}
+                onChange={(event) => set('classroomAccountMaxTeachers', Number(event.target.value))}
+                className={numberClass}
+              />
+            </Row>
+          )}
         </Card>
         <Notice>{t('settings.academic_notice')}</Notice>
       </section>

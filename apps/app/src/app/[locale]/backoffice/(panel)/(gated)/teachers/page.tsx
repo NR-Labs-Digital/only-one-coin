@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from '@/lib/feature-flags/server'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { listCatalogLanguages } from '@/lib/backoffice/catalog'
 import { listTeachers, parseTeacherDirectoryQuery, toLanguage } from '@/lib/backoffice/teachers'
@@ -51,10 +52,13 @@ export default async function TeachersPage({
   }
 
   const query = parseTeacherDirectoryQuery(await searchParams)
+  // The shared Classroom accounts are behind their flag (OOC-196).
+  const classroomAccountsOn =
+    canViewClassroomAccounts(staff) && (await isFeatureEnabled('backoffice.classroom_accounts'))
   const [directory, languageList, classroomAccounts] = await Promise.all([
     listTeachers(query),
     listCatalogLanguages(),
-    canViewClassroomAccounts(staff) ? listClassroomAccounts() : Promise.resolve(null),
+    classroomAccountsOn ? listClassroomAccounts() : Promise.resolve(null),
   ])
 
   /* API down or erroring. An honest failure screen, never an empty roster —
@@ -82,7 +86,7 @@ export default async function TeachersPage({
       <PageHeader
         title={t('teachers.title')}
         actions={
-          canViewClassroomAccounts(staff) ? (
+          classroomAccountsOn ? (
             <Link
               href="/backoffice/teachers/classroom-accounts"
               className="inline-flex min-h-tap items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-cream"

@@ -153,7 +153,7 @@ export function EnrollmentsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText, query])
 
-  const { items: pageRows, total, pageSize, metrics, filterOptions, counts } = ledger
+  const { items: pageRows, total, pageSize, metrics, filterOptions } = ledger
   /** Only the "all" tab mixes both sides, so only there does a row need to
    * say which one it is on. */
   const showGroupStatus = query.state === 'all'
@@ -219,8 +219,6 @@ export function EnrollmentsView({
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3">
-        {/* The counters come from the server, under the search and the other
-            filters. */}
         <div className="flex max-w-full items-center gap-1.5 self-start">
           <ListStateTabs
             label={t('enrollments.state_label')}
@@ -229,7 +227,6 @@ export function EnrollmentsView({
             tabs={ENROLLMENT_LEDGER_STATES.map((state) => ({
               key: state,
               label: t(`enrollments.state_${state}`),
-              count: counts[state],
             }))}
           />
           <HelpHint what={t('help.enr_ledger_state_what')} how={t('help.enr_ledger_state_how')} />
@@ -431,26 +428,13 @@ export function EnrollmentsView({
                       >
                         {row.studentName}
                       </Link>
-                      {/* The code the student was given at checkout. Under the
-                          name because that is the pair support works with: a
-                          person calls, reads the code, and this is where the
-                          two are matched. */}
-                      <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">
-                        {row.code}
-                      </span>
                     </td>
 
-                    {/* Course over class group, in that order: the course is
-                        what was bought and the class group is which of its
-                        instances the person sits in. */}
+                    {/* Only the course (30/11/2026): the checkout code and the
+                        class group are in the detail, one click away. */}
                     <td className={tdClass}>
-                      <span className="block max-w-[16rem]">
-                        <span className="block truncate text-sm font-medium text-ink">
-                          {row.courseName}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {row.classGroupName}
-                        </span>
+                      <span className="block max-w-[16rem] truncate text-sm font-medium text-ink">
+                        {row.courseName}
                       </span>
                     </td>
 

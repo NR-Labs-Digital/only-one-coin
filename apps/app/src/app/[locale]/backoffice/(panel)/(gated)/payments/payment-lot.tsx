@@ -36,16 +36,6 @@ export function LotBadge({ payment }: { payment: { lot: PaymentLotItem[] } }) {
   return <StatusBadge tone="info" label={t('payment_lot.badge', { count: lotSize(payment) })} />
 }
 
-/** The short line a table row carries under the course, in place of the origin. */
-export function LotLine({ payment }: { payment: { lot: PaymentLotItem[] } }) {
-  const t = useTranslations('bo')
-  return (
-    <span className="block truncate text-xs font-semibold text-brand-blue">
-      {t('payment_lot.line', { count: lotSize(payment) })}
-    </span>
-  )
-}
-
 /**
  * Every enrollment the payment pays for, the payment's own first, each with its
  * share of the receipt (the plan price it was sold at). Deciding the payment

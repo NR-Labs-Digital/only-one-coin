@@ -115,6 +115,20 @@ export const FEATURE_FLAGS = {
     parent: 'backoffice',
     production: true,
   },
+  /**
+   * The shared Classroom accounts (OOC-196): the Cuentas de Classroom screen,
+   * the account picker on the teacher's file, the per-account cap in
+   * Configuración and the teacher's own "Ver mis accesos de Classroom". Off in
+   * production (30/11/2026) while the Classroom/Meet integration's scope
+   * (OOC-157) is open. Read by the docente portal too — one switch for the
+   * whole feature. The API routes stay as they are: a flag is not access
+   * control.
+   */
+  'backoffice.classroom_accounts': {
+    surface: 'backoffice',
+    parent: 'backoffice.teachers',
+    production: false,
+  },
   'backoffice.email': {
     surface: 'backoffice',
     parent: 'backoffice',
