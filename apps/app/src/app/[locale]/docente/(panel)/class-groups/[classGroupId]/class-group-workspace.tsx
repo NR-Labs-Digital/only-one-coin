@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Wand2 } from 'lucide-react'
 import { Link, useRouter } from '@/i18n/navigation'
 import type { TeachingClassGroup, TeachingGrade, TeachingStudent } from '@/lib/docente/teaching'
 import { registerIsTeachers, type GradeRegister } from '@/lib/docente/grade-register'
@@ -32,7 +33,6 @@ import { HelpHint } from '@/components/backoffice/help-hint'
 import { ClassResources } from '../class-resources'
 import { DA_MARK, gradeSheet, isDa, parseGrade, type GradeSheetRow } from '@/lib/grade-sheet'
 import { BatchGrades, type BatchEntry } from '../batch-grades'
-import { ProgressionPanel } from '@/components/progression/progression-panel'
 import { ClassGroupFacts } from '../class-group-facts'
 import { ClassNotices } from '../class-notices'
 
@@ -47,6 +47,8 @@ export interface WorkspaceTools {
   grades: boolean
   classLinks: boolean
   notices: boolean
+  /** `teacher.class_tools`: the door to the class tools prototype (30/11/2026). */
+  classTools: boolean
 }
 
 /**
@@ -60,6 +62,9 @@ export interface WorkspaceTools {
  * usecase that compares the authenticated `teacher_id` with the class group
  * (OOC-38, OOC-102). The class's links are read-only and real: the Classroom
  * (OOC-98); the module material waits for OOC-100.
+ *
+ * Moving students on to the next module is not here (30/11/2026): it is the
+ * backoffice's, in the class group's page — the teacher posts the grades.
  */
 export function ClassGroupWorkspace({
   group,
@@ -104,8 +109,6 @@ export function ClassGroupWorkspace({
   const [acknowledged, setAcknowledged] = useState<TeachingGrade[]>([])
   const [sync, setSync] = useState<'idle' | 'sending' | 'offline'>('idle')
   const [notice, setNotice] = useState<string | null>(null)
-  /** The "move on a module" panel (OOC-156): loaded only when opened. */
-  const [progressionOpen, setProgressionOpen] = useState(false)
   const flushing = useRef(false)
 
   const [editing, setEditing] = useState<string | null>(null)
@@ -314,6 +317,15 @@ export function ClassGroupWorkspace({
               tone={classGroupTone[group.status]}
               label={t(`class_group_status.${group.status}`)}
             />
+            {tools.classTools && group.status === 'in_progress' && (
+              <Link
+                href={`/docente/tools?class=${encodeURIComponent(group.id)}`}
+                className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue transition hover:text-brand-blue-deep"
+              >
+                <Wand2 className="size-[15px]" aria-hidden="true" />
+                {t('class_tools.open_from_class')}
+              </Link>
+            )}
             {grading && group.status === 'finished' && (
               <span className="ml-auto">
                 <button
@@ -540,43 +552,6 @@ export function ClassGroupWorkspace({
           </TableShell>
         )}
       </section>
-
-      {/* 2b — Moving the students on to the next module (OOC-156): once the
-          grades are in, the teacher confirms who moves on and who repeats.
-          Never below the pass mark — that is coordination's, with a reason. */}
-      {grading && gradingOpen && students.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-line bg-white">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-              <BoIcon name="trend-up" size={16} className="text-brand-blue" />
-              {t('progression.title')}
-              <HelpHint what={t('help.teach_progression_what')} how={t('help.teach_progression_how')} />
-            </h2>
-            {!progressionOpen && (
-              <button
-                type="button"
-                onClick={() => setProgressionOpen(true)}
-                className="inline-flex min-h-tap items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-muted-foreground transition hover:text-ink sm:min-h-0 sm:py-2"
-              >
-                {t('progression.open')}
-              </button>
-            )}
-          </header>
-          {progressionOpen && (
-            <div className="px-5 py-4">
-              <ProgressionPanel
-                endpoint={`/api/v1/teaching/class-groups/${encodeURIComponent(group.id)}/progression`}
-                canForce={false}
-                onDone={(result) => {
-                  setProgressionOpen(false)
-                  setNotice(t('progression.done', { advance: result.advanced, repeat: result.repeated }))
-                  router.refresh()
-                }}
-              />
-            </div>
-          )}
-        </section>
-      )}
 
       {/* 3 — Notices: their own card, with the history of what was sent. */}
       {tools.notices && (

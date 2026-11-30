@@ -336,7 +336,7 @@ export default async function BackofficePanelLayout({
       name={`${staff.firstName} ${staff.lastName}`}
       roleLabel={staff.profileName ?? t(`role.${staff.role}`)}
       monogram={monogram}
-      profileLabel={t('nav.profile')}
+      profileLabel={t('nav.account')}
       teacherFile={null}
       logoutLabel={t('nav.logout')}
       logout={logoutStaff}

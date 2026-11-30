@@ -50,6 +50,10 @@ import { WeekGrid } from '@/components/backoffice/week-grid'
 type Tab = 'data' | 'availability' | 'class_groups'
 
 const TABS: Tab[] = ['data', 'availability', 'class_groups']
+/* The teacher's own file has no class groups tab (30/11/2026): that list is
+   coordination's — every status and the seats — and the API leaves it out
+   for the teacher. Their class groups are "My class groups". */
+const OWN_FILE_TABS: Tab[] = ['data', 'availability']
 
 const fieldClass =
   'rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15'
@@ -417,7 +421,7 @@ export function TeacherFile({
       )}
 
       <div className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TABS.map((value) => {
+        {(classGroupBase === DOCENTE_BASE ? OWN_FILE_TABS : TABS).map((value) => {
           const active = tab === value
           return (
             <button
@@ -629,12 +633,14 @@ export function TeacherFile({
               <Field label={t('teacher_file.joined_at')}>
                 {formatDate(teacher.joinedAt, locale)}
               </Field>
-              <Field label={t('teacher_file.load')}>
-                {t('teacher_file.load_value', {
-                  groups: teacher.activeClassGroups,
-                  students: teacher.studentCount,
-                })}
-              </Field>
+              {classGroupBase !== DOCENTE_BASE && (
+                <Field label={t('teacher_file.load')}>
+                  {t('teacher_file.load_value', {
+                    groups: teacher.activeClassGroups,
+                    students: teacher.studentCount,
+                  })}
+                </Field>
+              )}
             </AutoGrid>
           )}
 

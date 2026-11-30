@@ -85,10 +85,22 @@ export default async function TeacherPanelLayout({
         ...(flags['teacher.agenda']
           ? [
               {
-                key: 'agenda' as const,
-                href: '/docente/agenda',
-                label: t('nav.agenda'),
+                key: 'calendar' as const,
+                href: '/docente/calendar',
+                label: t('nav.calendar'),
                 hiddenFromOthers: isHiddenFromEverybody(view, 'teacher.agenda'),
+              },
+            ]
+          : []),
+        /* A prototype (30/11/2026): tools to run the live class with — off in
+           production until the owner says otherwise. */
+        ...(flags['teacher.class_tools']
+          ? [
+              {
+                key: 'class_tools' as const,
+                href: '/docente/tools',
+                label: t('nav.class_tools'),
+                hiddenFromOthers: isHiddenFromEverybody(view, 'teacher.class_tools'),
               },
             ]
           : []),
@@ -125,7 +137,7 @@ export default async function TeacherPanelLayout({
       name={`${staff.firstName} ${staff.lastName}`}
       roleLabel={t(`role.${staff.role}`)}
       monogram={initials(staff.firstName, staff.lastName)}
-      profileLabel={t('nav.profile')}
+      profileLabel={t('nav.account')}
       accountHref="/docente/account"
       teacherFile={{ href: '/docente/profile', label: t('nav.my_profile') }}
       logoutLabel={t('nav.logout')}

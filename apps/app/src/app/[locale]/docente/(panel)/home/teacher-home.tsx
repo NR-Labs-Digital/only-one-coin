@@ -13,14 +13,13 @@ import { formatDateRange, type Locale } from '@/lib/format'
 import {
   Card,
   EmptyState,
-  Meter,
   StatCard,
   StatusBadge,
   TableShell,
   tdClass,
   thClass,
 } from '@/components/backoffice/ui'
-import { classGroupTone, seatPressureTone } from '@/components/backoffice/status-tone'
+import { classGroupTone } from '@/components/backoffice/status-tone'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { AutoGrid } from '@/components/layout/auto-grid'
@@ -82,7 +81,7 @@ export async function TeacherHome({
     )
   }
 
-  /* Active is enrolling or running (OOC-102): a finished class group no
+  /* Active is running (OOC-102; enrolling left the portal 30/11/2026): a finished class group no
      longer counts. Nothing active — none allocated, every one closed, or only
      finished ones — is the portal with no active courses (OOC-101), said once
      in place of the figures and the table. A finished one stays reachable
@@ -152,7 +151,6 @@ export async function TeacherHome({
               t('teacher_file.col_class_group'),
               t('teacher_file.col_schedule'),
               t('teacher_file.col_period'),
-              t('teacher_file.col_seats'),
               t('teacher_file.col_status'),
             ]}
           >
@@ -161,7 +159,6 @@ export async function TeacherHome({
                 <th className={thClass}>{t('teacher_file.col_class_group')}</th>
                 <th className={thClass}>{t('teacher_file.col_schedule')}</th>
                 <th className={thClass}>{t('teacher_file.col_period')}</th>
-                <th className={thClass}>{t('teacher_file.col_seats')}</th>
                 <th className={thClass}>
                   <span className="inline-flex items-center gap-1.5">
                     {t('teacher_file.col_status')}
@@ -202,18 +199,6 @@ export async function TeacherHome({
                           )}
                         </span>
                       )}
-                    </span>
-                  </td>
-                  <td className={`${tdClass} min-w-32`}>
-                    <span className="flex flex-col gap-1">
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {t('seats.taken', { taken: group.seatsTaken, capacity: group.capacity })}
-                      </span>
-                      <Meter
-                        value={group.seatsTaken}
-                        max={group.capacity}
-                        tone={seatPressureTone(group.seatsTaken, group.capacity)}
-                      />
                     </span>
                   </td>
                   <td className={tdClass}>

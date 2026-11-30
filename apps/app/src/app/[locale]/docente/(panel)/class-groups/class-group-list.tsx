@@ -7,11 +7,10 @@ import { StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffi
 import { classGroupTone } from '@/components/backoffice/status-tone'
 import { BoIcon } from '@/components/backoffice/icons'
 
-/** List order: what is being taught first, then what is closing, then what has not started. */
+/** List order: what is being taught first, then what is closing. Nothing still enrolling reaches the portal. */
 const statusOrder: Partial<Record<TeachingClassGroup['status'], number>> = {
   in_progress: 0,
   finished: 1,
-  enrolling: 2,
 }
 
 /**

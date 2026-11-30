@@ -76,6 +76,7 @@ export default async function TeacherClassGroupPage({
         grades: flags['teacher.grades'],
         classLinks: flags['teacher.class_links'],
         notices: flags['teacher.notices'],
+        classTools: flags['teacher.class_tools'],
       }}
       passingGrade={settings?.passingGrade ?? null}
       submissionHours={settings?.gradeSubmissionHours ?? null}

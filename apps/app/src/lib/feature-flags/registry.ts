@@ -168,7 +168,8 @@ export const FEATURE_FLAGS = {
   teacher: { surface: 'teacher', parent: 'backoffice', production: true },
 
   /**
-   * Agenda: the teacher's classes on a calendar, week and month, derived
+   * Calendar (the "Agenda" until 30/11/2026 — the key stays, the panel's
+   * switch is stored by it): the teacher's classes, week and month, derived
    * from their class groups — read from the API since OOC-82. Still off in
    * production: turning it on is the owner's call, not a side effect of the
    * data becoming real.
@@ -203,6 +204,17 @@ export const FEATURE_FLAGS = {
     surface: 'teacher',
     parent: 'teacher',
     production: true,
+  },
+  /**
+   * Class tools (`/docente/tools`), a prototype (30/11/2026): a random
+   * student, groups, a timer — for the live class, on the own roster's names.
+   * Nothing is saved and nothing reaches a student; off in production until
+   * the owner decides it goes on the air.
+   */
+  'teacher.class_tools': {
+    surface: 'teacher',
+    parent: 'teacher',
+    production: false,
   },
 
 } as const satisfies Record<string, FeatureFlagSpec>

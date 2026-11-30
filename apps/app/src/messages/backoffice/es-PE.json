@@ -30,7 +30,8 @@
       "my_profile": "Mi ficha",
       "account": "Mi cuenta",
       "profile": "Perfil",
-      "agenda": "Agenda",
+      "calendar": "Calendario",
+      "class_tools": "Herramientas",
       "audit": "Auditoría",
       "grade_records": "Actas de notas",
       "complaints": "Reclamaciones",
@@ -2288,10 +2289,11 @@
         "backoffice_staff": "Equipo",
         "backoffice_settings": "Configuración",
         "teacher": "Panel del docente",
-        "teacher_agenda": "Agenda",
+        "teacher_agenda": "Calendario",
         "teacher_grades": "Notas y certificados",
         "teacher_notices": "Avisos al aula",
         "teacher_class_links": "Accesos del aula",
+        "teacher_class_tools": "Herramientas de clase (prototipo)",
         "backoffice_audit": "Auditoría",
         "backoffice_complaints": "Libro de Reclamaciones (bandeja)"
       },
@@ -2792,13 +2794,11 @@
       "teach_register_progress_how": "Puedes enviar el registro a revisión cuando todos tienen nota.",
       "teach_grade_what": "Una nota por alumno: la del examen final, que es la nota del módulo. Va de 0 a 20, con decimales, y aprueba con {grade} o más. Si no rindió el examen, usa «No rindió el examen final».",
       "teach_grade_how": "Puedes cambiarla mientras el registro sea tuyo (sin enviar o devuelto); el alumno recibe cada cambio por correo y la nota anterior queda en el historial. Después de enviarlo, solo la supervisión la corrige.",
-      "teach_progression_what": "Al terminar el módulo, confirmas quién pasa al grupo del módulo siguiente de esta aula y quién repite este módulo, en este mismo grupo.",
-      "teach_progression_how": "El sistema propone según la nota; tú revisas y confirmas. Solo cuenta la nota oficial: con una nota en revisión, ese alumno no pasa ni repite. Hacer pasar a alguien debajo de la nota mínima es de la coordinación.",
       "teach_resources_what": "Los enlaces de tu clase: el Meet del grupo, el Classroom de cada módulo y el material del módulo, que la coordinación guarda en el curso.",
       "teach_resources_how": "No los cambias tú: si falta alguno, pídeselo a la coordinación. El alumno ve el Meet y el Classroom solo con su vacante confirmada.",
       "teach_course_materials_what": "El material de cada módulo del curso, también los que esta clase todavía no da, para que prepares las clases que vienen.",
       "teach_course_materials_how": "Solo lectura: la coordinación lo guarda en el curso. Si falta el de algún módulo, pídeselo.",
-      "teach_class_status_what": "En qué punto está el aula: matriculando, en curso o finalizada. Pasa a finalizada cuando registras la última nota que faltaba, o cuando la coordinación la avanza.",
+      "teach_class_status_what": "En qué punto está el aula: en curso o finalizada. Pasa a finalizada cuando registras la última nota que faltaba, o cuando la coordinación la avanza.",
       "teach_class_status_how": "Una finalizada ya no cuenta como activa, pero sigue en Mis aulas por si falta alguna nota. Cuando la coordinación la cierra, sale de tu portal.",
       "portal_billing_mode_what": "Paquete completo: pagaste el curso de una sola vez. Mensual: compras un módulo a la vez, antes de cursarlo.",
       "portal_billing_mode_how": "En mensual no hay deuda, intereses ni moras: si el módulo en curso no tiene pago aprobado, solo se pausa tu acceso a la clase hasta que lo pagues en Pagos.",
@@ -3032,7 +3032,9 @@
       "demo_course_what": "El curso real en el que se abre el aula demo, con su material y sus módulos.",
       "demo_course_how": "Solo aparecen los cursos vigentes con un plan de pago único con precio.",
       "demo_state_what": "Activa: la persona ya creó su contraseña o aceptó la invitación. Sin activar: todavía no. Revocada: ya no entra.",
-      "demo_state_how": "Revocar cierra la cuenta para siempre y retira el aula demo."
+      "demo_state_how": "Revocar cierra la cuenta para siempre y retira el aula demo.",
+      "teach_class_tools_what": "Herramientas para la clase en vivo: sortear un alumno, formar grupos, un temporizador y turnos de participación, con los nombres de tus alumnos confirmados.",
+      "teach_class_tools_how": "Es un prototipo: nada se guarda ni se envía, y al recargar la página todo empieza de nuevo. No registra asistencia ni participación."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"
@@ -3530,7 +3532,6 @@
         "teaching": {
           "own_class_groups": "Ver sus propias aulas y alumnos",
           "own_grades": "Lanzar y enviar las notas de sus aulas",
-          "own_progression": "Pasar alumnos al módulo siguiente en sus aulas",
           "onboarding": "Completar su propia ficha al entrar",
           "own_classroom_access": "Ver su propio acceso a Classroom"
         },
@@ -4074,6 +4075,43 @@
         "failed": "No se pudo crear la cuenta demo. Inténtalo de nuevo.",
         "revoke_failed": "No se pudo revocar. Inténtalo de nuevo."
       }
+    },
+    "class_tools": {
+      "title": "Herramientas de clase",
+      "prototype_badge": "Prototipo",
+      "subtitle": "Para usar en vivo con tu aula, con los nombres de tus alumnos. Nada de lo que hagas aquí se guarda ni llega a los alumnos.",
+      "open_from_class": "Herramientas de clase",
+      "class_label": "Aula",
+      "students_count": "{count, plural, =0 {Sin alumnos confirmados} one {# alumno} other {# alumnos}}",
+      "no_students": "Esta aula todavía no tiene alumnos confirmados.",
+      "reset": "Reiniciar",
+      "picker_title": "Sortear un alumno",
+      "picker_empty": "Pulsa Sortear para elegir a alguien al azar.",
+      "picker_draw": "Sortear",
+      "picker_no_repeat": "Sin repetir hasta que salgan todos",
+      "picker_left": "{count, plural, one {Queda # alumno} other {Quedan # alumnos}}",
+      "picker_done": "Ya salieron todos. Reinicia para empezar de nuevo.",
+      "groups_title": "Formar grupos",
+      "groups_mode_count": "Cantidad de grupos",
+      "groups_mode_size": "Alumnos por grupo",
+      "groups_count_label": "Grupos",
+      "groups_size_label": "Por grupo",
+      "groups_make": "Formar grupos",
+      "groups_reshuffle": "Mezclar de nuevo",
+      "groups_group": "Grupo {number}",
+      "timer_title": "Temporizador",
+      "timer_minutes": "{count} min",
+      "timer_custom_label": "Minutos",
+      "timer_start": "Iniciar",
+      "timer_pause": "Pausar",
+      "timer_resume": "Continuar",
+      "timer_done": "¡Tiempo!",
+      "turns_title": "Turnos de participación",
+      "turns_empty": "Mezcla la lista para tener un orden de participación al azar.",
+      "turns_shuffle": "Mezclar la lista",
+      "turns_reshuffle": "Mezclar de nuevo",
+      "turns_hint": "Toca un nombre cuando ya participó.",
+      "turns_progress": "{done} de {total} participaron"
     }
   }
 }
