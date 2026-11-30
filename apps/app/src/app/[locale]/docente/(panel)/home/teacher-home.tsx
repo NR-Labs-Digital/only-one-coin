@@ -32,7 +32,10 @@ export async function TeacherHome({
   classroomAccess,
   today,
   nowMinutes,
+  classLinks,
 }: {
+  /** `teacher.class_links`: the Meet, Classroom and material doors. */
+  classLinks: boolean
   staff: StaffUser
   locale: Locale
   /** The `backoffice.classroom_accounts` flag: draws "Ver mis accesos de Classroom". */
@@ -165,7 +168,7 @@ export async function TeacherHome({
         />
       )}
 
-      <WeekStrip week={week} today={today} nowMinutes={nowMinutes} />
+      <WeekStrip week={week} today={today} nowMinutes={nowMinutes} classLinks={classLinks} />
 
       {deadlines}
     </div>

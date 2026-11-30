@@ -16,23 +16,22 @@ import {
   type AgendaClassGroup,
 } from '@/lib/agenda'
 import {
-  formatDate,
   formatMonthYear,
   formatWeekRange,
   type Locale,
 } from '@/lib/format'
-import { StatusBadge } from '@/components/backoffice/ui'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { classGroupTone } from '@/components/backoffice/status-tone'
+import { eventWhen } from '@/lib/docente/schedule'
+import { classDoors } from '@/lib/docente/class-doors'
+import { ClassDoors } from '@/components/docente/class-doors'
+import { ClassWhenLabel } from '@/components/docente/class-when'
 import { BoIcon } from '@/components/backoffice/icons'
-import { ClassLinks } from '@/components/backoffice/class-links'
 
 /**
  * A class agenda, the way a calendar app reads: a week as a grid of
@@ -189,56 +188,15 @@ export function ClassAgenda({
         />
       )}
 
-      {/* The class opens in a dialog over the calendar (30/11/2026), not in a
-          card under the grid: on a week view the card landed below the fold,
-          and the click seemed to do nothing. On a phone the dialog is a
-          bottom sheet (components/ui/dialog.tsx). */}
-      <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent closeLabel={t('agenda.close')} className="sm:max-w-md">
-          {selected && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="pr-6">{selected.group.courseName}</DialogTitle>
-                <DialogDescription className="tabular-nums">
-                  {`${t(`weekday_long.${weekdayOf(selected.day)}`)}, ${formatDate(selected.day, locale)} · ${t('class_groups.time_range', { start: selected.startTime, end: selected.endTime })}`}
-                </DialogDescription>
-              </DialogHeader>
-              {/* Header and footer carry their own padding; the body between them needs the same. */}
-              <div className="flex flex-col gap-3 px-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge
-                    tone={classGroupTone[selected.group.status]}
-                    label={t(`class_group_status.${selected.group.status}`)}
-                  />
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {`${selected.group.code} · ${selected.group.academicPeriodName}`}
-                  </span>
-                </div>
-                {showTeacher && (
-                  <p className="flex items-center gap-1.5 text-sm text-ink">
-                    <BoIcon name="teachers" size={14} />
-                    {selected.group.teacherName}
-                  </p>
-                )}
-                {classLinks && (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <ClassLinks classroomLinks={selected.group.classroomLinks} meetUrl={selected.group.meetUrl} />
-                  </div>
-                )}
-              </div>
-              <DialogFooter>
-                <Link
-                  href={`${classGroupBasePath}/${selected.group.pageId}`}
-                  className="inline-flex min-h-tap w-full items-center justify-center gap-1.5 rounded-lg bg-brand-blue px-4 text-sm font-semibold text-white transition hover:bg-brand-blue-deep sm:min-h-0 sm:w-auto sm:py-2"
-                >
-                  {t('agenda.open_class_group')}
-                  <BoIcon name="chevron-right" size={14} />
-                </Link>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ClassEventDialog
+        event={selected}
+        today={today}
+        nowMinutes={nowMinutes}
+        classLinks={classLinks}
+        classGroupBasePath={classGroupBasePath}
+        showTeacher={showTeacher}
+        onClose={() => setSelected(null)}
+      />
 
       {groups.length === 0 && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -459,5 +417,103 @@ function MonthView({
         })}
       </div>
     </div>
+  )
+}
+
+/**
+ * One class, in a dialog over the calendar (option A of 30/11/2026): the navy
+ * header says when ("Hoy · en 2 h") and what, the body puts the Meet first,
+ * then the Classroom and the material, one line with the code and the
+ * students, and the way into the class group. The period and the status are
+ * gone — every class on the teacher's calendar is a running one. On a phone
+ * the dialog is a bottom sheet (`components/ui/dialog.tsx`).
+ *
+ * Shared by the teacher's calendar, the week on the teacher's home and
+ * coordination's teacher calendar, which also names the teacher.
+ */
+export function ClassEventDialog({
+  event,
+  today,
+  nowMinutes,
+  classLinks,
+  classGroupBasePath,
+  showTeacher,
+  onClose,
+}: {
+  event: AgendaEvent | null
+  today: string
+  nowMinutes: number
+  /** `teacher.class_links`: draws the Meet, Classroom and material doors. */
+  classLinks: boolean
+  classGroupBasePath: '/docente/class-groups' | '/backoffice/class-groups'
+  showTeacher: boolean
+  onClose: () => void
+}) {
+  const t = useTranslations('bo')
+  const group = event?.group
+  const classPath = group ? `${classGroupBasePath}/${group.pageId}` : ''
+  const doors = group
+    ? classDoors({
+        meetUrl: group.meetUrl,
+        classroomLinks: group.classroomLinks,
+        materialUrl: group.materialUrl,
+        module: group.module,
+        classPath,
+      })
+    : null
+  /* Without a Meet the main button already opens the class group: no second link to it. */
+  const showViewLink = !classLinks || doors?.primary.kind !== 'open_class'
+
+  return (
+    <Dialog open={event !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={t('agenda.close')} className="gap-0 overflow-hidden p-0 sm:max-w-sm [&>button]:text-white">
+        {event && group && (
+          <>
+            <DialogHeader className="bg-sidebar px-5 pb-4 pt-5 text-white">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-brand-yellow">
+                <ClassWhenLabel when={eventWhen(event, today, nowMinutes)} />
+              </p>
+              <DialogTitle className="pr-6 text-lg font-bold text-white">{group.courseName}</DialogTitle>
+              <DialogDescription className="tabular-nums text-slate-300">
+                {`${
+                  group.module === null ? group.code : t('teacher_ui.module', { number: group.module })
+                } · ${event.startTime}–${event.endTime}`}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-3 px-5 py-4">
+              {classLinks && doors && (
+                <ClassDoors
+                  tone="light"
+                  className="[&>*:first-child]:w-full"
+                  doors={doors!}
+                />
+              )}
+              {showTeacher && (
+                <p className="flex items-center gap-1.5 text-sm text-ink">
+                  <BoIcon name="teachers" size={14} />
+                  {group.teacherName}
+                </p>
+              )}
+              <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                <span className="tabular-nums">
+                  {group.students === null
+                    ? group.code
+                    : `${group.code} · ${t('teacher_ui.students', { count: group.students })}`}
+                </span>
+                {showViewLink && (
+                  <Link
+                    href={classPath}
+                    className="inline-flex min-h-tap items-center gap-1 text-sm font-semibold text-brand-blue transition hover:text-brand-blue-deep sm:min-h-0"
+                  >
+                    {t('teacher_ui.view_class')}
+                    <BoIcon name="chevron-right" size={14} />
+                  </Link>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }

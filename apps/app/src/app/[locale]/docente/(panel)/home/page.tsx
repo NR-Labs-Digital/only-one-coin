@@ -1,4 +1,4 @@
-import { isFeatureEnabled } from '@/lib/feature-flags/server'
+import { getFeatureFlags, isFeatureEnabled } from '@/lib/feature-flags/server'
 import { setRequestLocale } from 'next-intl/server'
 import { getTeacherSession } from '@/lib/backoffice/session'
 import type { Locale } from '@/lib/format'
@@ -24,6 +24,7 @@ export default async function TeacherHomePage({
       classroomAccess={await isFeatureEnabled('backoffice.classroom_accounts')}
       today={now.slice(0, 10)}
       nowMinutes={toMinutes(now.slice(11, 16))}
+      classLinks={(await getFeatureFlags('teacher'))['teacher.class_links']}
     />
   )
 }

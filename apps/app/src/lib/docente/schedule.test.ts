@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaClassGroup } from '@/lib/agenda'
-import { classWhen, nextClass, weekClasses } from './schedule'
+import { classWhen, eventWhen, nextClass, weekClasses } from './schedule'
+import { eventsOn } from '@/lib/agenda'
 
 /** 2026-11-30 is a Monday. */
 const TODAY = '2026-11-30'
@@ -127,5 +128,26 @@ describe('classWhen', () => {
       day: '2026-12-05',
       time: '09:00',
     })
+  })
+})
+
+describe('eventWhen', () => {
+  const [mondayClass] = eventsOn(groups, TODAY)
+
+  it('reads a class later today like the next one', () => {
+    expect(eventWhen(mondayClass, TODAY, at(17, 30))).toEqual({ kind: 'in_minutes', minutes: 90 })
+  })
+
+  it('says now while it runs', () => {
+    expect(eventWhen(mondayClass, TODAY, at(20))).toEqual({ kind: 'now' })
+  })
+
+  it('gives the time of a class already over today, never a negative count', () => {
+    expect(eventWhen(mondayClass, TODAY, at(22))).toEqual({ kind: 'today', time: '19:00' })
+  })
+
+  it('gives the day of a past or a later class', () => {
+    expect(eventWhen(mondayClass, '2026-12-03', at(10))).toEqual({ kind: 'day', day: TODAY, time: '19:00' })
+    expect(eventWhen(mondayClass, '2026-11-29', at(10))).toEqual({ kind: 'tomorrow', time: '19:00' })
   })
 })

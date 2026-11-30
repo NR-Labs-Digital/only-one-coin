@@ -72,3 +72,12 @@ export function classWhen(moment: ClassMoment, today: string, nowMinutes: number
   if (day === addDays(today, 1)) return { kind: 'tomorrow', time: startTime }
   return { kind: 'day', day, time: startTime }
 }
+
+/** When any one class is — the calendar's dialog, a past class included (no negative countdown). */
+export function eventWhen(event: AgendaEvent, today: string, nowMinutes: number): ClassWhen {
+  if (event.day === today) {
+    if (event.startMinutes <= nowMinutes && nowMinutes < event.startMinutes + event.durationMinutes) return { kind: 'now' }
+    if (event.startMinutes < nowMinutes) return { kind: 'today', time: event.startTime }
+  }
+  return classWhen({ event, state: 'next' }, today, nowMinutes)
+}

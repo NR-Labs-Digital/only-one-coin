@@ -1,25 +1,30 @@
 'use client'
 
+import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Link } from '@/i18n/navigation'
 import type { AgendaEvent } from '@/lib/agenda'
 import { formatDayShort, type Locale } from '@/lib/format'
 import { BoIcon } from '@/components/backoffice/icons'
+import { ClassEventDialog } from '@/components/agenda/class-agenda'
 
 /**
  * This week's classes, day by day, Monday first — a day without a class is
- * one quiet line, so the week keeps its shape. Each class opens the class
- * group; times are Lima's.
+ * one quiet line, so the week keeps its shape. Each class opens the same
+ * dialog as the calendar; times are Lima's.
  */
 export function WeekStrip({
   week,
   today,
   nowMinutes,
+  classLinks,
 }: {
   week: { day: string; events: AgendaEvent[] }[]
   today: string
   nowMinutes: number
+  /** `teacher.class_links`: the dialog's Meet, Classroom and material. */
+  classLinks: boolean
 }) {
+  const [selected, setSelected] = useState<AgendaEvent | null>(null)
   const t = useTranslations('bo')
   const locale = useLocale() as Locale
   const empty = week.every((entry) => entry.events.length === 0)
@@ -57,9 +62,10 @@ export function WeekStrip({
                       const over = past || (isToday && event.startMinutes + event.durationMinutes <= nowMinutes)
                       return (
                         <li key={`${event.group.id}:${event.startTime}`}>
-                          <Link
-                            href={`/docente/class-groups/${event.group.pageId}`}
-                            className={`flex min-h-tap flex-wrap items-center gap-x-3 rounded-lg px-2 transition hover:bg-sky-soft sm:min-h-0 sm:py-1 ${
+                          <button
+                            type="button"
+                            onClick={() => setSelected(event)}
+                            className={`flex min-h-tap w-full flex-wrap items-center gap-x-3 rounded-lg px-2 text-left transition hover:bg-sky-soft sm:min-h-0 sm:py-1 ${
                               over ? 'text-slate-400' : 'text-ink'
                             }`}
                           >
@@ -75,7 +81,7 @@ export function WeekStrip({
                                     number: event.group.module,
                                   })}
                             </span>
-                          </Link>
+                          </button>
                         </li>
                       )
                     })}
@@ -86,6 +92,15 @@ export function WeekStrip({
           })}
         </ol>
       )}
+      <ClassEventDialog
+        event={selected}
+        today={today}
+        nowMinutes={nowMinutes}
+        classLinks={classLinks}
+        classGroupBasePath="/docente/class-groups"
+        showTeacher={false}
+        onClose={() => setSelected(null)}
+      />
     </section>
   )
 }
