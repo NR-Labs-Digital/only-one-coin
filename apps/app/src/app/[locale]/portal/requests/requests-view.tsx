@@ -55,12 +55,27 @@ const procedureIcon: Record<RequestType, IconName> = {
   enrollment_freeze: 'freeze',
 }
 
+/**
+ * Procedures the portal announces but cannot take yet: the student-side
+ * freeze is a paid procedure still "a construir", and the transfer requested
+ * by the student is open with the owner (CLAUDE.md §1). A padlocked row, like
+ * the disabled "Pagar" in Pagos — it says what is coming, nothing clicks.
+ */
+export type UpcomingProcedure = 'enrollment_freeze' | 'enrollment_transfer'
+
+const upcomingIcon: Record<UpcomingProcedure, IconName> = {
+  enrollment_freeze: 'freeze',
+  enrollment_transfer: 'profile',
+}
+
 export function RequestsView({
   procedures,
   initialRequests,
+  upcoming,
 }: {
   procedures: ProcedureView[]
   initialRequests: RequestView[]
+  upcoming: UpcomingProcedure[]
 }) {
   const t = useTranslations('portal')
   const tb = useTranslations('bo')
@@ -252,6 +267,42 @@ export function RequestsView({
           </span>
           <p>{t('requests.submitted_body')}</p>
         </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center gap-1.5">
+            <SectionTitle>{t('requests.upcoming_title')}</SectionTitle>
+            <HelpHint what={tb('help.portal_requests_upcoming_what')} how={tb('help.portal_requests_upcoming_how')} />
+          </div>
+          <Card>
+            <ul className="divide-y divide-line">
+              {upcoming.map((kind) => (
+                <li
+                  key={kind}
+                  aria-disabled="true"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cream text-muted-foreground">
+                    <Icon name={upcomingIcon[kind]} size={20} />
+                  </span>
+                  <div className="min-w-40 flex-1">
+                    <p className="text-sm font-semibold text-ink">
+                      {t(`requests.upcoming.${kind}.name`)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t(`requests.upcoming.${kind}.desc`)}
+                    </p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-cream px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                    <Icon name="lock" size={13} />
+                    {t('requests.upcoming_badge')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
       )}
 
       {/* My requests */}

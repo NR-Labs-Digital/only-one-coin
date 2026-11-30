@@ -208,7 +208,7 @@ aquilo não está ativo para mais ninguém.
   quando ela entrou no ar. A caixa (`backoffice.complaints`, OOC-58) continua
   com flag e o 404 de sempre.
 - **Desligada não vira cadeado.** Cadeado é o vocabulário de "anunciado, não
-  construído" (a Área do aluno do portal, `CLAUDE.md` §2), que é uma afirmação
+  construído" (o "Pagar" de Pagos e os trâmites *Próximamente* do portal), que é uma afirmação
   pública e diferente.
 
 A ponta do backend (rotas `.owners()`, `feature_flag_overrides`) está em `apps/api/CLAUDE.md`. Detalhe — a pilha completa, o destravamento interno, a tabela de flags de hoje, o desenho da tela e a limitação conhecida (links profundos entre seções do backoffice): `docs/ARCHITECTURE.md` §8.

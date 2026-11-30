@@ -47,18 +47,17 @@ export default async function PortalLayout({
   const monogram = initials(student.firstName, student.lastName)
 
   /**
-   * Two groups. The second one is announced, not built: tarefas, provas, sala
-   * de aula and estudar are the classroom side of the portal, and today the
-   * class itself lives outside the platform (CLAUDE.md §2 — no own
-   * videoconference, no Classroom API). Padlocked rows say what is coming
-   * without the portal pretending the screens exist.
+   * One group. The announced "Área del alumno" (tarefas, provas, sala de aula,
+   * estudar — four padlocked rows) left the menu for the owners' demo
+   * (30/11/2026): four doors that never open made the menu look unfinished,
+   * and the class itself is reached from the home (Classroom and the live
+   * Meet). The announcement can come back when one of them is built.
    *
    * `tabBar` diz quem fica fixo na barra de abas do celular
    * (`portal-tabbar.tsx`) — item a item, nunca recortado por posição: a ordem
    * da sidebar responde outra pergunta, e um `slice` mudaria a barra sozinho
    * assim que alguém inserisse uma seção no meio da lista. São as três seções
-   * que o aluno abre sem motivo; o resto vai para a folha de "mais", o grupo
-   * travado inclusive — anunciar não é navegar.
+   * que o aluno abre sem motivo; o resto vai para a folha de "mais".
    *
    * **Pagamentos não fica na barra**: mensalidade e comprovante são visita com
    * hora marcada, não navegação de todo dia — e uma coluna permanente para o
@@ -72,8 +71,7 @@ export default async function PortalLayout({
     {
       /* Each section answers to its own flag: a section that is not on the air
          is not offered either, because a padlock here would announce something
-         the student cannot be told about yet — that is what the locked group
-         below is for, and it is a different statement. */
+         the student cannot be told about yet. */
       items: [
         {
           href: '/portal',
@@ -105,12 +103,23 @@ export default async function PortalLayout({
               },
             ]
           : []),
+        ...(flags['portal.procedures']
+          ? [
+              {
+                /* Solicitudes: what the student asks for (constancia today;
+                   freeze and transfer announced). Out of Documentos, which is
+                   what the student keeps. */
+                href: '/portal/requests',
+                label: t('nav.requests'),
+                icon: 'clipboard' as const,
+              },
+            ]
+          : []),
         ...(flags['portal.documents']
           ? [
               {
-                /* Absorveu os trâmites (o pedido e o documento que ele produz
-                   viraram uma tela só), então herdou a coluna que era deles na
-                   barra. */
+                /* What the student keeps and downloads — opened without a
+                   reason, so it stays on the phone's tab bar. */
                 href: '/portal/documents',
                 label: t('nav.documents'),
                 icon: 'documents' as const,
@@ -118,15 +127,6 @@ export default async function PortalLayout({
               },
             ]
           : []),
-      ],
-    },
-    {
-      title: t('nav.student_area'),
-      items: [
-        { href: '/portal/tasks', label: t('nav.tasks'), icon: 'clipboard', locked: true },
-        { href: '/portal/exams', label: t('nav.exams'), icon: 'doc', locked: true },
-        { href: '/portal/classroom', label: t('nav.classroom'), icon: 'video', locked: true },
-        { href: '/portal/study', label: t('nav.study'), icon: 'pencil', locked: true },
       ],
     },
   ]

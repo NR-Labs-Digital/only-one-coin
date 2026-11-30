@@ -210,16 +210,16 @@ export function toEnrollment(row: ApiEnrollment): Enrollment {
  * in America/Lima is a fixed offset from UTC.
  */
 const LIMA_OFFSET_MS = -5 * 60 * 60 * 1000
-const DAY_MS = 24 * 60 * 60 * 1000
+export const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The calendar day an instant falls on in Lima, as UTC midnight of that day. */
-function limaDay(instant: Date): number {
+export function limaDay(instant: Date): number {
   const shifted = instant.getTime() + LIMA_OFFSET_MS
   return shifted - (((shifted % DAY_MS) + DAY_MS) % DAY_MS)
 }
 
 /** `"HH:mm"` in Lima on a Lima day → the UTC instant. */
-function limaInstant(day: number, hhmm: string): number {
+export function limaInstant(day: number, hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number)
   return day + ((h ?? 0) * 60 + (m ?? 0)) * 60 * 1000 - LIMA_OFFSET_MS
 }

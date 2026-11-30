@@ -11,17 +11,18 @@ import type {
   PaymentStatus,
 } from '@/lib/portal/types'
 import { Card, EmptyState, PageHeader } from '@/components/portal/ui'
-import { StatusTabs, type StatusTab } from '@/components/portal/status-tabs'
+import { EnrollmentBrowser, type BrowsableEnrollment } from './enrollment-browser'
 import { Icon } from '@/components/portal/icons'
 import { ReceiptLink } from '@/components/portal/receipt-link'
 import { AutoGrid } from '@/components/layout/auto-grid'
 import { HelpHint } from '@/components/backoffice/help-hint'
 
 /**
- * Mi matrícula, one tab per enrollment state. Four enrollments stacked in one
- * scroll made the student hunt for the one that needs them; the state is the
- * first question they have, so it became the tabs rather than a badge repeated
- * on every card.
+ * Mi matrícula, filtered and grouped (`enrollment-browser.tsx`): state chips
+ * (the tabs this screen had before, now combinable), the ciclo and a search,
+ * with the cards grouped under their course or their ciclo. The state is still
+ * the first question a student has, so it is the first row of filters rather
+ * than a badge repeated on every card.
  *
  * Each card is a record read top to bottom — course, group, class days, billing
  * mode, enrollment code — and then its payments, the settled ones and the open
@@ -32,7 +33,7 @@ import { HelpHint } from '@/components/backoffice/help-hint'
  * invisible, so only what asks something of the student is coloured.
  */
 
-/** Tabs in this order; states with no enrollment never get a tab. */
+/** Status chips in this order; states with no enrollment never get a chip. */
 const TAB_ORDER: EnrollmentStatus[] = [
   'active',
   'under_review',
@@ -257,18 +258,13 @@ export default async function EnrollmentPage({
     )
   }
 
-  const tabs: StatusTab[] = TAB_ORDER.flatMap((status) => {
-    const group = enrollments.filter((e) => e.status === status)
-    if (group.length === 0) return []
-    return [
-      {
-        id: status,
-        label: t(`enrollment_status.${status}`),
-        count: group.length,
-        content: <ul className="grid gap-5">{group.map(card)}</ul>,
-      },
-    ]
-  })
+  const items: BrowsableEnrollment[] = enrollments.map((e) => ({
+    id: e.id,
+    status: e.status,
+    courseName: e.course.name,
+    periodName: e.academicPeriod.name,
+    card: card(e),
+  }))
 
   return (
     <div>
@@ -281,7 +277,7 @@ export default async function EnrollmentPage({
           icon={<Icon name="enrollment" size={24} />}
         />
       ) : (
-        <StatusTabs tabs={tabs} />
+        <EnrollmentBrowser items={items} statusOrder={TAB_ORDER} />
       )}
     </div>
   )

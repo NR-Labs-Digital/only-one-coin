@@ -10,11 +10,6 @@
       "payments": "Pagos",
       "enrollments": "Mi matrícula",
       "documents": "Documentos",
-      "student_area": "Área del alumno",
-      "tasks": "Tareas",
-      "exams": "Exámenes",
-      "classroom": "Sala de clase",
-      "study": "Estudiar",
       "profile": "Mi perfil",
       "logout": "Cerrar sesión",
       "back_to_site": "Ir al sitio",
@@ -25,7 +20,8 @@
       "more_title": "Más opciones",
       "close_menu": "Cerrar menú",
       "tab_courses": "Cursos",
-      "tab_dashboard": "Inicio"
+      "tab_dashboard": "Inicio",
+      "requests": "Solicitudes"
     },
     "greeting": {
       "hello": "Hola, {name}"
@@ -188,7 +184,18 @@
       "month_pay_cta": "Pagar",
       "review_note": "Estamos verificando tu comprobante. Este paso puede tomar unas horas.",
       "rejected_note": "No pudimos validar este pago. Escríbenos por WhatsApp para resolverlo.",
-      "receipt_error": "No pudimos abrir tu comprobante. Inténtalo de nuevo en un momento."
+      "receipt_error": "No pudimos abrir tu comprobante. Inténtalo de nuevo en un momento.",
+      "filter_status": "Estado",
+      "filter_all": "Todas",
+      "filter_period": "Ciclo",
+      "filter_all_periods": "Todos los ciclos",
+      "search_label": "Buscar",
+      "search_placeholder": "Nombre del curso",
+      "group_by": "Agrupar por",
+      "group_by_course": "Curso",
+      "group_by_period": "Ciclo",
+      "group_count": "{count, plural, one {# matrícula} other {# matrículas}}",
+      "no_match": "Ninguna matrícula coincide con los filtros."
     },
     "receipt_form": {
       "amount_label": "Monto a pagar",
@@ -272,6 +279,20 @@
         "already_open": "Ya tienes este trámite en curso para este curso.",
         "receipt_rejected": "No pudimos recibir el archivo. Inténtalo de nuevo con otra foto.",
         "generic": "No pudimos enviar tu solicitud. Inténtalo de nuevo."
+      },
+      "page_title": "Solicitudes",
+      "page_subtitle": "Pide tus trámites a la institución y sigue su estado.",
+      "upcoming_title": "Próximamente",
+      "upcoming_badge": "Próximamente",
+      "upcoming": {
+        "enrollment_freeze": {
+          "name": "Congelamiento de matrícula",
+          "desc": "Pausa tu matrícula y retómala después en el mismo módulo. Por ahora, pídelo por WhatsApp."
+        },
+        "enrollment_transfer": {
+          "name": "Traspaso de matrícula",
+          "desc": "Pasa tu matrícula a otra persona. Por ahora, pídelo por WhatsApp."
+        }
       }
     },
     "continue_page": {
@@ -293,7 +314,8 @@
       "submitted_body": "Estamos validando tu pago. Te llegará un correo con la confirmación y tu nueva matrícula aparecerá en el portal."
     },
     "documents": {
-      "title": "Documentos"
+      "title": "Documentos",
+      "subtitle": "Los documentos de tu ficha: los que emitió la institución y los que adjuntó la coordinación."
     },
     "profile": {
       "title": "Mi perfil",
@@ -364,6 +386,17 @@
       "footnote": "Si tienes otros hijos en el portal, puedes cambiar de perfil desde la parte de arriba.",
       "notice_title": "Falta el consentimiento de tu apoderado",
       "notice_body": "Tu apoderado debe entrar al portal con su correo y aceptarlo. Mientras tanto, tus clases y pagos siguen igual."
+    },
+    "live_class": {
+      "badge": "En vivo",
+      "until": "Hasta las {time}",
+      "join_meet": "Entrar al Meet",
+      "join_classroom": "Entrar a la clase"
+    },
+    "classroom_door": {
+      "open": "Abrir Classroom",
+      "open_course": "Classroom · {course}",
+      "open_course_module": "Classroom · {course} · Módulo {module}"
     }
   }
 }
