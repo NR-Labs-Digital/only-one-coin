@@ -89,6 +89,10 @@ export interface AgendaClassGroup {
   classroomLinks: ClassroomLink[]
   /** The module group's Google Meet (OOC-159); null = none pasted yet. */
   meetUrl: string | null
+  /** Confirmed students in the run — the teacher's own list only; null on coordination's calendar. */
+  students: number | null
+  /** The run's module material (OOC-100); null when there is none or on coordination's calendar. */
+  materialUrl: string | null
   startDate: string
   endDate: string
 }
@@ -108,6 +112,8 @@ export function agendaClassGroup(group: TeachingClassGroup): AgendaClassGroup | 
     slots: group.slots,
     classroomLinks: group.classroomLinks,
     meetUrl: group.meetUrl,
+    students: group.students,
+    materialUrl: group.moduleMaterialUrl,
     startDate: isoToLimaDate(group.startsOn),
     endDate: isoToLimaDate(group.endsOn),
   }
@@ -141,6 +147,8 @@ export function agendaCatalogClassGroups(group: ClassGroupItem): AgendaClassGrou
             slots: run.slots,
             classroomLinks: run.classroomLinks,
             meetUrl: run.meetUrl,
+            students: null,
+            materialUrl: null,
             startDate,
             endDate,
           },
