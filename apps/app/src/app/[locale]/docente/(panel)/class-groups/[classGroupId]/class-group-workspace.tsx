@@ -15,11 +15,10 @@ import {
   writePendingGrades,
   type PendingGrade,
 } from '@/lib/docente/grade-outbox'
-import { formatNumber, type Locale } from '@/lib/format'
+import { formatDateRange, formatNumber, type Locale } from '@/lib/format'
 import { downloadCsv } from '@/lib/backoffice/csv'
 import { gradeReportCsv } from '@/lib/backoffice/grade-report'
 import { EmptyState, StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffice/ui'
-import { classGroupTone } from '@/components/backoffice/status-tone'
 import { BoIcon } from '@/components/backoffice/icons'
 import {
   Dialog,
@@ -33,7 +32,16 @@ import { HelpHint } from '@/components/backoffice/help-hint'
 import { ClassResources } from '../class-resources'
 import { DA_MARK, gradeSheet, isDa, parseGrade, type GradeSheetRow } from '@/lib/grade-sheet'
 import { BatchGrades, type BatchEntry } from '../batch-grades'
-import { ClassGroupFacts } from '../class-group-facts'
+import { CopyButton } from '../copy-code-button'
+import { TeacherHero } from '@/components/docente/teacher-hero'
+import { ClassDoors } from '@/components/docente/class-doors'
+import { ClassWhenLabel } from '@/components/docente/class-when'
+import { classDoors } from '@/lib/docente/class-doors'
+import { classWhen, nextClass } from '@/lib/docente/schedule'
+import { agendaClassGroup } from '@/lib/agenda'
+import { slotsLabel } from '@/lib/backoffice/schedule'
+import { isoToLimaDate } from '@/lib/backoffice/lima-date'
+import { parseClassLink } from '@/lib/backoffice/class-links'
 import { ClassNotices } from '../class-notices'
 
 /**
@@ -43,6 +51,8 @@ import { ClassNotices } from '../class-notices'
  * stay off in production — nothing "saved only here" may reach a teacher
  * (OOC-82). The class links read the API since OOC-98.
  */
+type ClassTab = 'grades' | 'material' | 'notices'
+
 export interface WorkspaceTools {
   grades: boolean
   classLinks: boolean
@@ -75,7 +85,12 @@ export function ClassGroupWorkspace({
   submissionHours,
   grades,
   register,
+  today,
+  nowMinutes,
 }: {
+  /** Today in Lima, `YYYY-MM-DD`, and minutes since midnight — read on the server (`lib/docente/schedule.ts`). */
+  today: string
+  nowMinutes: number
   group: TeachingClassGroup
   students: TeachingStudent[]
   teacherName: string
@@ -110,6 +125,18 @@ export function ClassGroupWorkspace({
   const [sync, setSync] = useState<'idle' | 'sending' | 'offline'>('idle')
   const [notice, setNotice] = useState<string | null>(null)
   const flushing = useRef(false)
+
+  const agenda = agendaClassGroup(group)
+  const moment = agenda && group.status === 'in_progress' ? nextClass([agenda], today, nowMinutes) : null
+  const hasCourseMaterial = group.courseMaterialUrls.some(
+    (url, index) => parseClassLink(url, 'drive') && !(group.moduleMaterialUrl && index + 1 === group.module),
+  )
+  const tabs: ClassTab[] = [
+    'grades',
+    ...(tools.classLinks && hasCourseMaterial ? (['material'] as const) : []),
+    ...(tools.notices ? (['notices'] as const) : []),
+  ]
+  const [tab, setTab] = useState<ClassTab>('grades')
 
   const [editing, setEditing] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
@@ -298,68 +325,127 @@ export function ClassGroupWorkspace({
         {t('class_list.back')}
       </Link>
 
-      {/* 1 — Class group information: what and when on the left, the doors
-          to the class on the right when they are on the air. */}
-      <section
-        className={`grid overflow-hidden rounded-2xl border border-line bg-white ${
-          tools.classLinks ? '@4xl/page:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]' : ''
+      {/* 1 — The class header (redesign of 30/11/2026): when the next class
+          is, what it is, and its doors — the same navy block as the home and
+          the calendar's dialog. */}
+      <TeacherHero
+        as="h1"
+        label={
+          moment ? (
+            <>
+              {t(moment.state === 'now' ? 'teacher_ui.now' : 'teacher_ui.next')}
+              {moment.state === 'next' && (
+                <>
+                  {' · '}
+                  <ClassWhenLabel when={classWhen(moment, today, nowMinutes)} />
+                </>
+              )}
+            </>
+          ) : (
+            t(`class_group_status.${group.status}`)
+          )
+        }
+        title={`${group.courseName} · ${
+          group.module === null ? t('teacher_ui.full_course') : t('teacher_ui.module', { number: group.module })
         }`}
-      >
-        <div className="flex flex-col gap-4 px-5 py-4">
-          <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-semibold text-ink">{group.courseName}</h1>
-              <p className="text-xs text-muted-foreground">
-                {`${group.language.name} · ${group.academicPeriodName}`}
-              </p>
-            </div>
-            <StatusBadge
-              tone={classGroupTone[group.status]}
-              label={t(`class_group_status.${group.status}`)}
-            />
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              {group.code}
+              <CopyButton value={group.code} tone="dark" />
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{slotsLabel(group.slots, t)}</span>
+            {group.startsOn && group.endsOn && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{formatDateRange(isoToLimaDate(group.startsOn), isoToLimaDate(group.endsOn), locale)}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>{t('teacher_ui.students', { count: group.students })}</span>
+          </span>
+        }
+        actions={
+          <>
+            {tools.classLinks && group.status === 'in_progress' && (
+              <ClassDoors
+                tone="dark"
+                doors={classDoors({
+                  meetUrl: group.meetUrl,
+                  classroomLinks: group.classroomLinks,
+                  materialUrl: group.moduleMaterialUrl,
+                  module: group.module,
+                  classPath: `/docente/class-groups/${group.id}`,
+                })}
+              />
+            )}
             {tools.classTools && group.status === 'in_progress' && (
               <Link
                 href={`/docente/tools?class=${encodeURIComponent(group.id)}`}
-                className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue transition hover:text-brand-blue-deep"
+                className="inline-flex min-h-tap items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/20 sm:min-h-0 sm:py-2"
               >
                 <Wand2 className="size-[15px]" aria-hidden="true" />
                 {t('class_tools.open_from_class')}
               </Link>
             )}
             {grading && group.status === 'finished' && (
-              <span className="ml-auto">
-                <button
-                  type="button"
-                  onClick={downloadReport}
-                  disabled={sheet.length === 0}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue transition hover:text-brand-blue-deep disabled:cursor-default disabled:opacity-50"
-                >
-                  <BoIcon name="download" size={15} />
-                  {t('grade_report.download')}
-                </button>
-              </span>
+              <button
+                type="button"
+                onClick={downloadReport}
+                disabled={sheet.length === 0}
+                className="inline-flex min-h-tap items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-50 sm:min-h-0 sm:py-2"
+              >
+                <BoIcon name="download" size={15} />
+                {t('grade_report.download')}
+              </button>
             )}
-          </div>
-          <ClassGroupFacts
-            group={group}
-            className="sm:grid-cols-4 @4xl/page:grid-cols-2 @6xl/page:grid-cols-4"
-          />
-        </div>
+          </>
+        }
+      />
 
-        {tools.classLinks && (
-          <aside className="border-t border-line bg-sky-soft/60 px-5 py-4 @4xl/page:border-l @4xl/page:border-t-0">
-            <ClassResources
-              classroomLinks={group.classroomLinks}
-              meetUrl={group.meetUrl}
-              module={group.module}
-              moduleMaterialsUrl={group.moduleMaterialUrl}
-              courseMaterialUrls={group.courseMaterialUrls}
-            />
-          </aside>
-        )}
-      </section>
+      {/* Tabs: the grades first — they have a deadline — then the course's
+          material and the notices, when there is something in them. */}
+      {tabs.length > 1 && (
+        <div role="tablist" className="-mb-2 flex gap-5 border-b border-line">
+          {tabs.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="tab"
+              aria-selected={tab === option}
+              onClick={() => setTab(option)}
+              className={`-mb-px min-h-tap border-b-2 text-sm font-semibold transition sm:min-h-0 sm:py-2.5 ${
+                tab === option
+                  ? 'border-brand-blue text-brand-blue'
+                  : 'border-transparent text-muted-foreground hover:text-ink'
+              }`}
+            >
+              {option === 'grades'
+                ? grading && register
+                  ? t('class_tabs.grades_count', { graded: register.graded, total: register.total })
+                  : t('class_tabs.grades')
+                : t(`class_tabs.${option}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === 'material' && (
+        <section className="rounded-2xl border border-line bg-white px-5 py-4">
+          <ClassResources
+            classroomLinks={group.classroomLinks}
+            meetUrl={group.meetUrl}
+            module={group.module}
+            moduleMaterialsUrl={group.moduleMaterialUrl}
+            courseMaterialUrls={group.courseMaterialUrls}
+            onlyCourseMaterial
+          />
+        </section>
+      )}
 
       {/* 2 — Students: names; with the grade sheet on, a sheet. */}
+      {tab === 'grades' && (
       <section className="overflow-hidden rounded-2xl border border-line bg-white">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -495,7 +581,7 @@ export function ClassGroupWorkspace({
                         ) : row.finalGrade !== null ? (
                           <span
                             className={`font-semibold tabular-nums ${
-                              row.finalGrade >= passingGrade ? 'text-ink' : 'text-red-700'
+                              row.finalGrade >= passingGrade ? 'text-emerald-700' : 'text-red-700'
                             }`}
                           >
                             {formatNumber(row.finalGrade, locale)}
@@ -553,8 +639,10 @@ export function ClassGroupWorkspace({
         )}
       </section>
 
+      )}
+
       {/* 3 — Notices: their own card, with the history of what was sent. */}
-      {tools.notices && (
+      {tab === 'notices' && tools.notices && (
         <ClassNotices key={`notices-${group.id}`} initialNotices={[]} teacherName={teacherName} canPost />
       )}
 

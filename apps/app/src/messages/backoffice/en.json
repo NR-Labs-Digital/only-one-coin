@@ -4135,6 +4135,12 @@
       "module": "Module {number}",
       "full_course": "Full course",
       "view_class": "View class"
+    },
+    "class_tabs": {
+      "grades": "Grades",
+      "grades_count": "Grades ({graded}/{total})",
+      "material": "Course material",
+      "notices": "Notices"
     }
   }
 }

@@ -28,7 +28,10 @@ export function ClassResources({
   module,
   moduleMaterialsUrl,
   courseMaterialUrls,
+  onlyCourseMaterial = false,
 }: {
+  /** Just the other modules' material — the class header already carries the Classroom, Meet and this module's material. */
+  onlyCourseMaterial?: boolean
   classroomLinks: ClassroomLink[]
   meetUrl: string | null
   module: number | null
@@ -44,6 +47,8 @@ export function ClassResources({
 
   return (
     <div className="flex flex-col gap-3">
+      {!onlyCourseMaterial && (
+        <>
       <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
         {t('class_resources.title')}
         <HelpHint what={t('help.teach_resources_what')} how={t('help.teach_resources_how')} />
@@ -62,6 +67,8 @@ export function ClassResources({
           />
         )}
       </div>
+        </>
+      )}
       {otherMaterials.length > 0 && (
         <>
           <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">

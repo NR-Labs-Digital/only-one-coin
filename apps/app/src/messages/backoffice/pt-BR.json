@@ -4135,6 +4135,12 @@
       "module": "Módulo {number}",
       "full_course": "Curso completo",
       "view_class": "Ver turma"
+    },
+    "class_tabs": {
+      "grades": "Notas",
+      "grades_count": "Notas ({graded}/{total})",
+      "material": "Material do curso",
+      "notices": "Avisos"
     }
   }
 }
