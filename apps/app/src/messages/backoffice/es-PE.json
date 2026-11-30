@@ -4112,6 +4112,23 @@
       "turns_reshuffle": "Mezclar de nuevo",
       "turns_hint": "Toca un nombre cuando ya participó.",
       "turns_progress": "{done} de {total} participaron"
+    },
+    "teacher_ui": {
+      "now": "Ahora",
+      "next": "Próxima clase",
+      "in_minutes": "En {minutes} min",
+      "in_hours": "En {hours} h",
+      "today_at": "Hoy · {time}",
+      "tomorrow_at": "Mañana · {time}",
+      "day_at": "{day} · {time}",
+      "enter_meet": "Entrar al Meet",
+      "open_class": "Abrir el aula",
+      "classroom": "Classroom",
+      "material": "Material",
+      "students": "{count, plural, =0 {Sin alumnos} one {# alumno} other {# alumnos}}",
+      "module": "Módulo {number}",
+      "full_course": "Curso completo",
+      "view_class": "Ver aula"
     }
   }
 }

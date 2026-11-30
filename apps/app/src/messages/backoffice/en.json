@@ -4112,6 +4112,23 @@
       "turns_reshuffle": "Shuffle again",
       "turns_hint": "Tap a name once they have had their turn.",
       "turns_progress": "{done} of {total} have had a turn"
+    },
+    "teacher_ui": {
+      "now": "Now",
+      "next": "Next class",
+      "in_minutes": "In {minutes} min",
+      "in_hours": "In {hours} h",
+      "today_at": "Today · {time}",
+      "tomorrow_at": "Tomorrow · {time}",
+      "day_at": "{day} · {time}",
+      "enter_meet": "Join the Meet",
+      "open_class": "Open the class",
+      "classroom": "Classroom",
+      "material": "Material",
+      "students": "{count, plural, =0 {No students} one {# student} other {# students}}",
+      "module": "Module {number}",
+      "full_course": "Full course",
+      "view_class": "View class"
     }
   }
 }
