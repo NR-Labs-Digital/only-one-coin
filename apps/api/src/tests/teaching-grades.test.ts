@@ -70,6 +70,7 @@ function group(status: TeachingClassGroup["status"], run: string = GROUP): Teach
     endsOn: new Date("2026-11-30T05:00:00.000Z"),
     capacity: 20,
     seatsTaken: 2,
+    students: 0,
     status,
     retired: false,
     classroomLinks: [],

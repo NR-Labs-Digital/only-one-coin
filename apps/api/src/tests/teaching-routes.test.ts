@@ -144,6 +144,7 @@ function group(id: string, teacherId: string): TeachingClassGroup {
     endsOn: new Date("2026-11-30T05:00:00.000Z"),
     capacity: 20,
     seatsTaken: 12,
+    students: 9,
     status: "in_progress",
     retired: false,
     classroomLinks: [{ module: 3, url: "https://classroom.google.com/c/ing01" }],
@@ -348,6 +349,18 @@ describe("a teacher with no active class group gets an empty portal", () => {
     expect(summary.statusCode).toBe(200);
     expect(summary.json()).toEqual(EMPTY_SUMMARY);
     expect(count).not.toHaveBeenCalled();
+  });
+
+  it("sends the run's confirmed-student count, never the seats", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(teacherFile(A_TEACHER));
+    vi.spyOn(container.repositories.teaching, "listClassGroupsOf").mockResolvedValue([group(A_GROUP, A_TEACHER)]);
+
+    const [item] = (await inject("GET", "/api/v1/teaching/class-groups")).json().items;
+
+    expect(item).toMatchObject({ id: A_GROUP, students: 9 });
+    expect(item).not.toHaveProperty("seatsTaken");
+    expect(item).not.toHaveProperty("capacity");
   });
 
   it("leaves out the class groups coordination closed or still drafts", async () => {

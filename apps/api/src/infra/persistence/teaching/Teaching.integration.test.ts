@@ -161,6 +161,7 @@ function groupRow(
     endsOn: dated ? new Date(now + 40 * DAY) : null,
     capacity: 20,
     seatsTaken: 2,
+    students: 0,
     status,
     deletedAt: retired ? new Date(now) : null,
   };
@@ -261,6 +262,9 @@ describe("docente portal scope (OOC-82)", () => {
       // Enrolling, closed, draft and retired are out; B's and the unallocated one were never A's.
       expect(groups.map((group) => group.id).sort()).toEqual([A_RUNNING, A_FINISHED].sort());
       expect(groups.every((group) => group.courseName === "Curso (teaching integration)")).toBe(true);
+      // The run's confirmed seats: Zapata is confirmed, Reservada only reserved.
+      expect(groups.find((group) => group.id === A_RUNNING)?.students).toBe(1);
+      expect(groups.find((group) => group.id === A_FINISHED)?.students).toBe(0);
     });
   });
 

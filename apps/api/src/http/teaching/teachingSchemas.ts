@@ -19,6 +19,8 @@ export const TeachingClassGroupSchema = z.object({
   /** ISO 8601, UTC — rendered in America/Lima by the screen. */
   startsOn: z.string().datetime().nullable(),
   endsOn: z.string().datetime().nullable(),
+  /** Confirmed seats in this module run — the roster's size, not the class group's seats. */
+  students: z.number().int(),
   status: ClassGroupStatusSchema,
   /** One Classroom per module it teaches (OOC-144), in order; empty = coordination has not pasted one yet. */
   classroomLinks: z.array(ClassroomLinkSchema),
@@ -44,6 +46,7 @@ export function serializeTeachingClassGroup(group: TeachingClassGroup): z.infer<
     slots: group.slots,
     startsOn: group.startsOn?.toISOString() ?? null,
     endsOn: group.endsOn?.toISOString() ?? null,
+    students: group.students,
     status: group.status,
     classroomLinks: group.classroomLinks,
     meetUrl: group.meetUrl,

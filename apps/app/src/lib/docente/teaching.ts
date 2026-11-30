@@ -26,6 +26,8 @@ export interface TeachingClassGroup {
   /** ISO 8601 UTC, rendered in America/Lima. */
   startsOn: string | null
   endsOn: string | null
+  /** Confirmed students in this module run — the roster's size, never the class group's seats. */
+  students: number
   /** In progress or finished — the API leaves draft, enrolling and closed out (30/11/2026). */
   status: ClassGroupStatus
   /** One Classroom per module it teaches (OOC-144), in order; empty = coordination has not pasted one yet. */
