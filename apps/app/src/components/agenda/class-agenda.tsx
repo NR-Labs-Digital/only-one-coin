@@ -21,7 +21,15 @@ import {
   formatWeekRange,
   type Locale,
 } from '@/lib/format'
-import { Card, StatusBadge } from '@/components/backoffice/ui'
+import { StatusBadge } from '@/components/backoffice/ui'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { classGroupTone } from '@/components/backoffice/status-tone'
 import { BoIcon } from '@/components/backoffice/icons'
 import { ClassLinks } from '@/components/backoffice/class-links'
@@ -33,7 +41,10 @@ import { ClassLinks } from '@/components/backoffice/class-links'
  * stored, so the agenda cannot disagree with the class groups. Each block is
  * as long as its slot.
  *
- * Two screens draw it: the teacher's own agenda (`/docente/agenda`) and
+ * Clicking a class opens it in a dialog: when, which class group, the
+ * Classroom and Meet doors, and the way into the class group.
+ *
+ * Two screens draw it: the teacher's own calendar (`/docente/calendar`) and
  * coordination's teacher calendar (`/backoffice/teacher-calendar`, OOC-99),
  * which also names the teacher on every class.
  */
@@ -178,53 +189,56 @@ export function ClassAgenda({
         />
       )}
 
-      {selected && (
-        <Card className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-ink">
-                {selected.group.courseName}
-              </p>
-              <p className="text-sm tabular-nums text-muted-foreground">
-                {`${t(`weekday_long.${weekdayOf(selected.day)}`)}, ${formatDate(selected.day, locale)} · ${t('class_groups.time_range', { start: selected.startTime, end: selected.endTime })}`}
-              </p>
-              <p className="text-xs tabular-nums text-muted-foreground">
-                {`${selected.group.code} · ${selected.group.academicPeriodName}`}
-              </p>
-              {showTeacher && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-ink">
-                  <BoIcon name="teachers" size={14} />
-                  {selected.group.teacherName}
-                </p>
-              )}
-            </div>
-            <span className="flex items-center gap-2">
-              <StatusBadge
-                tone={classGroupTone[selected.group.status]}
-                label={t(`class_group_status.${selected.group.status}`)}
-              />
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label={t('agenda.close')}
-                className="grid size-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-sky-soft hover:text-ink"
-              >
-                <BoIcon name="close" size={16} />
-              </button>
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {classLinks && <ClassLinks classroomLinks={selected.group.classroomLinks} meetUrl={selected.group.meetUrl} />}
-            <Link
-              href={`${classGroupBasePath}/${selected.group.pageId}`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue transition hover:text-brand-blue-deep"
-            >
-              {t('agenda.open_class_group')}
-              <BoIcon name="chevron-right" size={14} />
-            </Link>
-          </div>
-        </Card>
-      )}
+      {/* The class opens in a dialog over the calendar (30/11/2026), not in a
+          card under the grid: on a week view the card landed below the fold,
+          and the click seemed to do nothing. On a phone the dialog is a
+          bottom sheet (components/ui/dialog.tsx). */}
+      <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent closeLabel={t('agenda.close')} className="sm:max-w-md">
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="pr-6">{selected.group.courseName}</DialogTitle>
+                <DialogDescription className="tabular-nums">
+                  {`${t(`weekday_long.${weekdayOf(selected.day)}`)}, ${formatDate(selected.day, locale)} · ${t('class_groups.time_range', { start: selected.startTime, end: selected.endTime })}`}
+                </DialogDescription>
+              </DialogHeader>
+              {/* Header and footer carry their own padding; the body between them needs the same. */}
+              <div className="flex flex-col gap-3 px-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    tone={classGroupTone[selected.group.status]}
+                    label={t(`class_group_status.${selected.group.status}`)}
+                  />
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {`${selected.group.code} · ${selected.group.academicPeriodName}`}
+                  </span>
+                </div>
+                {showTeacher && (
+                  <p className="flex items-center gap-1.5 text-sm text-ink">
+                    <BoIcon name="teachers" size={14} />
+                    {selected.group.teacherName}
+                  </p>
+                )}
+                {classLinks && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <ClassLinks classroomLinks={selected.group.classroomLinks} meetUrl={selected.group.meetUrl} />
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Link
+                  href={`${classGroupBasePath}/${selected.group.pageId}`}
+                  className="inline-flex min-h-tap w-full items-center justify-center gap-1.5 rounded-lg bg-brand-blue px-4 text-sm font-semibold text-white transition hover:bg-brand-blue-deep sm:min-h-0 sm:w-auto sm:py-2"
+                >
+                  {t('agenda.open_class_group')}
+                  <BoIcon name="chevron-right" size={14} />
+                </Link>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {groups.length === 0 && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -8,13 +8,15 @@ import { EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { ClassAgenda } from '@/components/agenda/class-agenda'
 
 /**
- * Agenda — the teacher's classes on a calendar, week and month. Built from
+ * Calendar — the teacher's classes, week and month (the "Agenda" until
+ * 30/11/2026; `/docente/agenda` redirects here). Built from
  * `GET /teaching/class-groups`, the same scoped list as "My class groups"
- * (CLAUDE.md §8). "Today" and "now" are read here, in Lima, and handed down:
+ * (CLAUDE.md §8) — running and finished class groups only, never one still
+ * enrolling. "Today" and "now" are read here, in Lima, and handed down:
  * computed in the component they would hydrate a different day than the
  * server rendered around midnight.
  */
-export default async function TeacherAgendaPage({
+export default async function TeacherCalendarPage({
   params,
 }: {
   params: Promise<{ locale: string }>
@@ -28,7 +30,7 @@ export default async function TeacherAgendaPage({
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t('nav.agenda')} />
+      <PageHeader title={t('nav.calendar')} />
       {classGroups === null ? (
         <EmptyState
           icon="alert"

@@ -6,7 +6,7 @@ import type { TeachingClassGroup } from '@/lib/docente/teaching'
 import type { ClassroomLink } from '@/lib/backoffice/class-links'
 
 /**
- * Calendar arithmetic for the class agendas — the teacher's own (`/docente/agenda`)
+ * Calendar arithmetic for the class agendas — the teacher's own (`/docente/calendar`)
  * and coordination's teacher calendar (`/backoffice/teacher-calendar`, OOC-99). Every date here is a calendar
  * day in Lima as `YYYY-MM-DD` — the shape `AgendaClassGroup.startDate` carries —
  * and the math runs in UTC on purpose: a date-only value has no timezone, and
