@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { TeacherHero } from '@/components/docente/teacher-hero'
 import { Link, useRouter } from '@/i18n/navigation'
 import type {
   AvailabilitySlot,
@@ -92,7 +93,10 @@ export function TeacherFile({
   classroomAccounts = null,
   showClassroomAccount = false,
   classGroupBase = '/backoffice/class-groups',
+  variant = 'backoffice',
 }: {
+  /** `docente`: the teacher's own file in the portal's style — the backoffice keeps its look. */
+  variant?: 'backoffice' | 'docente'
   teacher: TeacherDetail
   /** Every language the catalog offers — what a teacher may be cleared for. */
   catalogue: CourseLanguage[]
@@ -302,6 +306,23 @@ export function TeacherFile({
     <div className="flex flex-col gap-5">
       {/* The header lives here rather than on the page because the status is
           changed from it, and two components owning one status disagree. */}
+      {variant === 'docente' ? (
+        /* The teacher's own file, in the portal's language (redesign of
+           30/11/2026): read-only, so the header carries who they are and
+           which Classroom account they use — nothing to change. */
+        <TeacherHero
+          as="h1"
+          label={t('nav.my_profile')}
+          title={`${teacher.firstName} ${teacher.lastName}`}
+          subtitle={[
+            nationality ? `${flagEmoji(nationality)} ${countryName(nationality, locale)}` : null,
+            ...languages.map((language) => language.name),
+            showClassroomAccount && teacher.classroomAccount ? teacher.classroomAccount.email : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      ) : (
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -401,6 +422,7 @@ export function TeacherFile({
           </p>
         )}
       </Card>
+      )}
 
       {/* A file coordination left for the teacher to complete (OOC-103):
           document, phone, origin and address arrive with their onboarding. */}
