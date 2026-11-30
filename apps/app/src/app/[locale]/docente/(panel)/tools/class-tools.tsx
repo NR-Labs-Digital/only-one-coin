@@ -6,6 +6,7 @@ import { Dices, ListOrdered, Shuffle, Timer, Users } from 'lucide-react'
 import { useRouter } from '@/i18n/navigation'
 import { Card } from '@/components/backoffice/ui'
 import { AutoGrid } from '@/components/layout/auto-grid'
+import { TeacherHero } from '@/components/docente/teacher-hero'
 
 /**
  * The class tools themselves (prototype, 30/11/2026): four small helpers for
@@ -18,7 +19,13 @@ export function ClassTools({
   classGroups,
   currentId,
   students,
+  label,
+  title,
 }: {
+  /** The header's label row — the screen's name, the prototype badge and its (?). */
+  label: ReactNode
+  /** The chosen class: course and module. */
+  title: string
   /** The teacher's running class groups, already labelled. */
   classGroups: { id: string; label: string }[]
   currentId: string
@@ -30,25 +37,34 @@ export function ClassTools({
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex max-w-xl flex-col gap-1.5 text-sm font-medium text-ink">
-        {t('class_tools.class_label')}
-        <select
-          value={currentId}
-          onChange={(event) =>
-            router.replace(`/docente/tools?class=${encodeURIComponent(event.target.value)}`)
-          }
-          className="min-h-tap rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none transition focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/15"
-        >
-          {classGroups.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.label}
-            </option>
-          ))}
-        </select>
-        <span className="text-xs font-normal text-muted-foreground">
-          {t('class_tools.students_count', { count: students.length })}
-        </span>
-      </label>
+      {/* The class header of the portal, with the class picked in it. */}
+      <TeacherHero
+        as="h1"
+        label={label}
+        title={title}
+        subtitle={t('class_tools.students_count', { count: students.length })}
+        actions={
+          classGroups.length > 1 ? (
+            <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-slate-300">
+              {t('class_tools.class_label')}
+              <select
+                value={currentId}
+                onChange={(event) =>
+                  router.replace(`/docente/tools?class=${encodeURIComponent(event.target.value)}`)
+                }
+                className="min-h-tap rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-medium normal-case tracking-normal text-white outline-none transition focus:border-white/50 [&>option]:text-ink"
+              >
+                {classGroups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : undefined
+        }
+      />
+      <p className="text-sm text-muted-foreground">{t('class_tools.subtitle')}</p>
 
       <AutoGrid min="20rem" gap="gap-4" className="items-start">
         <RandomStudent students={students} />

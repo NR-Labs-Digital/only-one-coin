@@ -33,18 +33,32 @@ export default async function TeacherClassToolsPage({
   const current = running.find((group) => group.id === requested) ?? running[0] ?? null
   const students = current ? await listOwnClassGroupStudents(current.id) : null
 
+  const label = (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {t('class_tools.title')}
+      <span className="rounded-full bg-brand-yellow px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink">
+        {t('class_tools.prototype_badge')}
+      </span>
+      <span className="normal-case tracking-normal text-white">
+        <HelpHint what={t('help.teach_class_tools_what')} how={t('help.teach_class_tools_how')} />
+      </span>
+    </span>
+  )
+
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{t('class_tools.title')}</h1>
-          <span className="rounded-full bg-brand-yellow px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink">
-            {t('class_tools.prototype_badge')}
+      {current === null && (
+        <header className="flex flex-col gap-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{t('class_tools.title')}</h1>
+            <span className="rounded-full bg-brand-yellow px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink">
+              {t('class_tools.prototype_badge')}
+            </span>
+            <HelpHint what={t('help.teach_class_tools_what')} how={t('help.teach_class_tools_how')} />
           </span>
-          <HelpHint what={t('help.teach_class_tools_what')} how={t('help.teach_class_tools_how')} />
-        </span>
-        <p className="text-sm text-muted-foreground">{t('class_tools.subtitle')}</p>
-      </header>
+          <p className="text-sm text-muted-foreground">{t('class_tools.subtitle')}</p>
+        </header>
+      )}
 
       {groups === null || (current !== null && students === null) ? (
         <EmptyState
@@ -69,6 +83,12 @@ export default async function TeacherClassToolsPage({
                 : `${group.courseName} · ${t('class_group_runs.code_with_module', { code: group.code, number: group.module })}`,
           }))}
           currentId={current.id}
+          label={label}
+          title={`${current.courseName} · ${
+            current.module === null
+              ? t('teacher_ui.full_course')
+              : t('teacher_ui.module', { number: current.module })
+          } · ${current.code}`}
           students={(students ?? []).map((student) => student.studentName)}
         />
       )}
