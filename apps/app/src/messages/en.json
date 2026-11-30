@@ -183,7 +183,7 @@
     "empty_staff_title": "No documents",
     "empty_staff_body": "Documents the student uploads from the portal and documents the team attaches show up here.",
     "empty_portal_title": "You don't have any documents yet",
-    "empty_portal_body": "Send your ID, your guardian's consent or any other file the coordination asks for here. Anything the team attaches to your file shows up here too.",
+    "empty_portal_body": "The constancias and certificates the institution issues, and the files the coordination attaches to your file, show up here.",
     "load_error": "We couldn't load the documents. Reload the page to try again.",
     "attach": "Attach file",
     "category_label": "File type",

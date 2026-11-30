@@ -3040,7 +3040,15 @@
       "teach_class_tools_what": "Herramientas para la clase en vivo: sortear un alumno, formar grupos, un temporizador y turnos de participación, con los nombres de tus alumnos confirmados.",
       "teach_class_tools_how": "Es un prototipo: nada se guarda ni se envía, y al recargar la página todo empieza de nuevo. No registra asistencia ni participación.",
       "teach_card_grades_what": "Cuántas notas del registro de este grupo ya lanzaste, y en qué estado está.",
-      "teach_card_grades_how": "Lánzalas en el aula y envía el registro a revisión antes del plazo. Cuando la coordinación lo confirma, sale de esta tarjeta."
+      "teach_card_grades_how": "Lánzalas en el aula y envía el registro a revisión antes del plazo. Cuando la coordinación lo confirma, sale de esta tarjeta.",
+      "portal_live_class_what": "Tu clase está en su horario ahora mismo: el botón abre el Meet (o el Classroom, si tu grupo no tiene Meet).",
+      "portal_live_class_how": "Se enciende 10 minutos antes del inicio y se apaga al terminar, según el horario de tu grupo (hora de Lima).",
+      "portal_classroom_door_what": "El Google Classroom de tu curso: tareas, materiales y avisos del docente.",
+      "portal_classroom_door_how": "Aparece cuando tu matrícula está confirmada y la coordinación publicó el enlace. Entra con tu cuenta de Gmail.",
+      "portal_requests_upcoming_what": "Trámites que pronto podrás pedir desde el portal.",
+      "portal_requests_upcoming_how": "Mientras tanto, escríbenos por WhatsApp y la coordinación lo hace por ti.",
+      "portal_enrollment_filters_what": "Filtra tus matrículas por estado, ciclo o nombre del curso.",
+      "portal_enrollment_filters_how": "«Agrupar por» junta las tarjetas bajo su curso o su ciclo. El número al lado de cada estado es cuántas tienes."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"

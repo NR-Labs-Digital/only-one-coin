@@ -183,7 +183,7 @@
     "empty_staff_title": "Sin documentos",
     "empty_staff_body": "Aquí aparecen los documentos que sube el alumno desde su portal y los que adjunta el equipo.",
     "empty_portal_title": "Todavía no tienes documentos",
-    "empty_portal_body": "Aquí puedes enviar tu documento de identidad, el consentimiento de tu apoderado u otro archivo que te pida la coordinación. Lo que el equipo adjunte a tu ficha también aparece aquí.",
+    "empty_portal_body": "Aquí aparecen las constancias y certificados que emite la institución y los archivos que la coordinación adjunte a tu ficha.",
     "load_error": "No pudimos cargar los documentos. Recarga la página para intentarlo de nuevo.",
     "attach": "Adjuntar archivo",
     "category_label": "Tipo de archivo",

@@ -9,10 +9,16 @@ import { enrollmentTone } from '@/components/portal/status-tone'
 import { Icon, type IconName } from '@/components/portal/icons'
 import { AutoGrid } from '@/components/layout/auto-grid'
 import { HelpHint } from '@/components/backoffice/help-hint'
+import { LiveClassBanner } from '@/components/portal/live-class-banner'
+import { TeacherHero } from '@/components/docente/teacher-hero'
+import { HERO_PRIMARY, HERO_SECONDARY } from '@/components/portal/hero-buttons'
+import { liveClasses, toLiveCandidate } from '@/lib/portal/live-class'
 
 /**
- * Dashboard: greeting, the blue next-class bar, the courses right under it,
- * then quick actions. Notices live in the bell (top right), not here.
+ * Dashboard: greeting with the Classroom button by it, the class slot (the
+ * live Meet while a class is on the air, else the blue next-class bar), the
+ * courses right under it, then quick actions. Notices live in the bell (top
+ * right), not here.
  */
 export default async function DashboardPage({
   params,
@@ -35,13 +41,17 @@ export default async function DashboardPage({
     ...(flags['portal.payments']
       ? [{ href: '/portal/payments', label: t('dashboard.action_payments'), icon: 'card' as const }]
       : []),
-    ...(flags['portal.documents']
+    ...(flags['portal.procedures']
       ? [
           {
-            href: '/portal/documents',
+            href: '/portal/requests',
             label: t('dashboard.action_requests'),
             icon: 'clipboard' as const,
           },
+        ]
+      : []),
+    ...(flags['portal.documents']
+      ? [
           {
             href: '/portal/documents',
             label: t('dashboard.action_documents'),
@@ -52,104 +62,128 @@ export default async function DashboardPage({
     { href: '/portal/profile', label: t('dashboard.action_profile'), icon: 'profile' },
   ]
 
+  /* The class doors, by the greeting (the teacher portal's pattern, OOC-196):
+     every Classroom of an enrollment that may go to class — active, seat
+     confirmed (the API sends no link otherwise, OOC-98), no padlock (OOC-86). */
+  const classroomDoors = current
+    .filter((e) => e.status === 'active' && e.classAccessLock === null)
+    .flatMap((e) =>
+      e.classGroup.classroomLinks.map((link) => ({
+        key: `${e.id}-${link.module ?? 'legacy'}`,
+        url: link.url,
+        courseName: e.course.name,
+        module: e.classGroup.classroomLinks.length > 1 ? link.module : null,
+      })),
+    )
+  const severalDoors = classroomDoors.length > 1
+
+  const candidates = current.map(toLiveCandidate)
+  const liveNow = liveClasses(candidates, new Date())
+
   return (
     <div className="flex flex-col gap-8">
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           {t('greeting.hello', { name: student.firstName })}
         </h1>
+        {classroomDoors.length > 0 && (
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {classroomDoors.map((door) => (
+              <a
+                key={door.key}
+                href={door.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-tap items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-semibold text-white shadow-card transition hover:bg-brand-blue-deep"
+              >
+                <Icon name="courses" size={18} />
+                {!severalDoors
+                  ? t('classroom_door.open')
+                  : door.module !== null
+                    ? t('classroom_door.open_course_module', {
+                        course: door.courseName,
+                        module: door.module,
+                      })
+                    : t('classroom_door.open_course', { course: door.courseName })}
+                <Icon name="external" size={14} />
+              </a>
+            ))}
+            <HelpHint
+              what={tb('help.portal_classroom_door_what')}
+              how={tb('help.portal_classroom_door_how')}
+            />
+          </span>
+        )}
       </header>
 
-      {/* Next class — first thing on the page. Brand blue; the join button is
-          white and turns yellow under the cursor. */}
-      <section className="-mt-2">
-        <div className="mb-3">
-          <SectionTitle>{t('next_class.title')}</SectionTitle>
-        </div>
-        {nextClass ? (
-          <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-4 bg-brand-blue p-5 text-white sm:p-6">
-              <div className="flex flex-col gap-1">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80">
-                  <Icon name="calendar" size={16} />
-                  {formatDateTime(nextClass.startsAt, locale)}
-                </span>
-                <span className="text-xl font-semibold">
-                  {nextClass.courseName}
-                </span>
-                {/* Topics, not running text: one line per fact, each with its
-                    own icon bullet. */}
-                <ul className="mt-1 flex flex-col gap-1.5 text-sm text-white/85">
-                  <li className="flex items-center gap-2">
-                    <span className="shrink-0 text-white/70">
-                      <Icon name="clock" size={15} />
+      {/* The class slot — first thing on the page: the live class while one is
+          on the air, else the next one, both in the teacher portal's navy hero. */}
+      <section>
+        <LiveClassBanner candidates={candidates} initial={liveNow}>
+          {nextClass ? (
+            /* The teacher portal's hero (redesign of 30/11/2026): navy, the
+               yellow label says when, the class's door on the right. */
+            <TeacherHero
+              label={
+                <>
+                  {t('next_class.title')} · {formatDateTime(nextClass.startsAt, locale)}
+                </>
+              }
+              title={nextClass.courseName}
+              subtitle={`${nextClass.classGroupName} · ${nextClass.teacherName}`}
+              actions={
+                nextClass.classAccessLock !== null ? (
+                  /* The padlock is the truth either way — what changes with
+                     the flag is whether there is a Pagos to send the student to. */
+                  flags['portal.payments'] ? (
+                    <Link href="/portal/payments" className={HERO_SECONDARY}>
+                      <Icon name="lock" size={16} />
+                      {t('next_class.locked')}
+                    </Link>
+                  ) : (
+                    <span className={HERO_SECONDARY}>
+                      <Icon name="lock" size={16} />
+                      {t('next_class.locked')}
                     </span>
-                    {nextClass.classGroupName}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="shrink-0 text-white/70">
-                      <Icon name="profile" size={15} />
-                    </span>
-                    {nextClass.teacherName}
-                  </li>
-                </ul>
-              </div>
-              {nextClass.classAccessLock !== null ? (
-                /* The padlock is the truth either way — what changes with the
-                   flag is whether there is a Pagos to send the student to. */
-                flags['portal.payments'] ? (
-                  <Link
-                    href="/portal/payments"
-                    className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
+                  )
+                ) : nextClass.classroomLinks.length === 1 ? (
+                  <a
+                    href={nextClass.classroomLinks[0]!.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={HERO_PRIMARY}
                   >
-                    <Icon name="lock" size={16} />
-                    {t('next_class.locked')}
+                    <Icon name="video" size={16} />
+                    {t('next_class.join')}
+                  </a>
+                ) : nextClass.classroomLinks.length > 1 ? (
+                  /* One Classroom per module (a full-course class group,
+                     OOC-144): the course's modal lists them, by module. */
+                  <Link
+                    href={`/portal/courses?enrollment=${nextClass.enrollmentId}`}
+                    className={HERO_PRIMARY}
+                  >
+                    <Icon name="video" size={16} />
+                    {t('next_class.choose_module')}
                   </Link>
                 ) : (
-                  <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white">
-                    <Icon name="lock" size={16} />
-                    {t('next_class.locked')}
+                  <span className={HERO_SECONDARY}>
+                    <Icon name="clock" size={16} />
+                    {t('next_class.no_link_yet')}
                   </span>
                 )
-              ) : nextClass.classroomLinks.length === 1 ? (
-                <a
-                  href={nextClass.classroomLinks[0]!.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-brand-blue-deep shadow-card transition hover:bg-brand-yellow hover:text-ink"
-                >
-                  <Icon name="video" size={18} />
-                  {t('next_class.join')}
-                </a>
-              ) : nextClass.classroomLinks.length > 1 ? (
-                /* One Classroom per module (a full-course class group, OOC-144):
-                   the course's modal lists them, labelled by module. */
-                <Link
-                  href={`/portal/courses?enrollment=${nextClass.enrollmentId}`}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-brand-blue-deep shadow-card transition hover:bg-brand-yellow hover:text-ink"
-                >
-                  <Icon name="video" size={18} />
-                  {t('next_class.choose_module')}
-                </Link>
-              ) : (
-                <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white/85">
-                  <Icon name="clock" size={16} />
-                  {t('next_class.no_link_yet')}
-                </span>
-              )}
-            </div>
-          </Card>
-        ) : (
-          <Card className="flex flex-col items-start gap-1 p-6">
-            <p className="text-base font-semibold text-ink">
-              {t('next_class.none_title')}
-            </p>
-            <p className="text-sm text-muted-foreground">{t('next_class.none_body')}</p>
-          </Card>
-        )}
+              }
+            />
+          ) : (
+            <Card className="flex flex-col items-start gap-1 p-6">
+              <p className="text-base font-semibold text-ink">{t('next_class.none_title')}</p>
+              <p className="text-sm text-muted-foreground">{t('next_class.none_body')}</p>
+            </Card>
+          )}
+        </LiveClassBanner>
       </section>
 
-      {/* My courses — right under the blue bar. */}
+      {/* My courses — right under the class slot. */}
       <section>
         <div className="mb-3 flex items-center justify-between">
           <SectionTitle>{t('dashboard.my_courses_title')}</SectionTitle>

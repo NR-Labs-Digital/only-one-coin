@@ -3040,7 +3040,15 @@
       "teach_class_tools_what": "Tools for the live class: pick a student, make groups, a timer and a turn order, with the names of your confirmed students.",
       "teach_class_tools_how": "It is a prototype: nothing is saved or sent, and reloading the page starts over. It records no attendance or participation.",
       "teach_card_grades_what": "How many grades of this group's register you have posted, and its state.",
-      "teach_card_grades_how": "Post them in the class and send the register for review before the deadline. Once coordination confirms it, it leaves this card."
+      "teach_card_grades_how": "Post them in the class and send the register for review before the deadline. Once coordination confirms it, it leaves this card.",
+      "portal_live_class_what": "Your class is on its schedule right now: the button opens the Meet (or the Classroom, if your group has no Meet).",
+      "portal_live_class_how": "It lights up 10 minutes before the start and goes out at the end, by your group's schedule (Lima time).",
+      "portal_classroom_door_what": "Your course's Google Classroom: assignments, materials and the teacher's notices.",
+      "portal_classroom_door_how": "It shows once your enrollment is confirmed and the coordination published the link. Sign in with your Gmail account.",
+      "portal_requests_upcoming_what": "Procedures you will soon be able to ask for from the portal.",
+      "portal_requests_upcoming_how": "Meanwhile, message us on WhatsApp and the coordination does it for you.",
+      "portal_enrollment_filters_what": "Filter your enrollments by status, term or course name.",
+      "portal_enrollment_filters_how": "\"Group by\" gathers the cards under their course or term. The number by each status is how many you have."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"

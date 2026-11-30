@@ -10,11 +10,6 @@
       "payments": "Payments",
       "enrollments": "My enrollment",
       "documents": "Documents",
-      "student_area": "Student area",
-      "tasks": "Assignments",
-      "exams": "Exams",
-      "classroom": "Classroom",
-      "study": "Study",
       "profile": "My profile",
       "logout": "Sign out",
       "back_to_site": "Go to site",
@@ -25,7 +20,8 @@
       "more_title": "More options",
       "close_menu": "Close menu",
       "tab_courses": "Courses",
-      "tab_dashboard": "Home"
+      "tab_dashboard": "Home",
+      "requests": "Requests"
     },
     "greeting": {
       "hello": "Hi, {name}"
@@ -188,7 +184,18 @@
       "month_pay_cta": "Pay",
       "review_note": "We're verifying your receipt. This step can take a few hours.",
       "rejected_note": "We couldn't validate this payment. Message us on WhatsApp to sort it out.",
-      "receipt_error": "We couldn't open your receipt. Please try again in a moment."
+      "receipt_error": "We couldn't open your receipt. Please try again in a moment.",
+      "filter_status": "Status",
+      "filter_all": "All",
+      "filter_period": "Term",
+      "filter_all_periods": "All terms",
+      "search_label": "Search",
+      "search_placeholder": "Course name",
+      "group_by": "Group by",
+      "group_by_course": "Course",
+      "group_by_period": "Term",
+      "group_count": "{count, plural, one {# enrollment} other {# enrollments}}",
+      "no_match": "No enrollment matches the filters."
     },
     "receipt_form": {
       "amount_label": "Amount to pay",
@@ -272,6 +279,20 @@
         "already_open": "You already have this procedure in progress for this course.",
         "receipt_rejected": "We couldn't receive the file. Try again with another photo.",
         "generic": "We couldn't send your request. Try again."
+      },
+      "page_title": "Requests",
+      "page_subtitle": "Ask the institution for your procedures and follow their status.",
+      "upcoming_title": "Coming soon",
+      "upcoming_badge": "Coming soon",
+      "upcoming": {
+        "enrollment_freeze": {
+          "name": "Enrollment freeze",
+          "desc": "Pause your enrollment and pick it up later in the same module. For now, ask on WhatsApp."
+        },
+        "enrollment_transfer": {
+          "name": "Enrollment transfer",
+          "desc": "Pass your enrollment on to another person. For now, ask on WhatsApp."
+        }
       }
     },
     "continue_page": {
@@ -293,7 +314,8 @@
       "submitted_body": "We're validating your payment. You'll get a confirmation email and your new enrollment will appear in the portal."
     },
     "documents": {
-      "title": "Documents"
+      "title": "Documents",
+      "subtitle": "The documents on your file: the ones the institution issued and the ones the coordination attached."
     },
     "profile": {
       "title": "My profile",
@@ -364,6 +386,17 @@
       "footnote": "If you have other children in the portal, you can switch profiles at the top.",
       "notice_title": "Your guardian's consent is missing",
       "notice_body": "Your guardian needs to sign in to the portal with their e-mail and accept it. Meanwhile, your classes and payments carry on as usual."
+    },
+    "live_class": {
+      "badge": "Live",
+      "until": "Until {time}",
+      "join_meet": "Join the Meet",
+      "join_classroom": "Join the class"
+    },
+    "classroom_door": {
+      "open": "Open Classroom",
+      "open_course": "Classroom · {course}",
+      "open_course_module": "Classroom · {course} · Module {module}"
     }
   }
 }
