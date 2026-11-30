@@ -10,6 +10,8 @@ import {
 import { getTeacherSession } from '@/lib/backoffice/session'
 import { getPlatformSettings } from '@/lib/backoffice/platform-settings'
 import { getFeatureFlags } from '@/lib/feature-flags/server'
+import { isoToLimaDateTime } from '@/lib/backoffice/lima-date'
+import { toMinutes } from '@/lib/backoffice/availability'
 import { EmptyState } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { ClassGroupWorkspace } from './class-group-workspace'
@@ -66,8 +68,12 @@ export default async function TeacherClassGroupPage({
     )
   }
 
+  /* Lima's today and now, read here so server and browser agree (`lib/docente/schedule.ts`). */
+  const now = isoToLimaDateTime(new Date().toISOString())
   return (
     <ClassGroupWorkspace
+      today={now.slice(0, 10)}
+      nowMinutes={toMinutes(now.slice(11, 16))}
       key={group.id}
       group={group}
       students={students}
@@ -76,6 +82,7 @@ export default async function TeacherClassGroupPage({
         grades: flags['teacher.grades'],
         classLinks: flags['teacher.class_links'],
         notices: flags['teacher.notices'],
+        classTools: flags['teacher.class_tools'],
       }}
       passingGrade={settings?.passingGrade ?? null}
       submissionHours={settings?.gradeSubmissionHours ?? null}

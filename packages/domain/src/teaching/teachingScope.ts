@@ -3,16 +3,18 @@ import type { ITeacherRepository } from "../teacher/TeacherRepository.js";
 import type { TeachingClassGroup } from "./TeachingReader.js";
 
 /**
- * What a teacher's portal holds. A class group leaves it when coordination
- * closes it — not when it finishes, because the final exam's grade and the
- * report come after the last class (decision 08/10/2026). A draft is not in it
- * yet: it is coordination's work in progress, off sale, and its teacher may
- * still change. A retired one is off the catalog.
+ * What a teacher's portal holds. A class group enters it when coordination
+ * starts it, and leaves it when coordination closes it — not when it finishes,
+ * because the final exam's grade and the report come after the last class
+ * (decision 08/10/2026). Neither a draft nor a class group still enrolling is
+ * in it (30/11/2026): both are sales and coordination's work in progress — the
+ * seats are still moving and the teacher may still change. A retired one is
+ * off the catalog.
  */
-const IN_PORTAL: ReadonlySet<ClassGroupStatus> = new Set(["enrolling", "in_progress", "finished"]);
+const IN_PORTAL: ReadonlySet<ClassGroupStatus> = new Set(["in_progress", "finished"]);
 
-/** Still enrolling or running — what counts as the teacher's load right now. */
-const TEACHING: ReadonlySet<ClassGroupStatus> = new Set(["enrolling", "in_progress"]);
+/** Running — what counts as the teacher's load right now. */
+const TEACHING: ReadonlySet<ClassGroupStatus> = new Set(["in_progress"]);
 
 /**
  * The check every read of the portal goes through: allocated to this teacher,

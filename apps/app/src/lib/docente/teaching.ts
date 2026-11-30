@@ -14,7 +14,7 @@ import type { ClassroomLink } from '@/lib/backoffice/class-links'
  * empty portal and "could not load" are different facts.
  */
 
-/** A class group as the teacher reads it: no money, no waitlist, no coordination. */
+/** A class group as the teacher reads it: no money, no waitlist, no seats, no coordination. */
 export interface TeachingClassGroup {
   id: string
   /** Catalog data, allowed on screen (CLAUDE.md §4). */
@@ -26,8 +26,9 @@ export interface TeachingClassGroup {
   /** ISO 8601 UTC, rendered in America/Lima. */
   startsOn: string | null
   endsOn: string | null
-  capacity: number
-  seatsTaken: number
+  /** Confirmed students in this module run — the roster's size, never the class group's seats. */
+  students: number
+  /** In progress or finished — the API leaves draft, enrolling and closed out (30/11/2026). */
   status: ClassGroupStatus
   /** One Classroom per module it teaches (OOC-144), in order; empty = coordination has not pasted one yet. */
   classroomLinks: ClassroomLink[]
@@ -50,7 +51,7 @@ export interface TeachingStudent {
 }
 
 export interface TeachingSummary {
-  /** Class groups enrolling or running. */
+  /** Class groups running. */
   teaching: number
   /** Every class group in the portal, finished ones included. */
   inPortal: number
@@ -206,7 +207,7 @@ export const getTeachingSummary = cache(async (): Promise<TeachingSummary | null
   }
 })
 
-/** Enrolling or running — the teacher's load right now, the API's `teaching`. */
+/** Running — the teacher's load right now, the API's `teaching`. */
 export function isTeaching(group: Pick<TeachingClassGroup, 'status'>): boolean {
-  return group.status === 'enrolling' || group.status === 'in_progress'
+  return group.status === 'in_progress'
 }

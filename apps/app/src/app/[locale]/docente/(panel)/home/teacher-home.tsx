@@ -1,58 +1,52 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import type { StaffUser } from '@/lib/backoffice/types'
-import {
-  getTeachingSummary,
-  isTeaching,
-  listOwnClassGroups,
-  listOwnGradeRegisters,
-} from '@/lib/docente/teaching'
-import { isoToLimaDate } from '@/lib/backoffice/lima-date'
-import { slotsLabel } from '@/lib/backoffice/schedule'
-import { formatDateRange, type Locale } from '@/lib/format'
-import {
-  Card,
-  EmptyState,
-  Meter,
-  StatCard,
-  StatusBadge,
-  TableShell,
-  tdClass,
-  thClass,
-} from '@/components/backoffice/ui'
-import { classGroupTone, seatPressureTone } from '@/components/backoffice/status-tone'
-import { BoIcon } from '@/components/backoffice/icons'
-import { HelpHint } from '@/components/backoffice/help-hint'
-import { AutoGrid } from '@/components/layout/auto-grid'
+import { isTeaching, listOwnClassGroups, listOwnGradeRegisters } from '@/lib/docente/teaching'
+import { agendaClassGroup, type AgendaClassGroup } from '@/lib/agenda'
+import { classWhen, nextClass, weekClasses } from '@/lib/docente/schedule'
+import { classDoors } from '@/lib/docente/class-doors'
+import type { Locale } from '@/lib/format'
+import { EmptyState } from '@/components/backoffice/ui'
+import { TeacherHero } from '@/components/docente/teacher-hero'
+import { ClassDoors } from '@/components/docente/class-doors'
+import { ClassWhenLabel } from '@/components/docente/class-when'
 import { OwnGradeRegisters } from './own-grade-registers'
 import { OwnGradeRecords } from './own-grade-records'
 import { OwnClassroomAccess } from './own-classroom-access'
+import { WeekStrip } from './week-strip'
 import { listOwnGradeRecords } from '@/lib/grade-records/server'
 
 /**
- * The home a teacher gets. Not the coordinator's home with the money taken out:
- * a different screen, because a different question is being asked — what am I
- * teaching, and to how many.
+ * The home a teacher gets — the class-day screen (redesign of 30/11/2026).
+ * It opens on the class happening now or the next one, with the Meet as the
+ * main button, then the week, then what has a deadline: the grade registers
+ * still open (OOC-170) and the actas (OOC-176).
  *
- * Read from `GET /teaching/summary` and `/teaching/class-groups`, both scoped
- * by the session in the API's usecase (CLAUDE.md §8). The grade registers
- * still open (OOC-170, `/teaching/grade-registers`) come first under the
- * figures — a finished class group can still owe one, so they show even with
- * no active class group.
+ * Read from `/teaching/class-groups`, `/teaching/grade-registers` and the
+ * actas, all scoped by the session in the API (CLAUDE.md §8). "Today" and
+ * "now" are Lima's, read on the server and handed down (`lib/docente/schedule.ts`).
  */
 export async function TeacherHome({
   staff,
   locale,
   classroomAccess,
+  today,
+  nowMinutes,
+  classLinks,
 }: {
+  /** `teacher.class_links`: the Meet, Classroom and material doors. */
+  classLinks: boolean
   staff: StaffUser
   locale: Locale
   /** The `backoffice.classroom_accounts` flag: draws "Ver mis accesos de Classroom". */
   classroomAccess: boolean
+  /** Today in Lima, `YYYY-MM-DD`. */
+  today: string
+  /** Minutes since midnight in Lima. */
+  nowMinutes: number
 }) {
   const t = await getTranslations('bo')
-  const [summary, classGroups, registers, records] = await Promise.all([
-    getTeachingSummary(),
+  const [classGroups, registers, records] = await Promise.all([
     listOwnClassGroups(),
     listOwnGradeRegisters(),
     listOwnGradeRecords(),
@@ -69,7 +63,7 @@ export async function TeacherHome({
     </header>
   )
 
-  if (!summary || !classGroups) {
+  if (!classGroups) {
     return (
       <div className="flex flex-col gap-6">
         {greeting}
@@ -82,13 +76,19 @@ export async function TeacherHome({
     )
   }
 
-  /* Active is enrolling or running (OOC-102): a finished class group no
-     longer counts. Nothing active — none allocated, every one closed, or only
-     finished ones — is the portal with no active courses (OOC-101), said once
-     in place of the figures and the table. A finished one stays reachable
-     from "My class groups", where its grades may still be due. */
+  /* Active is running (OOC-102; enrolling left the portal 30/11/2026). With
+     nothing running the portal has no active courses (OOC-101) — said once in
+     place of the class and the week; a finished class group stays in "My
+     class groups", where a grade may still be due. */
   const active = classGroups.filter(isTeaching)
   const finished = classGroups.length - active.length
+  const deadlines = (
+    <>
+      <OwnGradeRegisters registers={registers} locale={locale} />
+      <OwnGradeRecords records={records} locale={locale} />
+    </>
+  )
+
   if (active.length === 0) {
     return (
       <div className="flex flex-col gap-6">
@@ -109,127 +109,70 @@ export async function TeacherHome({
             </Link>
           </p>
         )}
-        <OwnGradeRegisters registers={registers} locale={locale} />
-        <OwnGradeRecords records={records} locale={locale} />
+        {deadlines}
       </div>
     )
   }
+
+  const agenda = active
+    .map(agendaClassGroup)
+    .filter((group): group is AgendaClassGroup => group !== null)
+  const moment = nextClass(agenda, today, nowMinutes)
+  const week = weekClasses(agenda, today)
 
   return (
     <div className="flex flex-col gap-6">
       {greeting}
 
-      <AutoGrid as="section" min="15rem" gap="gap-3">
-        <StatCard
-          icon="courses"
-          label={t('teacher_home.metric_class_groups')}
-          value={String(summary.teaching)}
+      {moment ? (
+        <TeacherHero
+          label={
+            <>
+              {t(moment.state === 'now' ? 'teacher_ui.now' : 'teacher_ui.next')}
+              {moment.state === 'next' && (
+                <>
+                  {' · '}
+                  <ClassWhenLabel when={classWhen(moment, today, nowMinutes)} />
+                </>
+              )}
+            </>
+          }
+          title={`${moment.event.group.courseName} · ${
+            moment.event.group.module === null
+              ? t('teacher_ui.full_course')
+              : t('teacher_ui.module', { number: moment.event.group.module })
+          }`}
+          subtitle={`${moment.event.startTime}–${moment.event.endTime} · ${moment.event.group.code}${
+            moment.event.group.students === null
+              ? ''
+              : ` · ${t('teacher_ui.students', { count: moment.event.group.students })}`
+          }`}
+          actions={
+            <ClassDoors
+              tone="dark"
+              /* Behind `teacher.class_links` like every door of the portal:
+                 off, only the way into the class group is left. */
+              doors={classDoors({
+                meetUrl: classLinks ? moment.event.group.meetUrl : null,
+                classroomLinks: classLinks ? moment.event.group.classroomLinks : [],
+                materialUrl: classLinks ? moment.event.group.materialUrl : null,
+                module: moment.event.group.module,
+                classPath: `/docente/class-groups/${moment.event.group.pageId}`,
+              })}
+            />
+          }
         />
-        <StatCard
-          icon="students"
-          label={t('teacher_home.metric_students')}
-          value={String(summary.students)}
-          tone="success"
+      ) : (
+        <TeacherHero
+          label={t('teacher_ui.next')}
+          title={t('teacher_home.no_upcoming_title')}
+          subtitle={t('teacher_home.no_upcoming_body')}
         />
-      </AutoGrid>
+      )}
 
-      <OwnGradeRegisters registers={registers} locale={locale} />
+      <WeekStrip week={week} today={today} nowMinutes={nowMinutes} classLinks={classLinks} />
 
-      <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
-            <BoIcon name="courses" size={16} className="text-brand-blue" />
-            {t('nav.my_class_groups')}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('teacher_home.class_groups_subtitle')}
-          </p>
-        </div>
-
-        <Card>
-          <TableShell
-            columns={[
-              t('teacher_file.col_class_group'),
-              t('teacher_file.col_schedule'),
-              t('teacher_file.col_period'),
-              t('teacher_file.col_seats'),
-              t('teacher_file.col_status'),
-            ]}
-          >
-            <thead>
-              <tr>
-                <th className={thClass}>{t('teacher_file.col_class_group')}</th>
-                <th className={thClass}>{t('teacher_file.col_schedule')}</th>
-                <th className={thClass}>{t('teacher_file.col_period')}</th>
-                <th className={thClass}>{t('teacher_file.col_seats')}</th>
-                <th className={thClass}>
-                  <span className="inline-flex items-center gap-1.5">
-                    {t('teacher_file.col_status')}
-                    <HelpHint
-                      what={t('help.teach_class_status_what')}
-                      how={t('help.teach_class_status_how')}
-                    />
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {active.map((group) => (
-                <tr key={group.id}>
-                  <td className={`${tdClass} whitespace-nowrap`}>
-                    <Link
-                      href={`/docente/class-groups/${group.id}`}
-                      className="font-semibold text-ink transition hover:text-brand-blue"
-                    >
-                      {group.courseName}
-                    </Link>
-                    <p className="text-xs tabular-nums text-muted-foreground">{group.code}</p>
-                  </td>
-                  <td
-                    className={`${tdClass} whitespace-nowrap text-sm tabular-nums text-muted-foreground`}
-                  >
-                    {slotsLabel(group.slots, t)}
-                  </td>
-                  <td className={`${tdClass} whitespace-nowrap text-sm text-muted-foreground`}>
-                    <span className="flex flex-col leading-tight">
-                      <span>{group.academicPeriodName}</span>
-                      {group.startsOn && group.endsOn && (
-                        <span className="text-xs tabular-nums">
-                          {formatDateRange(
-                            isoToLimaDate(group.startsOn),
-                            isoToLimaDate(group.endsOn),
-                            locale,
-                          )}
-                        </span>
-                      )}
-                    </span>
-                  </td>
-                  <td className={`${tdClass} min-w-32`}>
-                    <span className="flex flex-col gap-1">
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {t('seats.taken', { taken: group.seatsTaken, capacity: group.capacity })}
-                      </span>
-                      <Meter
-                        value={group.seatsTaken}
-                        max={group.capacity}
-                        tone={seatPressureTone(group.seatsTaken, group.capacity)}
-                      />
-                    </span>
-                  </td>
-                  <td className={tdClass}>
-                    <StatusBadge
-                      tone={classGroupTone[group.status]}
-                      label={t(`class_group_status.${group.status}`)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </TableShell>
-        </Card>
-      </section>
-
-      <OwnGradeRecords records={records} locale={locale} />
+      {deadlines}
     </div>
   )
 }

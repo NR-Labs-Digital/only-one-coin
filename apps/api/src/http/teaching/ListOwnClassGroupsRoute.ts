@@ -10,7 +10,7 @@ export const listOwnClassGroupsRoute = RouteBuilder.get("/teaching/class-groups"
   .docs({
     tags: ["Teaching"],
     summary: "The signed-in teacher's class groups",
-    description: "Enrolling, running and finished — closed, draft and retired ones are out of the docente portal.",
+    description: "Running and finished — enrolling, closed, draft and retired ones are out of the docente portal. Each with its run's confirmed-student count, never the seats.",
   })
   .can("teaching.own_class_groups")
   .response(200, z.object({ items: z.array(TeachingClassGroupSchema) }))

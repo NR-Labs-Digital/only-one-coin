@@ -30,8 +30,10 @@ export interface TeachingClassGroup {
   endsOn: Date | null;
   /** The class group's, across every run. */
   capacity: number;
-  /** The class group's, across every run (`students` on the run is in the roster). */
+  /** The class group's, across every run. Never sent to the teacher (30/11/2026). */
   seatsTaken: number;
+  /** Confirmed seats in this module run now — the teacher's own roster size. */
+  students: number;
   status: ClassGroupStatus;
   /** One Classroom per module it teaches (OOC-144, `classroomLinksOf`), in module order; empty = nobody pasted one yet. */
   classroomLinks: ClassroomLink[];

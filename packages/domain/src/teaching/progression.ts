@@ -3,7 +3,6 @@ import type { IPlatformSettingsRepository } from "../platform/ports/IPlatformSet
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
 import { ConflictError } from "../shared/base/errors/ConflictError.js";
 import { UnableToProcessEntryError } from "../shared/base/errors/UnableToProcessEntryError.js";
-import type { GetOwnClassGroupUseCase } from "./GetOwnClassGroupUseCase.js";
 import type { GradeValue } from "./Grade.js";
 import { GRADING_OPEN } from "./gradePosting.js";
 import type { ITeachingReader, TeachingClassGroup } from "./TeachingReader.js";
@@ -162,7 +161,7 @@ export interface ApplyProgressionInput {
   advance: string[];
   /** Seats that repeat the module in the same run. */
   repeat: string[];
-  /** Why seats below the pass mark advance anyway — coordination only. */
+  /** Why seats below the pass mark advance anyway. */
   reason?: string | null;
 }
 
@@ -170,7 +169,6 @@ async function applyTo(
   deps: ProgressionDeps,
   run: TeachingClassGroup,
   input: ApplyProgressionInput,
-  canForce: boolean,
 ): Promise<{ advanced: number; repeated: number }> {
   if (!GRADING_OPEN.has(run.status)) refuse("closed", "Students move on once the class group is running.");
   if (input.advance.length + input.repeat.length === 0) refuse("empty", "Nobody to move.");
@@ -200,7 +198,6 @@ async function applyTo(
 
   const reason = input.reason?.trim() || null;
   if (forced.length > 0) {
-    if (!canForce) refuse("below_passing", "Only coordination advances a student below the pass mark.");
     if (!reason || reason.length > MAX_REASON_LENGTH) {
       refuse("reason_required", "Advancing below the pass mark needs a reason, up to 500 characters.");
     }
@@ -230,52 +227,6 @@ async function applyTo(
     });
   }
   return result;
-}
-
-/** The teacher's own run: what the portal's progression panel reads. Another teacher's run is a 404. */
-export class PreviewOwnProgressionUseCase extends BaseUseCase<{ userId: string; classGroupId: string }, ProgressionPreview> {
-  constructor(
-    private readonly getOwnClassGroup: GetOwnClassGroupUseCase,
-    private readonly repository: IProgressionRepository,
-    private readonly settings: IPlatformSettingsRepository,
-  ) {
-    super();
-  }
-
-  async run(input: { userId: string; classGroupId: string }): Promise<ProgressionPreview> {
-    const run = await this.getOwnClassGroup.run(input);
-    return previewOf({ repository: this.repository, settings: this.settings }, run);
-  }
-}
-
-/** The teacher moves the students of their own run. Never below the pass mark while it is required. */
-export type ApplyOwnProgressionInput = Omit<ApplyProgressionInput, "actorId" | "reason"> & {
-  userId: string;
-  classGroupId: string;
-};
-
-export class ApplyOwnProgressionUseCase extends BaseUseCase<
-  ApplyOwnProgressionInput,
-  { advanced: number; repeated: number }
-> {
-  constructor(
-    private readonly getOwnClassGroup: GetOwnClassGroupUseCase,
-    private readonly repository: IProgressionRepository,
-    private readonly settings: IPlatformSettingsRepository,
-  ) {
-    super();
-  }
-
-  async run(input: ApplyOwnProgressionInput) {
-    const run = await this.getOwnClassGroup.run(input);
-    // The teacher never forces, so a reason from them has nothing to justify.
-    return applyTo(
-      { repository: this.repository, settings: this.settings },
-      run,
-      { actorId: input.userId, advance: input.advance, repeat: input.repeat, reason: null },
-      false,
-    );
-  }
 }
 
 async function anyRun(reader: ITeachingReader, classGroupId: string, classGroupModuleId: string): Promise<TeachingClassGroup> {
@@ -318,6 +269,6 @@ export class ApplyProgressionUseCase extends BaseUseCase<
 
   async run(input: ApplyProgressionInput & { classGroupId: string; classGroupModuleId: string }) {
     const run = await anyRun(this.reader, input.classGroupId, input.classGroupModuleId);
-    return applyTo({ repository: this.repository, settings: this.settings }, run, input, true);
+    return applyTo({ repository: this.repository, settings: this.settings }, run, input);
   }
 }

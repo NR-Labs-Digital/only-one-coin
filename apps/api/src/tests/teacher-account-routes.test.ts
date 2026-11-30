@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { buildApp } from "@/app.js";
 import { container } from "@/container.js";
 import { SESSION_COOKIE_NAME } from "@/infra/auth/betterAuth.js";
+import { TEST_SETTINGS } from "./fakes/platformSettings.js";
 
 /**
  * OOC-79 over HTTP: `/me` answers the teacher file the account belongs to,
@@ -110,6 +111,51 @@ describe("GET /teachers/:teacherId as a teacher", () => {
     await app.inject({ method: "GET", url: `/api/v1/teachers/${TEACHER_ID}`, cookies: { [SESSION_COOKIE_NAME]: "token" } });
 
     expect(read).toHaveBeenCalledWith(TEACHER_ID);
+  });
+
+  it("leaves the class groups out of the teacher's own file: seats and statuses are coordination's (30/11/2026)", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(teacherFile());
+    const detail = {
+      id: TEACHER_ID,
+      firstName: "Ana",
+      lastName: "Docente",
+      nationalIdType: "DNI",
+      nationalId: "12345679",
+      email: "ana@example.com",
+      personalEmail: "ana@example.com",
+      classroomAccount: null,
+      phone: "+51900000079",
+      status: "active",
+      languages: ["Italiano"],
+      nationality: "PE",
+      country: "PE",
+      region: "Lima",
+      city: "Lima",
+      addressLine: "Av. Siempre Viva 123",
+      profileComplete: true,
+      contract: null,
+      contractDaysLeft: null,
+      activeClassGroups: 1,
+      studentCount: 12,
+      joinedAt: new Date("2026-10-01T00:00:00Z"),
+      availability: [],
+      // Never serialized for a teacher, so a stub stands in for coordination's item.
+      classGroups: [{ id: "018f2b5c-0000-7000-8000-000000000081", status: "enrolling", seatsTaken: 12, capacity: 20 }],
+      contracts: [],
+    } as unknown as Awaited<ReturnType<typeof container.queries.getTeacher.run>>;
+    vi.spyOn(container.queries.getTeacher, "run").mockResolvedValue(detail);
+    vi.spyOn(container.repositories.platformSettings, "get").mockResolvedValue(TEST_SETTINGS);
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/v1/teachers/${TEACHER_ID}`,
+      cookies: { [SESSION_COOKIE_NAME]: "token" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    // Nor the load counts: they count enrolling class groups and reserved seats.
+    expect(response.json()).toMatchObject({ id: TEACHER_ID, classGroups: [], activeClassGroups: 0, studentCount: 0 });
   });
 
   it("answers 404 for another teacher's file, without reading it", async () => {

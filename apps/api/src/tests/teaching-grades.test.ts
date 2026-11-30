@@ -70,6 +70,7 @@ function group(status: TeachingClassGroup["status"], run: string = GROUP): Teach
     endsOn: new Date("2026-11-30T05:00:00.000Z"),
     capacity: 20,
     seatsTaken: 2,
+    students: 0,
     status,
     retired: false,
     classroomLinks: [],
@@ -329,11 +330,11 @@ describe("RecordOwnClassGroupGradesUseCase", () => {
     expect(grades.posted.size).toBe(0);
   });
 
-  it("answers 422 teaching.grading_closed while the class group is only enrolling", async () => {
+  it("answers not-found while the class group is only enrolling: it is not in the teacher's portal yet", async () => {
     const { useCase } = setUp("enrolling");
     await expect(useCase.run(post([score(SEAT_A, 15)]))).rejects.toMatchObject({
-      status: 422,
-      reason: "teaching.grading_closed",
+      status: 404,
+      reason: "catalog.class_group_not_found",
     });
   });
 

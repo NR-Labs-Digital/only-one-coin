@@ -12,7 +12,7 @@ import {
 import { and, asc, count, eq, isNull, type SQL } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import type { ClassGroupRosterQuery } from "../catalog/ClassGroupRosterQuery.js";
-import { enrollmentInModule, enrollmentInModules } from "../catalog/classGroupModuleSql.js";
+import { enrollmentInModule, enrollmentInModules, enrollmentModuleId } from "../catalog/classGroupModuleSql.js";
 
 /**
  * The docente portal's reads (OOC-82). It answers what it is asked and
@@ -88,6 +88,18 @@ export class DrizzleTeachingReader implements ITeachingReader {
     }));
   }
 
+  /** Confirmed seats per run, in one grouped read (a run 0058 made from a class group shares its id). */
+  private async countByRun(runIds: string[]): Promise<Map<string, number>> {
+    if (runIds.length === 0) return new Map();
+    const runId = enrollmentModuleId();
+    const rows = await this.db
+      .select({ runId, total: count() })
+      .from(enrollments)
+      .where(and(enrollmentInModules(runIds), eq(enrollments.seatStatus, "confirmed"), isNull(enrollments.deletedAt)))
+      .groupBy(runId);
+    return new Map(rows.map((row) => [row.runId, row.total]));
+  }
+
   private async select(where: SQL): Promise<TeachingClassGroup[]> {
     const rows = await this.db
       .select({
@@ -112,6 +124,7 @@ export class DrizzleTeachingReader implements ITeachingReader {
         asc(classGroupModules.id),
       );
 
+    const students = await this.countByRun(rows.map(({ run }) => run.id));
     return rows.map(({ run, group, courseName, language, moduleMaterials, courseModules, periodName }) => ({
       id: run.id,
       classGroupId: group.id,
@@ -125,6 +138,7 @@ export class DrizzleTeachingReader implements ITeachingReader {
       endsOn: group.endsOn,
       capacity: group.capacity,
       seatsTaken: group.seatsTaken,
+      students: students.get(run.id) ?? 0,
       status: group.status as ClassGroupStatus,
       classroomLinks: classroomLinksOf(run, courseModules),
       meetUrl: run.meetUrl,

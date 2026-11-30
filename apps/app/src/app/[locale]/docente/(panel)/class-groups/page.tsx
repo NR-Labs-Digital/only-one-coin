@@ -1,5 +1,8 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { listOwnClassGroups } from '@/lib/docente/teaching'
+import { listOwnClassGroups, listOwnGradeRegisters } from '@/lib/docente/teaching'
+import { getFeatureFlags } from '@/lib/feature-flags/server'
+import { isoToLimaDateTime } from '@/lib/backoffice/lima-date'
+import { toMinutes } from '@/lib/backoffice/availability'
 import { EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { ClassGroupList } from './class-group-list'
 
@@ -18,7 +21,13 @@ export default async function TeacherClassGroupsPage({
   setRequestLocale(locale)
   const t = await getTranslations('bo')
 
-  const groups = await listOwnClassGroups()
+  const [groups, registers, flags] = await Promise.all([
+    listOwnClassGroups(),
+    listOwnGradeRegisters(),
+    getFeatureFlags('teacher'),
+  ])
+  /* Lima's today and now, read here so server and browser agree (`lib/docente/schedule.ts`). */
+  const now = isoToLimaDateTime(new Date().toISOString())
 
   return (
     <div className="flex flex-col gap-5">
@@ -36,7 +45,13 @@ export default async function TeacherClassGroupsPage({
           body={t('teacher_home.no_active_body')}
         />
       ) : (
-        <ClassGroupList groups={groups} />
+        <ClassGroupList
+          groups={groups}
+          registers={registers?.items ?? null}
+          today={now.slice(0, 10)}
+          nowMinutes={toMinutes(now.slice(11, 16))}
+          classLinks={flags['teacher.class_links']}
+        />
       )}
     </div>
   )

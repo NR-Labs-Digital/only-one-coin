@@ -54,6 +54,7 @@ export default async function TeacherProfilePage({
         canOpenContracts={false}
         showClassroomAccount={await isFeatureEnabled('backoffice.classroom_accounts')}
         classGroupBase="/docente/class-groups"
+        variant="docente"
       />
     </div>
   )

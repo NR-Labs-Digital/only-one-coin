@@ -4,7 +4,7 @@ import { isTeaching } from "./teachingScope.js";
 import type { ITeachingReader } from "./TeachingReader.js";
 
 export interface TeachingSummary {
-  /** Class groups enrolling or running. */
+  /** Class groups running. */
   teaching: number;
   /** Every class group still in the portal — finished ones included. */
   inPortal: number;

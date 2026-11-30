@@ -77,6 +77,16 @@ export function formatDate(iso: string, locale: Locale): string {
   }).format(new Date(iso))
 }
 
+/** A calendar day, short and with its weekday — "sáb 5 dic." — for "the next class is…". `YYYY-MM-DD` only. */
+export function formatDayShort(day: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[locale], {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(`${day}T00:00:00Z`))
+}
+
 /**
  * The same date as digits — `30/08/2026`. For a table column, where the reader
  * scans dates against each other instead of reading one out loud.

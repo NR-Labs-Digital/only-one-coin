@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   UserCog,
   Users,
+  Wand2,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -55,6 +56,8 @@ const icons = {
   complaints: MessageSquareWarning,
   class_groups: CalendarRange,
   agenda: CalendarDays,
+  calendar: CalendarDays,
+  class_tools: Wand2,
   courses: BookOpen,
   teachers: GraduationCap,
   grade_records: FileText,

@@ -140,7 +140,6 @@ export const PERMISSION_CATALOG = [
   // stays with the teacher cargo (`grant: "teacher"`).
   { key: "teaching.own_class_groups", area: "teaching", access: "view", defaultRoles: ["teacher"], grant: "teacher" },
   { key: "teaching.own_grades", area: "teaching", access: "edit", defaultRoles: ["teacher"], grant: "teacher" },
-  { key: "teaching.own_progression", area: "teaching", access: "edit", defaultRoles: ["teacher"], grant: "teacher" },
   { key: "teaching.onboarding", area: "teaching", access: "edit", defaultRoles: ["teacher"], grant: "teacher" },
   { key: "teaching.own_classroom_access", area: "teaching", access: "view", defaultRoles: ["teacher"], grant: "teacher" },
 

@@ -30,7 +30,8 @@
       "my_profile": "Minha ficha",
       "account": "Minha conta",
       "profile": "Perfil",
-      "agenda": "Agenda",
+      "calendar": "Calendário",
+      "class_tools": "Ferramentas",
       "audit": "Auditoria",
       "grade_records": "Atas de notas",
       "complaints": "Reclamações",
@@ -1964,9 +1965,6 @@
       "overlap": "Sobrepõe outra faixa do mesmo dia"
     },
     "teacher_home": {
-      "metric_class_groups": "Turmas ativas",
-      "metric_students": "Alunos",
-      "class_groups_subtitle": "O que você dá agora e o que já terminou, até a coordenação encerrar.",
       "no_active_title": "Você não tem cursos ativos",
       "no_active_body": "Quando a coordenação te atribuir uma turma, ela aparece aqui. Turmas encerradas saem do portal.",
       "load_error_title": "Não conseguimos carregar suas turmas",
@@ -1975,7 +1973,11 @@
       "finished_waiting_link": "Ver minhas turmas",
       "registers_title": "Registros de notas pendentes",
       "registers_subtitle": "Os que ainda não são oficiais. Você tem {hours} horas desde o fim do módulo para enviar cada um à revisão.",
-      "registers_load_error": "Não conseguimos carregar seus registros de notas. Recarregue a página em alguns minutos."
+      "registers_load_error": "Não conseguimos carregar seus registros de notas. Recarregue a página em alguns minutos.",
+      "week_title": "Esta semana",
+      "no_class_week": "Você não tem aulas esta semana.",
+      "no_upcoming_title": "Sem aulas pela frente",
+      "no_upcoming_body": "Suas turmas em andamento não têm aulas nas próximas semanas. Se faltar um horário ou uma data, avise a coordenação."
     },
     "team": {
       "title": "Equipe",
@@ -2288,10 +2290,11 @@
         "backoffice_staff": "Equipe",
         "backoffice_settings": "Configuração",
         "teacher": "Painel do docente",
-        "teacher_agenda": "Agenda",
+        "teacher_agenda": "Calendário",
         "teacher_grades": "Notas e certificados",
         "teacher_notices": "Avisos à turma",
         "teacher_class_links": "Acessos da turma",
+        "teacher_class_tools": "Ferramentas de aula (protótipo)",
         "backoffice_audit": "Auditoria",
         "backoffice_complaints": "Livro de Reclamações (caixa)"
       },
@@ -2481,7 +2484,10 @@
       "did_not_sit_short": "Não fez",
       "add_grade": "Nota",
       "add_grade_title": "Nota do exame final",
-      "confirm_grade_title": "Confirmar nota do exame final"
+      "confirm_grade_title": "Confirmar nota do exame final",
+      "col_students": "Alunos",
+      "next_class": "Próxima aula",
+      "finished_hint": "Terminou. Fica aqui até a coordenação fechá-la, caso falte alguma nota."
     },
     "class_facts": {
       "code": "Código da turma",
@@ -2792,13 +2798,11 @@
       "teach_register_progress_how": "Você pode enviar o registro para revisão quando todos tiverem nota.",
       "teach_grade_what": "Uma nota por aluno: a do exame final, que é a nota do módulo. Vai de 0 a 20, com decimais, e aprova com {grade} ou mais. Se o aluno não fez o exame, use «Não fez o exame final».",
       "teach_grade_how": "Você pode mudá-la enquanto o registro for seu (não enviado ou devolvido); o aluno recebe cada mudança por e-mail e a nota anterior fica no histórico. Depois de enviar, só a supervisão corrige.",
-      "teach_progression_what": "Ao fim do módulo, você confirma quem passa para a turma do módulo seguinte desta aula e quem repete este módulo, nesta mesma turma.",
-      "teach_progression_how": "O sistema propõe pela nota; você revisa e confirma. Só conta a nota oficial: com uma nota em revisão, esse aluno não passa nem repete. Passar alguém abaixo da nota mínima é da coordenação.",
       "teach_resources_what": "Os links da sua aula: o Meet da turma, o Classroom de cada módulo e o material do módulo, que a coordenação guarda no curso.",
       "teach_resources_how": "Você não os altera: se faltar algum, peça à coordenação. O aluno vê o Meet e o Classroom só com a vaga confirmada.",
       "teach_course_materials_what": "O material de cada módulo do curso, também dos que esta turma ainda não dá, para você preparar as próximas aulas.",
       "teach_course_materials_how": "Só leitura: a coordenação o guarda no curso. Se faltar o de algum módulo, peça a ela.",
-      "teach_class_status_what": "Em que ponto a turma está: matriculando, em andamento ou finalizada. Passa a finalizada quando você registra a última nota que faltava, ou quando a coordenação a avança.",
+      "teach_class_status_what": "Em que ponto a turma está: em andamento ou finalizada. Passa a finalizada quando você registra a última nota que faltava, ou quando a coordenação a avança.",
       "teach_class_status_how": "Uma finalizada não conta mais como ativa, mas continua em Minhas turmas caso falte alguma nota. Quando a coordenação a fecha, ela sai do seu portal.",
       "portal_billing_mode_what": "Pacote completo: você pagou o curso de uma só vez. Mensal: você compra um módulo por vez, antes de cursá-lo.",
       "portal_billing_mode_how": "No mensal não há dívida, juros nem multa: se o módulo em curso não tem pagamento aprovado, só o seu acesso à aula fica pausado até você pagá-lo em Pagamentos.",
@@ -3032,7 +3036,11 @@
       "demo_course_what": "O curso real em que a turma demo é aberta, com o material e os módulos dele.",
       "demo_course_how": "Só aparecem os cursos vigentes com um plano de pagamento único com preço.",
       "demo_state_what": "Ativa: a pessoa já criou a senha ou aceitou o convite. Sem ativar: ainda não. Revogada: não entra mais.",
-      "demo_state_how": "Revogar fecha a conta para sempre e aposenta a turma demo."
+      "demo_state_how": "Revogar fecha a conta para sempre e aposenta a turma demo.",
+      "teach_class_tools_what": "Ferramentas para a aula ao vivo: sortear um aluno, formar grupos, um cronômetro e a ordem de participação, com os nomes dos seus alunos confirmados.",
+      "teach_class_tools_how": "É um protótipo: nada é salvo nem enviado, e ao recarregar a página tudo começa de novo. Não registra presença nem participação.",
+      "teach_card_grades_what": "Quantas notas do registro deste grupo você já lançou, e em que estado ele está.",
+      "teach_card_grades_how": "Lance as notas na turma e envie o registro para revisão antes do prazo. Quando a coordenação confirma, ele sai deste cartão."
     },
     "payment_over_capacity": {
       "badge": "Acima do limite"
@@ -3530,7 +3538,6 @@
         "teaching": {
           "own_class_groups": "Ver as próprias turmas e alunos",
           "own_grades": "Lançar e enviar as notas das próprias turmas",
-          "own_progression": "Passar alunos para o módulo seguinte nas próprias turmas",
           "onboarding": "Completar a própria ficha ao entrar",
           "own_classroom_access": "Ver o próprio acesso ao Classroom"
         },
@@ -4074,6 +4081,66 @@
         "failed": "Não foi possível criar a conta demo. Tente de novo.",
         "revoke_failed": "Não foi possível revogar. Tente de novo."
       }
+    },
+    "class_tools": {
+      "title": "Ferramentas de aula",
+      "prototype_badge": "Protótipo",
+      "subtitle": "Para usar ao vivo com a sua turma, com os nomes dos seus alunos. Nada do que você fizer aqui é salvo nem chega aos alunos.",
+      "open_from_class": "Ferramentas de aula",
+      "class_label": "Turma",
+      "students_count": "{count, plural, =0 {Sem alunos confirmados} one {# aluno} other {# alunos}}",
+      "no_students": "Esta turma ainda não tem alunos confirmados.",
+      "reset": "Recomeçar",
+      "picker_title": "Sortear um aluno",
+      "picker_empty": "Toque em Sortear para escolher alguém ao acaso.",
+      "picker_draw": "Sortear",
+      "picker_no_repeat": "Sem repetir até saírem todos",
+      "picker_left": "{count, plural, one {Falta # aluno} other {Faltam # alunos}}",
+      "picker_done": "Todos já saíram. Recomece para começar de novo.",
+      "groups_title": "Formar grupos",
+      "groups_mode_count": "Quantidade de grupos",
+      "groups_mode_size": "Alunos por grupo",
+      "groups_count_label": "Grupos",
+      "groups_size_label": "Por grupo",
+      "groups_make": "Formar grupos",
+      "groups_reshuffle": "Misturar de novo",
+      "groups_group": "Grupo {number}",
+      "timer_title": "Cronômetro",
+      "timer_minutes": "{count} min",
+      "timer_custom_label": "Minutos",
+      "timer_start": "Iniciar",
+      "timer_pause": "Pausar",
+      "timer_resume": "Continuar",
+      "timer_done": "Tempo!",
+      "turns_title": "Ordem de participação",
+      "turns_empty": "Misture a lista para ter uma ordem de participação ao acaso.",
+      "turns_shuffle": "Misturar a lista",
+      "turns_reshuffle": "Misturar de novo",
+      "turns_hint": "Toque num nome quando a pessoa já participou.",
+      "turns_progress": "{done} de {total} participaram"
+    },
+    "teacher_ui": {
+      "now": "Agora",
+      "next": "Próxima aula",
+      "in_minutes": "Em {minutes} min",
+      "in_hours": "Em {hours} h",
+      "today_at": "Hoje · {time}",
+      "tomorrow_at": "Amanhã · {time}",
+      "day_at": "{day} · {time}",
+      "enter_meet": "Entrar no Meet",
+      "open_class": "Abrir a turma",
+      "classroom": "Classroom",
+      "material": "Material",
+      "students": "{count, plural, =0 {Sem alunos} one {# aluno} other {# alunos}}",
+      "module": "Módulo {number}",
+      "full_course": "Curso completo",
+      "view_class": "Ver turma"
+    },
+    "class_tabs": {
+      "grades": "Notas",
+      "grades_count": "Notas ({graded}/{total})",
+      "material": "Material do curso",
+      "notices": "Avisos"
     }
   }
 }

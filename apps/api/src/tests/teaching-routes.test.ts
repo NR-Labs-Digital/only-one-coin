@@ -42,7 +42,6 @@ const TEACHING_ROUTES = [
   `/api/v1/teaching/class-groups/${ID}`,
   `/api/v1/teaching/class-groups/${ID}/students`,
   `/api/v1/teaching/class-groups/${ID}/grades`,
-  `/api/v1/teaching/class-groups/${ID}/progression`,
   "/api/v1/teaching/summary",
   "/api/v1/teaching/grade-registers",
 ];
@@ -71,7 +70,7 @@ const NOT_A_TEACHERS: [string, string][] = [
   ["GET", `/api/v1/catalog/class-groups/${ID}/grades`],
   ["POST", `/api/v1/catalog/class-groups/${ID}/grades`],
   ["POST", `/api/v1/catalog/class-groups/${ID}/grades/${ID}/correction`],
-  // Coordination's progression (OOC-156): a teacher moves students only through /teaching, never forcing.
+  // Coordination's progression (OOC-156): moving students on is the backoffice's, never the teacher's (30/11/2026).
   ["GET", `/api/v1/catalog/class-groups/${ID}/modules/${ID}/progression`],
   ["POST", `/api/v1/catalog/class-groups/${ID}/modules/${ID}/progression`],
   ["GET", "/api/v1/catalog/courses"],
@@ -145,6 +144,7 @@ function group(id: string, teacherId: string): TeachingClassGroup {
     endsOn: new Date("2026-11-30T05:00:00.000Z"),
     capacity: 20,
     seatsTaken: 12,
+    students: 9,
     status: "in_progress",
     retired: false,
     classroomLinks: [{ module: 3, url: "https://classroom.google.com/c/ing01" }],
@@ -178,16 +178,16 @@ describe("posting grades refuses every cargo but teacher (OOC-38)", () => {
   });
 });
 
-describe("moving students on refuses every cargo but teacher (OOC-156)", () => {
-  it.each(STAFF)("POST progression refuses %s", async (role) => {
-    signIn(role);
+describe("the teacher portal has no way to move students on (30/11/2026)", () => {
+  it.each(["GET", "POST"] as const)("%s /teaching/class-groups/:id/progression does not exist", async (method) => {
+    signIn("teacher");
     const response = await app.inject({
-      method: "POST",
+      method,
       url: `/api/v1/teaching/class-groups/${ID}/progression`,
       cookies: { [SESSION_COOKIE_NAME]: "token" },
-      payload: { advance: [ID] },
+      ...(method === "POST" ? { payload: { advance: [ID] } } : {}),
     });
-    expect(response.statusCode).toBe(403);
+    expect(response.statusCode).toBe(404);
   });
 });
 
@@ -349,6 +349,18 @@ describe("a teacher with no active class group gets an empty portal", () => {
     expect(summary.statusCode).toBe(200);
     expect(summary.json()).toEqual(EMPTY_SUMMARY);
     expect(count).not.toHaveBeenCalled();
+  });
+
+  it("sends the run's confirmed-student count, never the seats", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(teacherFile(A_TEACHER));
+    vi.spyOn(container.repositories.teaching, "listClassGroupsOf").mockResolvedValue([group(A_GROUP, A_TEACHER)]);
+
+    const [item] = (await inject("GET", "/api/v1/teaching/class-groups")).json().items;
+
+    expect(item).toMatchObject({ id: A_GROUP, students: 9 });
+    expect(item).not.toHaveProperty("seatsTaken");
+    expect(item).not.toHaveProperty("capacity");
   });
 
   it("leaves out the class groups coordination closed or still drafts", async () => {
