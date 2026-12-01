@@ -610,6 +610,13 @@
       "when": 1796096531241,
       "tag": "0086_supervisions",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796140378984,
+      "tag": "0087_supervision_assignments",
+      "breakpoints": true
     }
   ]
 }

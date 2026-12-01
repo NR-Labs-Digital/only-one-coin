@@ -2826,3 +2826,29 @@ export const supervisionScores = pgTable(
     check("supervision_scores_score_check", sql`${table.score} between 1 and 5`),
   ],
 );
+
+// Which module runs each supervisor supervises (OOC-169). Coordination picks;
+// many supervisors per run (two people may supervise the same class), one live
+// row per pair. Taking an assignment back retires the row — the trail of who
+// was assigned stays. A run retired or a class group closed leaves the
+// supervisor's agenda by the read, never by a write here.
+export const supervisionAssignments = pgTable(
+  "supervision_assignments",
+  {
+    id: uuidPk(),
+    supervisorUserId: text("supervisor_user_id").notNull(),
+    classGroupModuleId: uuid("class_group_module_id")
+      .notNull()
+      .references(() => classGroupModules.id, { onDelete: "restrict" }),
+    assignedByUserId: text("assigned_by_user_id").notNull(),
+    ...softDeletable(),
+  },
+  (table) => [
+    uniqueIndex("supervision_assignments_live_uidx")
+      .on(table.supervisorUserId, table.classGroupModuleId)
+      .where(sql`${table.deletedAt} is null`),
+    index("supervision_assignments_run_idx")
+      .on(table.classGroupModuleId)
+      .where(sql`${table.deletedAt} is null`),
+  ],
+);
