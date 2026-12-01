@@ -418,7 +418,13 @@
         "supervision_updated": "Class supervision corrected",
         "supervision_assignment_changed": "Supervisor's class assignment changed",
         "supervision_retired": "Class supervision deleted",
-        "supervision_settings_updated": "Supervision time blocks changed"
+        "supervision_settings_updated": "Supervision time blocks changed",
+        "supervision_incident_recorded": "Teacher incident recorded",
+        "supervision_incident_updated": "Teacher incident corrected",
+        "supervision_incident_retired": "Teacher incident deleted",
+        "supervision_incident_type_created": "Incident type created",
+        "supervision_incident_type_updated": "Incident type changed",
+        "supervision_incident_type_retired": "Incident type retired"
       },
       "field": {
         "first_name": "First name",
@@ -3091,7 +3097,20 @@
       "supervision_blocks_setting_what": "The times of the agenda's blocks, in Lima time. Each class goes in the block nearest its start.",
       "supervision_blocks_setting_how": "Changing the blocks rearranges every supervisor's agenda from now on; supervisions already recorded do not change.",
       "supervision_retire_what": "Takes the supervision out of the history and the counts. It is not erased from the database.",
-      "supervision_retire_how": "Frees the class and the date to be recorded again. It cannot be undone from the screen."
+      "supervision_retire_how": "Frees the class and the date to be recorded again. It cannot be undone from the screen.",
+      "supervision_incidents_what": "A teacher's lapses outside the observed class: not answering, the supervision doing their task, late grades, disrespect.",
+      "supervision_incidents_how": "In My incidents you see and correct yours; in All, if your role allows it, everyone's. Each adds its type's points to the teacher's risk.",
+      "supervision_incident_frozen_what": "The points and the GRAVE mark were kept as they were on the day it was recorded.",
+      "supervision_incident_frozen_how": "Changing the type in Settings does not change this incident. Correcting it to another type takes that type's current values.",
+      "supervision_incident_date_what": "The day it happened, not the day of the record: it decides the incident's month.",
+      "supervision_incident_type_what": "The kind of lapse. Each adds points, or is GRAVE: a mark of its own that leads straight to high risk.",
+      "supervision_incident_type_how": "The supervision coordination edits the types and their points in Settings.",
+      "supervision_incident_late_what": "A late arrival to the supervised class is not recorded here.",
+      "supervision_incident_late_how": "It goes in the supervision form's Arrival time, which already counts it.",
+      "supervision_incident_summary_what": "Counts every incident of the filter, not only this page: by teacher and by type, with the points and how many are GRAVE.",
+      "supervision_incident_summary_how": "The points are the ones kept on each incident, from the day it was recorded.",
+      "supervision_incident_types_what": "The list of types picked when recording an incident, with their points or the GRAVE mark.",
+      "supervision_incident_types_how": "A change applies from now on: recorded incidents keep their points. Retiring a type takes it off the list; old incidents still show its name."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"
@@ -4349,7 +4368,8 @@
         "view": "View",
         "pending": "Pending",
         "future_day": "Recorded on that day",
-        "conclude": "Conclude"
+        "conclude": "Conclude",
+        "incident": "Incident"
       },
       "history": {
         "tab": "History",
@@ -4374,6 +4394,71 @@
         "confirm": "Delete this supervision?",
         "yes": "Yes, delete",
         "no": "Cancel"
+      },
+      "incidents": {
+        "tab": "Incidents",
+        "tab_mine": "My incidents",
+        "tab_all": "All",
+        "new": "Record incident",
+        "new_title": "New incident",
+        "back": "← Incidents",
+        "load_error": "The incidents could not be loaded.",
+        "detail_title": "Incident of {teacher}",
+        "recorded_by": "Recorded by {name} on {date}",
+        "field_date": "Date",
+        "field_teacher": "Teacher",
+        "field_type": "Type",
+        "field_description": "What happened?",
+        "pick_teacher": "Pick the teacher",
+        "pick_type": "Pick the type",
+        "type_points": "{name} ({points, plural, one {# point} other {# points}})",
+        "type_grave": "{name} (GRAVE)",
+        "grave": "GRAVE",
+        "points_n": "{points, plural, one {# point} other {# points}}",
+        "submit_create": "Record incident",
+        "submit_edit": "Save changes",
+        "retire_confirm": "Delete this incident?",
+        "late_note": "A late arrival is not an incident: it goes in the supervision's Arrival time.",
+        "filter_month": "Month",
+        "filter_type": "Type",
+        "all_types": "All types",
+        "filter_recorder": "Recorded by",
+        "all_recorders": "Everyone",
+        "summary_title": "{total, plural, one {# incident} other {# incidents}} · {points, plural, one {# point} other {# points}} · {grave} GRAVE",
+        "by_teacher": "By teacher",
+        "by_type": "By type",
+        "summary_row_teacher": "{count} · {points} pts · {grave} GRAVE",
+        "summary_row_type": "{count} · {points} pts",
+        "empty_title": "No incidents match this filter",
+        "empty_body": "When someone records an incident, it shows up here.",
+        "col_date": "Date",
+        "col_teacher": "Teacher",
+        "col_type": "Type",
+        "col_points": "Points",
+        "col_recorded_by": "Recorded by",
+        "col_what": "What happened?",
+        "page_status": "Page {page} of {pages} · {total} incidents",
+        "errors": {
+          "not_found": "This incident no longer exists or is not yours.",
+          "type_not_found": "That incident type was retired. Pick another.",
+          "name_taken": "There is already a type with that name.",
+          "last_type": "At least one incident type must stay.",
+          "teacher_not_eligible": "That teacher is not active on the board.",
+          "field_invalid": "Some value is out of range. Check the fields.",
+          "date_in_future": "The date cannot be after today.",
+          "failed": "It could not be saved. Try again."
+        }
+      },
+      "incident_types": {
+        "title": "Incident types",
+        "add_title": "Add type",
+        "field_name": "Name",
+        "field_points": "Points",
+        "field_position": "Order",
+        "add": "Add",
+        "save": "Save",
+        "retire": "Retire",
+        "load_error": "The incident types could not be loaded."
       }
     }
   }

@@ -72,7 +72,16 @@ export default async function SupervisionTodayPage({
     <div className="flex flex-col gap-5">
       <PageHeader
         title={t('supervision.title')}
-        actions={<HelpHint what={t('help.supervision_today_what')} how={t('help.supervision_today_how')} />}
+        actions={
+          <span className="flex items-center gap-2">
+            <HelpHint what={t('help.supervision_today_what')} how={t('help.supervision_today_how')} />
+            {records && (
+              <Link href="/backoffice/supervision/incidents/new" className={navLinkClass}>
+                {t('supervision.incidents.new')}
+              </Link>
+            )}
+          </span>
+        }
       />
       <SupervisionTabs />
 
@@ -239,6 +248,14 @@ function AgendaRow({
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
+        {opensDetail && (
+          <Link
+            href={`/backoffice/supervision/incidents/new?teacher=${encodeURIComponent(entry.teacherId)}`}
+            className="text-xs font-semibold text-muted-foreground hover:text-brand-blue hover:underline"
+          >
+            {t('supervision.today.incident')}
+          </Link>
+        )}
         {entry.supervisionId ? (
           <>
             <StatusBadge tone="success" label={t('supervision.today.supervised')} />

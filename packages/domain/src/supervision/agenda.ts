@@ -45,6 +45,8 @@ export interface AgendaRun {
   classGroupModuleId: string;
   classGroupCode: string;
   courseName: string;
+  /** The run's teacher — what an incident opened from the agenda names (OOC-173). */
+  teacherId: string;
   teacherName: string;
   module: number | null;
   fullCourse: boolean;

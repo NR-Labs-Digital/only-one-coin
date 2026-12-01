@@ -25,6 +25,7 @@ const EntrySchema = z.object({
   classGroupModuleId: z.string().uuid(),
   classGroupCode: z.string(),
   courseName: z.string(),
+  teacherId: z.string().uuid(),
   teacherName: z.string(),
   module: z.number().int().nullable(),
   fullCourse: z.boolean(),
