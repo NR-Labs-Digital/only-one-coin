@@ -1414,6 +1414,35 @@ export type {
   StaffAccountRef,
 } from "./supervision/Assignment.js";
 export type { ISupervisionAssignmentRepository } from "./supervision/ports/ISupervisionAssignmentRepository.js";
+// Supervision incidents (OOC-173)
+export {
+  MAX_INCIDENT_DESCRIPTION_LENGTH,
+  MAX_INCIDENT_TYPE_NAME_LENGTH,
+  MAX_INCIDENT_TYPE_POINTS,
+  MAX_INCIDENT_TYPE_POSITION,
+  changedIncidentFields,
+  changedIncidentTypeFields,
+  normalizeIncidentFields,
+  normalizeIncidentTypeFields,
+  type IncidentFields,
+  type IncidentFilter,
+  type IncidentRecord,
+  type IncidentSummary,
+  type IncidentType,
+  type IncidentTypeFields,
+} from "./supervision/Incident.js";
+export type { ISupervisionIncidentRepository } from "./supervision/ports/ISupervisionIncidentRepository.js";
+export {
+  CorrectIncidentUseCase,
+  CreateIncidentTypeUseCase,
+  GetIncidentUseCase,
+  ListIncidentTypesUseCase,
+  ListIncidentsUseCase,
+  RecordIncidentUseCase,
+  RetireIncidentTypeUseCase,
+  RetireIncidentUseCase,
+  UpdateIncidentTypeUseCase,
+} from "./supervision/SupervisionIncidentUseCases.js";
 // The supervisor's day (OOC-172)
 export {
   blocksOfSlot,
@@ -1453,6 +1482,13 @@ export {
   SupervisionBlocksInvalidError,
   SupervisionFieldInvalidError,
   SupervisionFormMissingError,
+  SupervisionIncidentDateInFutureError,
+  SupervisionIncidentFieldInvalidError,
+  SupervisionIncidentNotFoundError,
+  SupervisionIncidentTeacherNotEligibleError,
+  SupervisionIncidentTypeLastError,
+  SupervisionIncidentTypeNameTakenError,
+  SupervisionIncidentTypeNotFoundError,
   SupervisionModuleRunNotAssignableError,
   SupervisionModuleRunNotSupervisableError,
   SupervisionNotFoundError,

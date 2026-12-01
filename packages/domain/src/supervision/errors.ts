@@ -103,3 +103,63 @@ export class SupervisionBlocksInvalidError extends UnableToProcessEntryError {
     });
   }
 }
+
+// Supervision incidents (OOC-173) ---------------------------------------------
+
+/** No such incident — or one the session may not read (the same answer). */
+export class SupervisionIncidentNotFoundError extends NotFoundError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.incident_not_found", message: "The incident does not exist.", ...params });
+  }
+}
+
+/** The incident type does not exist or was retired. */
+export class SupervisionIncidentTypeNotFoundError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.incident_type_not_found", message: "The incident type does not exist.", path: "typeId", ...params });
+  }
+}
+
+/** Another live type has the same name, ignoring case, accents and spaces. */
+export class SupervisionIncidentTypeNameTakenError extends ConflictError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.incident_type_name_taken", message: "Another incident type has this name.", path: "name", ...params });
+  }
+}
+
+/** The last live type cannot be retired: recording would have no type to pick. */
+export class SupervisionIncidentTypeLastError extends ConflictError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.incident_type_last", message: "At least one incident type must stay.", ...params });
+  }
+}
+
+/** The teacher is not active on the board (or is a demo one). */
+export class SupervisionIncidentTeacherNotEligibleError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "supervision.incident_teacher_not_eligible",
+      message: "Only an active teacher of the board can be named.",
+      path: "teacherId",
+      ...params,
+    });
+  }
+}
+
+/** A field out of range; `path` names it. */
+export class SupervisionIncidentFieldInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision.incident_field_invalid", message: `Invalid value for ${params.path}.`, ...params });
+  }
+}
+
+export class SupervisionIncidentDateInFutureError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "supervision.incident_date_in_future",
+      message: "The incident day cannot be after today in Lima.",
+      path: "incidentDate",
+      ...params,
+    });
+  }
+}
