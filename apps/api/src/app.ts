@@ -101,6 +101,11 @@ import {
   recordSupervisionRoute,
 } from "@/http/supervision/SupervisionRoutes.js";
 import {
+  changeSupervisionAssignmentsRoute,
+  listSupervisionAssignmentsRoute,
+  listSupervisorsRoute,
+} from "@/http/supervision/SupervisionAssignmentRoutes.js";
+import {
   downloadPortalIssuedDocumentRoute,
   listPortalIssuedDocumentsRoute,
 } from "@/http/issuedDocument/PortalIssuedDocumentRoutes.js";
@@ -378,6 +383,10 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(listAllSupervisionsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getSupervisionRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(correctSupervisionRoute);
+        // Supervision assignments (OOC-169).
+        instance.withTypeProvider<ZodTypeProvider>().route(listSupervisorsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionAssignmentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(changeSupervisionAssignmentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listPortalIssuedDocumentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadPortalIssuedDocumentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(openTeacherContractRoute);
