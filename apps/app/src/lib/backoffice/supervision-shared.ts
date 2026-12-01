@@ -1,0 +1,80 @@
+import type { WeeklySlotItem } from './types'
+
+/**
+ * Class supervision (OOC-168): the types and option lists the server reads
+ * and the client form share. Client-safe — no request, no `next/headers`.
+ */
+
+export const SUPERVISION_ARRIVALS = ['early', 'on_time', 'late_minor', 'late_moderate', 'late_major'] as const
+export type SupervisionArrival = (typeof SUPERVISION_ARRIVALS)[number]
+
+/** `none` (Ninguno) stands alone. */
+export const SUPERVISION_DEVICE_ISSUES = ['audio', 'camera', 'connection', 'device', 'none'] as const
+export type SupervisionDeviceIssue = (typeof SUPERVISION_DEVICE_ISSUES)[number]
+
+export const SUPERVISION_SCORES = [5, 4, 3, 2, 1] as const
+
+export interface SupervisionFormGroup {
+  key: string
+  label: string
+  criteria: { key: string; label: string }[]
+}
+
+export interface SupervisionFormDef {
+  id: string
+  version: string
+  groups: SupervisionFormGroup[]
+}
+
+export interface SupervisableRun {
+  classGroupModuleId: string
+  classGroupId: string
+  classGroupCode: string
+  courseName: string
+  periodName: string
+  teacherId: string
+  teacherName: string
+  module: number | null
+  fullCourse: boolean
+  slots: WeeklySlotItem[]
+}
+
+export interface SupervisionRow {
+  id: string
+  /** The class day in Lima, `YYYY-MM-DD`. */
+  sessionDate: string
+  sessionNumber: number
+  teacherName: string
+  courseName: string
+  classGroupCode: string
+  module: number | null
+  fullCourse: boolean
+  slots: WeeklySlotItem[]
+  supervisorName: string | null
+  hasWrittenFeedback: boolean
+  createdAt: string
+}
+
+export interface SupervisionDetail extends SupervisionRow {
+  formId: string
+  formVersion: string
+  groups: SupervisionFormGroup[]
+  classGroupModuleId: string
+  supervisorUserId: string
+  studentsConnected: number
+  classroomCount: number
+  deviceIssues: SupervisionDeviceIssue[]
+  arrival: SupervisionArrival
+  requiresFollowUp: boolean
+  positiveNotes: string | null
+  improvementNotes: string | null
+  scores: Record<string, number>
+  canEdit: boolean
+}
+
+export interface SupervisionPage {
+  items: SupervisionRow[]
+  total: number
+  page: number
+  pageSize: number
+}

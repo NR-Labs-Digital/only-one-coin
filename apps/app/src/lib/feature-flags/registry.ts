@@ -104,6 +104,17 @@ export const FEATURE_FLAGS = {
     parent: 'backoffice',
     production: true,
   },
+  /**
+   * Class supervision (OOC-168): the supervision form, one's own supervisions
+   * and everyone's. Off in production until the client tries it: the
+   * assignment of module runs (OOC-169) and the daily agenda (OOC-172) are
+   * not built yet, so a supervisor still picks any run in progress.
+   */
+  'backoffice.supervision': {
+    surface: 'backoffice',
+    parent: 'backoffice',
+    production: false,
+  },
   /** Class groups and courses — one section, read together. */
   'backoffice.academic': {
     surface: 'backoffice',

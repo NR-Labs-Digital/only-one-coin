@@ -36,7 +36,8 @@
       "grade_records": "Grade records",
       "complaints": "Complaints",
       "group_nrlabs": "NR Labs",
-      "platform": "Platform"
+      "platform": "Platform",
+      "supervision": "Supervision"
     },
     "role": {
       "master": "Master",
@@ -3050,7 +3051,24 @@
       "portal_requests_upcoming_what": "Procedures you will soon be able to ask for from the portal.",
       "portal_requests_upcoming_how": "Meanwhile, message us on WhatsApp and the coordination does it for you.",
       "portal_enrollment_filters_what": "Filter your enrollments by status, term or course name.",
-      "portal_enrollment_filters_how": "\"Group by\" gathers the cards under their course or term. The number by each status is how many you have."
+      "portal_enrollment_filters_how": "\"Group by\" gathers the cards under their course or term. The number by each status is how many you have.",
+      "supervision_page_what": "Class supervisions: each one is a class a supervisor watched and rated.",
+      "supervision_page_how": "In My supervisions you see and correct yours. In All, if your role allows it, every supervisor's.",
+      "supervision_run_what": "The class (module group) you supervised. The teacher, module and schedule come from it.",
+      "supervision_run_how": "Only classes in progress or finished that have a teacher show up. The teacher and the schedule are kept as they were that day.",
+      "supervision_date_what": "The day of the class, not today.",
+      "supervision_date_how": "The supervision counts in that date's month: a class on 30/12 recorded on 02/01 counts in December.",
+      "supervision_session_what": "The number of the module session you attended.",
+      "supervision_scale_what": "Each criterion is rated 1 to 5: 5 Outstanding, 4 Achieved, 3 In progress, 2 Beginning, 1 Not met.",
+      "supervision_scale_how": "All fifteen criteria are required. The teacher never sees these ratings.",
+      "supervision_students_what": "How many students were connected to the class.",
+      "supervision_students_how": "Typed by hand: the platform does not record attendance.",
+      "supervision_follow_up_what": "Mark Yes when the class needs coordination to follow up with the teacher.",
+      "supervision_follow_up_how": "It is kept with the supervision for the month's analysis.",
+      "supervision_feedback_what": "What goes into the teacher's monthly report: strengths and what to improve, in separate boxes.",
+      "supervision_feedback_how": "It is optional, but a supervision with no text is left out of the teacher's report.",
+      "supervision_feedback_col_what": "With feedback: the supervision has written text in strengths or areas to improve.",
+      "supervision_feedback_col_how": "Only supervisions with feedback go into the teacher's monthly report."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"
@@ -4157,6 +4175,96 @@
       "grades_count": "Grades ({graded}/{total})",
       "material": "Course material",
       "notices": "Notices"
+    },
+    "supervision": {
+      "title": "Class supervision",
+      "new": "New supervision",
+      "new_title": "New class supervision",
+      "back": "← Supervisions",
+      "tab_mine": "My supervisions",
+      "tab_all": "All",
+      "load_error": "The supervisions could not be loaded.",
+      "empty_title": "No supervisions yet",
+      "empty_body_mine": "When you record a class supervision, it shows up here.",
+      "empty_body_all": "When someone records a class supervision, it shows up here.",
+      "col_date": "Class date",
+      "col_teacher": "Teacher",
+      "col_class": "Course and class",
+      "col_schedule": "Schedule",
+      "col_supervisor": "Supervisor",
+      "col_feedback": "Feedback",
+      "session_n": "Session {n}",
+      "full_course": "Full course",
+      "module_n": "Module {n}",
+      "no_module": "No module set",
+      "no_schedule": "No schedule",
+      "with_feedback": "With feedback",
+      "without_feedback": "No feedback",
+      "page_status": "Page {page} of {pages} · {total} supervisions",
+      "page_prev": "Previous",
+      "page_next": "Next",
+      "detail_title": "Supervision of {teacher}",
+      "recorded_by": "Recorded by {name} on {date} · form {version}",
+      "section_class": "The class",
+      "section_scores": "Ratings by criterion",
+      "section_data": "Class data",
+      "section_feedback": "Written feedback",
+      "run_search_placeholder": "Search by teacher, course or code",
+      "no_runs": "There is no class in progress or finished with a teacher to supervise.",
+      "run_pick": "Pick the class",
+      "teacher": "Teacher",
+      "course": "Course and class",
+      "module": "Module",
+      "schedule": "Schedule",
+      "field": {
+        "classGroupModuleId": "Class",
+        "sessionDate": "Session date",
+        "sessionNumber": "Session no.",
+        "scores": "Ratings by criterion",
+        "studentsConnected": "Students connected",
+        "classroomCount": "Number of Classrooms",
+        "deviceIssues": "Device problems",
+        "arrival": "Time the teacher joined",
+        "requiresFollowUp": "Needs follow-up?",
+        "positiveNotes": "Strengths",
+        "improvementNotes": "Areas to improve"
+      },
+      "scale": {
+        "5": "Outstanding",
+        "4": "Achieved",
+        "3": "In progress",
+        "2": "Beginning",
+        "1": "Not met"
+      },
+      "device": {
+        "audio": "Audio",
+        "camera": "Camera",
+        "connection": "Connection",
+        "device": "Device",
+        "none": "None"
+      },
+      "arrival": {
+        "early": "Joined 5 min early",
+        "on_time": "On time",
+        "late_minor": "Slightly late (2–5 min)",
+        "late_moderate": "Moderately late (10–15 min)",
+        "late_major": "Very late (+15 min)"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "errors": {
+        "not_supervisable": "This class can no longer be supervised: it is not in progress or finished, or it has no teacher.",
+        "date_in_future": "The session date cannot be after today.",
+        "scores_mismatch": "Some ratings are missing or belong to another form. Reload the page.",
+        "field_invalid": "A value is out of range. Check the numbers and the texts.",
+        "already_recorded": "You already recorded the supervision of this class on that date.",
+        "not_found": "This supervision does not exist or is not yours.",
+        "failed": "It could not be saved. Try again."
+      },
+      "saved": "Changes saved.",
+      "missing": "Still missing: {fields}",
+      "submit_create": "Record supervision",
+      "submit_edit": "Save changes"
     }
   }
 }
