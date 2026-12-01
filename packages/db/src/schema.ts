@@ -14,6 +14,7 @@ import {
   pgTable,
   pgView,
   primaryKey,
+  smallint,
   text,
   time,
   timestamp,
@@ -2719,5 +2720,109 @@ export const complaintEvents = pgTable(
       sql`(${table.kind} = 'answered' and length(btrim(${table.answer})) between 1 and 5000) or (${table.kind} <> 'answered' and ${table.answer} is null)`,
     ),
     uniqueIndex("complaint_events_complaint_kind_uidx").on(table.complaintId, table.kind),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Class supervision (OOC-168)
+// ---------------------------------------------------------------------------
+
+/** One criterion of a supervision form version, as the seed and the API read it. */
+export interface SupervisionFormGroupJson {
+  key: string;
+  label: string;
+  criteria: { key: string; label: string }[];
+}
+
+// A version of the supervision form (OOC-168): the groups and criteria the
+// supervisor rates, in the client's Spanish. Append-only (0086): every
+// supervision points to the version it was filled in with, so a later form
+// (the 2027 one already differs from 2026's) never rewrites what an old one
+// asked. The version in force is the newest row.
+export const supervisionForms = pgTable("supervision_forms", {
+  id: uuidPk(),
+  version: text("version").notNull().unique(),
+  criteria: jsonb("criteria").$type<SupervisionFormGroupJson[]>().notNull(),
+  createdAt: createdAt(),
+});
+
+// One supervised class (OOC-168). The teacher, module and schedule are copied
+// from the module run when it is recorded: the run can change teacher or
+// hours later, and the supervision is of the class that happened.
+// `supervisor_user_id` points to Better Auth's "user", outside this file —
+// the FK is written by hand in 0086. Corrected in place (the audit log keeps
+// the field names), retired by `deleted_at`.
+export const supervisions = pgTable(
+  "supervisions",
+  {
+    id: uuidPk(),
+    formId: uuid("form_id")
+      .notNull()
+      .references(() => supervisionForms.id, { onDelete: "restrict" }),
+    supervisorUserId: text("supervisor_user_id").notNull(),
+    classGroupModuleId: uuid("class_group_module_id")
+      .notNull()
+      .references(() => classGroupModules.id, { onDelete: "restrict" }),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    module: integer("module"),
+    fullCourse: boolean("full_course").notNull().default(false),
+    slots: jsonb("slots").notNull().default([]),
+    // The day of the class in Lima, not of the record: it decides the month.
+    sessionDate: date("session_date", { mode: "string" }).notNull(),
+    sessionNumber: integer("session_number").notNull(),
+    studentsConnected: integer("students_connected").notNull(),
+    classroomCount: integer("classroom_count").notNull(),
+    deviceIssues: text("device_issues").array().notNull(),
+    arrival: text("arrival").notNull(),
+    requiresFollowUp: boolean("requires_follow_up").notNull(),
+    positiveNotes: text("positive_notes"),
+    improvementNotes: text("improvement_notes"),
+    ...softDeletable(),
+  },
+  (table) => [
+    check("supervisions_session_number_check", sql`${table.sessionNumber} >= 1`),
+    check("supervisions_students_connected_check", sql`${table.studentsConnected} >= 0`),
+    check("supervisions_classroom_count_check", sql`${table.classroomCount} >= 1`),
+    check("supervisions_module_check", sql`${table.module} is null or ${table.module} > 0`),
+    check(
+      "supervisions_arrival_check",
+      sql`${table.arrival} in ('early', 'on_time', 'late_minor', 'late_moderate', 'late_major')`,
+    ),
+    check(
+      "supervisions_device_issues_check",
+      sql`cardinality(${table.deviceIssues}) >= 1 and ${table.deviceIssues} <@ array['audio', 'camera', 'connection', 'device', 'none']::text[] and (not 'none' = any(${table.deviceIssues}) or cardinality(${table.deviceIssues}) = 1)`,
+    ),
+    check(
+      "supervisions_notes_check",
+      sql`(${table.positiveNotes} is null or length(${table.positiveNotes}) between 1 and 5000) and (${table.improvementNotes} is null or length(${table.improvementNotes}) between 1 and 5000)`,
+    ),
+    // One live supervision per supervisor, module run and class day; two
+    // people at the same class still record one each.
+    uniqueIndex("supervisions_supervisor_run_day_uidx")
+      .on(table.supervisorUserId, table.classGroupModuleId, table.sessionDate)
+      .where(sql`${table.deletedAt} is null`),
+    index("supervisions_supervisor_day_idx").on(table.supervisorUserId, table.sessionDate),
+    index("supervisions_teacher_day_idx").on(table.teacherId, table.sessionDate),
+    index("supervisions_session_date_idx").on(table.sessionDate),
+  ],
+);
+
+// One rating per criterion of the supervision's form version (OOC-168), 1 to
+// 5. A row per criterion is what metrics and the risk pyramid average. A
+// correction replaces the rows with the supervision's.
+export const supervisionScores = pgTable(
+  "supervision_scores",
+  {
+    supervisionId: uuid("supervision_id")
+      .notNull()
+      .references(() => supervisions.id, { onDelete: "restrict" }),
+    criterionKey: text("criterion_key").notNull(),
+    score: smallint("score").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.supervisionId, table.criterionKey] }),
+    check("supervision_scores_score_check", sql`${table.score} between 1 and 5`),
   ],
 );

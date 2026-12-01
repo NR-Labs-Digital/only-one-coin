@@ -36,7 +36,8 @@
       "grade_records": "Atas de notas",
       "complaints": "Reclamações",
       "group_nrlabs": "NR Labs",
-      "platform": "Plataforma"
+      "platform": "Plataforma",
+      "supervision": "Supervisão"
     },
     "role": {
       "master": "Master",
@@ -412,7 +413,9 @@
         "classroom_account_password_viewed": "Senha do Classroom vista",
         "email_template_published": "Texto de e-mail publicado",
         "demo_access_created": "Conta demo criada",
-        "demo_access_revoked": "Conta demo revogada"
+        "demo_access_revoked": "Conta demo revogada",
+        "supervision_recorded": "Supervisão de aula registrada",
+        "supervision_updated": "Supervisão de aula corrigida"
       },
       "field": {
         "first_name": "Nome",
@@ -3048,7 +3051,24 @@
       "portal_requests_upcoming_what": "Trâmites que em breve você poderá pedir pelo portal.",
       "portal_requests_upcoming_how": "Enquanto isso, escreva para nós no WhatsApp e a coordenação faz por você.",
       "portal_enrollment_filters_what": "Filtre suas matrículas por status, ciclo ou nome do curso.",
-      "portal_enrollment_filters_how": "\"Agrupar por\" junta os cartões sob o curso ou o ciclo. O número ao lado de cada status é quantas você tem."
+      "portal_enrollment_filters_how": "\"Agrupar por\" junta os cartões sob o curso ou o ciclo. O número ao lado de cada status é quantas você tem.",
+      "supervision_page_what": "As supervisões de aula: cada uma é uma aula que uma supervisora observou e avaliou.",
+      "supervision_page_how": "Em Minhas supervisões você vê e corrige as suas. Em Todas, se o seu cargo permitir, as de todas as supervisoras.",
+      "supervision_run_what": "A turma (grupo de módulo) que você supervisionou. O docente, o módulo e o horário vêm dela.",
+      "supervision_run_how": "Só aparecem turmas em andamento ou finalizadas que têm docente. O docente e o horário ficam gravados como estavam naquele dia.",
+      "supervision_date_what": "O dia da aula, não o de hoje.",
+      "supervision_date_how": "A supervisão conta no mês dessa data: uma aula de 30/12 registrada em 02/01 conta em dezembro.",
+      "supervision_session_what": "O número da sessão do módulo em que você esteve.",
+      "supervision_scale_what": "Cada critério recebe nota de 1 a 5: 5 Destacado, 4 Alcançado, 3 Em processo, 2 Início, 1 Não cumpre.",
+      "supervision_scale_how": "Os quinze critérios são obrigatórios. O docente não vê estas notas.",
+      "supervision_students_what": "Quantos alunos estavam conectados na aula.",
+      "supervision_students_how": "É digitado à mão: a plataforma não registra a frequência.",
+      "supervision_follow_up_what": "Marque Sim quando a aula pede que a coordenação acompanhe o docente.",
+      "supervision_follow_up_how": "Fica gravado com a supervisão para a análise do mês.",
+      "supervision_feedback_what": "O que vai para o relatório mensal do docente: o positivo e o que ele precisa melhorar, em caixas separadas.",
+      "supervision_feedback_how": "É opcional, mas uma supervisão sem texto não entra no relatório do docente.",
+      "supervision_feedback_col_what": "Com feedback: a supervisão tem texto escrito em aspectos positivos ou a melhorar.",
+      "supervision_feedback_col_how": "Só as supervisões com feedback entram no relatório mensal do docente."
     },
     "payment_over_capacity": {
       "badge": "Acima do limite"
@@ -3498,7 +3518,8 @@
         "settings": "Configuração",
         "team": "Equipe",
         "account": "Própria conta",
-        "complaints": "Livro de Reclamações"
+        "complaints": "Livro de Reclamações",
+        "supervision": "Supervisão de aulas"
       },
       "capability": {
         "students": {
@@ -3591,6 +3612,11 @@
         "complaints": {
           "view": "Ver o Livro de Reclamações: as folhas, o prazo e a resposta",
           "answer": "Assumir e responder uma folha do Livro de Reclamações"
+        },
+        "supervision": {
+          "record_own": "Registrar supervisões de aula e corrigir as próprias",
+          "view_all": "Ver as supervisões de todas as supervisoras",
+          "edit_all": "Corrigir qualquer supervisão"
         }
       },
       "new_profile": "Novo cargo",
@@ -4149,6 +4175,96 @@
       "grades_count": "Notas ({graded}/{total})",
       "material": "Material do curso",
       "notices": "Avisos"
+    },
+    "supervision": {
+      "title": "Supervisão de aulas",
+      "new": "Nova supervisão",
+      "new_title": "Nova supervisão de aula",
+      "back": "← Supervisões",
+      "tab_mine": "Minhas supervisões",
+      "tab_all": "Todas",
+      "load_error": "Não foi possível carregar as supervisões.",
+      "empty_title": "Nenhuma supervisão ainda",
+      "empty_body_mine": "Quando você registrar a supervisão de uma aula, ela aparece aqui.",
+      "empty_body_all": "Quando alguém registrar a supervisão de uma aula, ela aparece aqui.",
+      "col_date": "Data da aula",
+      "col_teacher": "Docente",
+      "col_class": "Curso e turma",
+      "col_schedule": "Horário",
+      "col_supervisor": "Supervisora",
+      "col_feedback": "Feedback",
+      "session_n": "Sessão {n}",
+      "full_course": "Curso completo",
+      "module_n": "Módulo {n}",
+      "no_module": "Sem módulo definido",
+      "no_schedule": "Sem horário",
+      "with_feedback": "Com feedback",
+      "without_feedback": "Sem feedback",
+      "page_status": "Página {page} de {pages} · {total} supervisões",
+      "page_prev": "Anterior",
+      "page_next": "Próxima",
+      "detail_title": "Supervisão de {teacher}",
+      "recorded_by": "Registrada por {name} em {date} · formulário {version}",
+      "section_class": "A aula",
+      "section_scores": "Notas por critério",
+      "section_data": "Dados da aula",
+      "section_feedback": "Feedback escrito",
+      "run_search_placeholder": "Buscar por docente, curso ou código",
+      "no_runs": "Não há turmas em andamento ou finalizadas com docente para supervisionar.",
+      "run_pick": "Escolha a turma",
+      "teacher": "Docente",
+      "course": "Curso e turma",
+      "module": "Módulo",
+      "schedule": "Horário",
+      "field": {
+        "classGroupModuleId": "Turma",
+        "sessionDate": "Data da sessão",
+        "sessionNumber": "Nº da sessão",
+        "scores": "Notas por critério",
+        "studentsConnected": "Alunos conectados",
+        "classroomCount": "Quantidade de Classrooms",
+        "deviceIssues": "Problemas com o dispositivo",
+        "arrival": "Hora de entrada na aula",
+        "requiresFollowUp": "Precisa de acompanhamento?",
+        "positiveNotes": "Aspectos positivos",
+        "improvementNotes": "Aspectos a melhorar"
+      },
+      "scale": {
+        "5": "Destacado",
+        "4": "Alcançado",
+        "3": "Em processo",
+        "2": "Início",
+        "1": "Não cumpre"
+      },
+      "device": {
+        "audio": "Áudio",
+        "camera": "Câmera",
+        "connection": "Conexão",
+        "device": "Dispositivo",
+        "none": "Nenhum"
+      },
+      "arrival": {
+        "early": "Entrou 5 min antes",
+        "on_time": "Na hora exata",
+        "late_minor": "Atraso leve (2–5 min)",
+        "late_moderate": "Atraso moderado (10–15 min)",
+        "late_major": "Atraso maior (+15 min)"
+      },
+      "yes": "Sim",
+      "no": "Não",
+      "errors": {
+        "not_supervisable": "Esta turma não pode mais ser supervisionada: não está em andamento nem finalizada, ou não tem docente.",
+        "date_in_future": "A data da sessão não pode ser depois de hoje.",
+        "scores_mismatch": "Faltam notas ou há critérios que não são deste formulário. Recarregue a página.",
+        "field_invalid": "Algum dado está fora do intervalo. Confira os números e os textos.",
+        "already_recorded": "Você já registrou a supervisão desta turma nesta data.",
+        "not_found": "Esta supervisão não existe ou não é sua.",
+        "failed": "Não foi possível salvar. Tente de novo."
+      },
+      "saved": "Alterações salvas.",
+      "missing": "Falta preencher: {fields}",
+      "submit_create": "Registrar supervisão",
+      "submit_edit": "Salvar alterações"
     }
   }
 }

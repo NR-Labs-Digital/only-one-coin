@@ -23,7 +23,13 @@ import { StaffAccessRegistry } from "@/infra/identity/StaffAccessRegistry.js";
  */
 
 /** Permissions with no route of their own: they shape what a response carries, or name the owners' door. */
-const ROUTELESS: PermissionKey[] = ["payments.view_contact", "catalog.roster_contact", "settings.feature_flags"];
+const ROUTELESS: PermissionKey[] = [
+  "payments.view_contact",
+  "catalog.roster_contact",
+  "settings.feature_flags",
+  // Widens PUT /supervisions/:id inside the handler (OOC-168).
+  "supervision.edit_all",
+];
 
 let app: FastifyInstance;
 

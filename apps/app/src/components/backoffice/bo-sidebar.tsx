@@ -22,6 +22,7 @@ import {
   Users,
   Wand2,
   type LucideIcon,
+  ClipboardCheck,
 } from 'lucide-react'
 import { Link, usePathname } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
@@ -61,6 +62,7 @@ const icons = {
   courses: BookOpen,
   teachers: GraduationCap,
   grade_records: FileText,
+  supervision: ClipboardCheck,
   email: Mail,
   reports: BarChart3,
   staff: UserCog,

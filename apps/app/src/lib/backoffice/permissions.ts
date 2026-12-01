@@ -204,6 +204,20 @@ export function canViewComplaints(staff: StaffAccess): boolean {
   return has(staff, 'complaints.view')
 }
 
+/**
+ * Who records class supervisions and corrects their own (OOC-168): a
+ * Supervisora (a role made in Equipo) and coordination. Mirrors
+ * `supervision.record_own` on the routes.
+ */
+export function canRecordSupervision(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.record_own')
+}
+
+/** Who reads every supervisor's supervisions (`supervision.view_all`). */
+export function canViewAllSupervisions(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.view_all')
+}
+
 /** Who takes and answers a sheet — the readers minus the analyst (`complaints.answer`). */
 export function canAnswerComplaints(staff: StaffAccess): boolean {
   return has(staff, 'complaints.answer')

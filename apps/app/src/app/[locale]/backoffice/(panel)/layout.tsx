@@ -19,6 +19,8 @@ import {
   canViewPermissionMatrix,
   canViewPayments,
   canViewComplaints,
+  canRecordSupervision,
+  canViewAllSupervisions,
 } from '@/lib/backoffice/permissions'
 import { getReviewQueueHead } from '@/lib/backoffice/dashboard'
 import { getComplaintSummary } from '@/lib/backoffice/complaints'
@@ -179,6 +181,19 @@ export default async function BackofficePanelLayout({
                 href: '/backoffice/teachers',
                 label: t('nav.teachers'),
                 hiddenFromOthers: hidden('backoffice.teachers'),
+              },
+            ]
+          : []),
+        /* Class supervision (OOC-168): the supervisors' own work, apart from
+           Académico — a Supervisora sees this entry and nothing else of the
+           section. */
+        ...(flags['backoffice.supervision'] && (canRecordSupervision(staff) || canViewAllSupervisions(staff))
+          ? [
+              {
+                key: 'supervision' as const,
+                href: '/backoffice/supervision',
+                label: t('nav.supervision'),
+                hiddenFromOthers: hidden('backoffice.supervision'),
               },
             ]
           : []),

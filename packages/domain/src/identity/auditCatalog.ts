@@ -279,6 +279,10 @@ export const AUDIT_ACTIONS = {
   // the log's links; the answer itself never travels here, only that it was given.
   "complaint.taken": { key: "complaint_taken", entity: "platform", subject: "none" },
   "complaint.answered": { key: "complaint_answered", entity: "platform", subject: "none" },
+  // Class supervision (OOC-168): the target is the supervision, which has no
+  // page of its own yet; the metadata names the module run and the teacher.
+  "supervision.recorded": { key: "supervision_recorded", entity: "platform", subject: "none" },
+  "supervision.updated": { key: "supervision_updated", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;

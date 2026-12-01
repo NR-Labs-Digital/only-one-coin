@@ -42,6 +42,7 @@ const SOFT_DELETABLE = [
   "plans",
   "staff_profiles",
   "students",
+  "supervisions",
   "teachers",
 ];
 

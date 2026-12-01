@@ -1384,3 +1384,44 @@ export {
   ComplaintAnswerRequiredError,
   ComplaintNotFoundError,
 } from "./complaint/errors.js";
+
+// Class supervision (OOC-168)
+export {
+  MAX_SUPERVISION_NOTES_LENGTH,
+  MAX_SUPERVISION_SCORE,
+  MIN_SUPERVISION_SCORE,
+  SUPERVISION_ARRIVALS,
+  SUPERVISION_DEVICE_ISSUES,
+  changedSupervisionFields,
+  hasWrittenFeedback,
+  normalizeSupervisionFields,
+  type SupervisableModuleRun,
+  type SupervisionArrival,
+  type SupervisionDeviceIssue,
+  type SupervisionFields,
+  type SupervisionForm,
+  type SupervisionFormCriterion,
+  type SupervisionFormGroup,
+  type SupervisionRecord,
+} from "./supervision/Supervision.js";
+export type { ISupervisionRepository } from "./supervision/ports/ISupervisionRepository.js";
+export {
+  CorrectSupervisionUseCase,
+  GetCurrentSupervisionFormUseCase,
+  GetSupervisionUseCase,
+  ListSupervisableModuleRunsUseCase,
+  ListSupervisionsUseCase,
+  RecordSupervisionUseCase,
+  type CorrectSupervisionInput,
+  type ListSupervisionsInput,
+  type RecordSupervisionInput,
+} from "./supervision/SupervisionUseCases.js";
+export {
+  SupervisionAlreadyRecordedError,
+  SupervisionFieldInvalidError,
+  SupervisionFormMissingError,
+  SupervisionModuleRunNotSupervisableError,
+  SupervisionNotFoundError,
+  SupervisionScoresMismatchError,
+  SupervisionSessionDateInFutureError,
+} from "./supervision/errors.js";

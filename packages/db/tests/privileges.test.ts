@@ -263,6 +263,16 @@ describe("application role (GRANT layer)", () => {
     expect(await answerTo(deleteFrom("complaint_events"))).toBe(DENIED_BY_GRANT);
   });
 
+  // A version of the supervision form (OOC-168) is what every supervision
+  // filled in with it points to: published once, never rewritten.
+  it("refuses UPDATE on supervision_forms", async () => {
+    expect(await answerTo(`update supervision_forms set version = version where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses DELETE on supervision_forms", async () => {
+    expect(await answerTo(deleteFrom("supervision_forms"))).toBe(DENIED_BY_GRANT);
+  });
+
   it("refuses TRUNCATE on audit_log", async () => {
     expect(await answerTo("truncate audit_log")).toBe(DENIED_BY_GRANT);
   });
@@ -489,6 +499,20 @@ describe("table owner (TRIGGER layer)", () => {
 
   it("refuses DELETE on complaint_events", async () => {
     expect(await answerTo(deleteFrom("complaint_events"))).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses UPDATE on supervision_forms", async () => {
+    expect(await answerTo(`update supervision_forms set version = version where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses DELETE on supervision_forms", async () => {
+    expect(await answerTo(deleteFrom("supervision_forms"))).toBe(DENIED_BY_TRIGGER);
+  });
+
+  // supervisions points to it, so a plain TRUNCATE stops at the foreign key;
+  // the cascade is what reaches the trigger.
+  it("blocks TRUNCATE on supervision_forms", async () => {
+    expect(await answerTo("truncate supervision_forms cascade")).toBe(DENIED_BY_TRIGGER);
   });
 
   // TRUNCATE is checked on `audit_log` alone: among the tables locked here it

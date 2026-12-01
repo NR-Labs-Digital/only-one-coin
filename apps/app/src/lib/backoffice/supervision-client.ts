@@ -1,0 +1,33 @@
+// Client-safe: the same-origin `/api/v1` proxy, never the database (CLAUDE.md §8).
+import { supervisionErrorOf, type SupervisionBody, type SupervisionErrorKey } from './supervision-form'
+
+/** The two writes of the supervision form (OOC-168). */
+export type SupervisionWriteResult = { ok: true; id?: string } | { ok: false; error: SupervisionErrorKey }
+
+async function write(path: string, method: 'POST' | 'PUT', body: unknown): Promise<SupervisionWriteResult> {
+  try {
+    const response = await fetch(`/api/v1/${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (response.ok) {
+      const created = response.status === 201 ? ((await response.json().catch(() => null)) as { id?: string } | null) : null
+      return { ok: true, id: created?.id }
+    }
+    const failure = (await response.json().catch(() => null)) as { reason?: string } | null
+    return { ok: false, error: supervisionErrorOf(failure?.reason) }
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/** Records a supervision; the supervisor is the session. */
+export function recordSupervision(classGroupModuleId: string, body: SupervisionBody) {
+  return write('supervisions', 'POST', { classGroupModuleId, ...body })
+}
+
+/** Corrects one in place. */
+export function correctSupervision(id: string, body: SupervisionBody) {
+  return write(`supervisions/${encodeURIComponent(id)}`, 'PUT', body)
+}

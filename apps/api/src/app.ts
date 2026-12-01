@@ -92,6 +92,15 @@ import {
   takeComplaintRoute,
 } from "@/http/complaint/ComplaintInboxRoutes.js";
 import {
+  correctSupervisionRoute,
+  getSupervisionFormRoute,
+  getSupervisionRoute,
+  listAllSupervisionsRoute,
+  listOwnSupervisionsRoute,
+  listSupervisableRunsRoute,
+  recordSupervisionRoute,
+} from "@/http/supervision/SupervisionRoutes.js";
+import {
   downloadPortalIssuedDocumentRoute,
   listPortalIssuedDocumentsRoute,
 } from "@/http/issuedDocument/PortalIssuedDocumentRoutes.js";
@@ -361,6 +370,14 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(takeComplaintRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(answerComplaintRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listStudentComplaintsRoute);
+        // Class supervision (OOC-168).
+        instance.withTypeProvider<ZodTypeProvider>().route(getSupervisionFormRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listSupervisableRunsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(recordSupervisionRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listOwnSupervisionsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listAllSupervisionsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getSupervisionRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(correctSupervisionRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listPortalIssuedDocumentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadPortalIssuedDocumentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(openTeacherContractRoute);
