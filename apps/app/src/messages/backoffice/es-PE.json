@@ -415,7 +415,8 @@
         "demo_access_created": "Cuenta demo creada",
         "demo_access_revoked": "Cuenta demo revocada",
         "supervision_recorded": "Supervisión de clase registrada",
-        "supervision_updated": "Supervisión de clase corregida"
+        "supervision_updated": "Supervisión de clase corregida",
+        "supervision_assignment_changed": "Asignación de aulas a supervisora cambiada"
       },
       "field": {
         "first_name": "Nombre",
@@ -3055,7 +3056,7 @@
       "supervision_page_what": "Las supervisiones de clase: cada una es una clase que una supervisora observó y calificó.",
       "supervision_page_how": "En Mis supervisiones ves y corriges las tuyas. En Todas, si tu cargo lo permite, las de todas las supervisoras.",
       "supervision_run_what": "El aula (grupo de módulo) que supervisaste. El docente, el módulo y el horario salen de ella.",
-      "supervision_run_how": "Solo aparecen aulas en curso o finalizadas que tienen docente. El docente y el horario quedan guardados como estaban ese día.",
+      "supervision_run_how": "Solo aparecen las aulas que la coordinación te asignó, en curso o finalizadas y con docente. El docente y el horario quedan guardados como estaban ese día.",
       "supervision_date_what": "El día de la clase, no el de hoy.",
       "supervision_date_how": "La supervisión cuenta en el mes de esa fecha: una clase del 30/12 registrada el 02/01 cuenta en diciembre.",
       "supervision_session_what": "El número de la sesión del módulo en la que estuviste.",
@@ -3068,7 +3069,15 @@
       "supervision_feedback_what": "Lo que va al reporte mensual del docente: lo positivo y lo que tiene que mejorar, en cajas separadas.",
       "supervision_feedback_how": "Es opcional, pero una supervisión sin texto no entra al reporte del docente.",
       "supervision_feedback_col_what": "Con feedback: la supervisión tiene texto escrito en aspectos positivos o a mejorar.",
-      "supervision_feedback_col_how": "Solo las supervisiones con feedback entran al reporte mensual del docente."
+      "supervision_feedback_col_how": "Solo las supervisiones con feedback entran al reporte mensual del docente.",
+      "supervision_assign_what": "Aquí la coordinación decide qué aulas supervisa cada supervisora. Un aula puede tener más de una supervisora, y puedes asignarte aulas a ti misma.",
+      "supervision_assign_how": "Cada supervisora solo registra supervisiones en las aulas que le asignaste. Quitar un aula no borra las supervisiones que ya registró.",
+      "supervision_assign_target_what": "La persona que recibe o pierde las aulas marcadas. Aparecen las cuentas activas cuyo cargo registra supervisiones.",
+      "supervision_assign_target_how": "Marca las aulas en la lista, elige a la supervisora y pulsa Asignar o Quitar.",
+      "supervision_no_students_what": "El aula todavía no tiene ningún alumno con vacante confirmada.",
+      "supervision_no_students_how": "Puedes asignarla igual: entra en la agenda de la supervisora cuando tenga alumnos.",
+      "supervision_not_eligible_what": "El cargo de esta persona ya no registra supervisiones, o su cuenta fue bloqueada.",
+      "supervision_not_eligible_how": "La asignación sigue guardada, pero no puede registrar nada. Elígela en Supervisora y pulsa Quitar, o devuelve el permiso a su cargo en Equipo."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"
@@ -3616,7 +3625,8 @@
         "supervision": {
           "record_own": "Registrar supervisiones de clase y corregir las propias",
           "view_all": "Ver las supervisiones de todas las supervisoras",
-          "edit_all": "Corregir cualquier supervisión"
+          "edit_all": "Corregir cualquier supervisión",
+          "assign": "Asignar a las supervisoras las aulas que supervisan"
         }
       },
       "new_profile": "Nuevo cargo",
@@ -4210,7 +4220,7 @@
       "section_data": "Datos de la clase",
       "section_feedback": "Feedback escrito",
       "run_search_placeholder": "Buscar por docente, curso o código",
-      "no_runs": "No hay aulas en curso o finalizadas con docente para supervisar.",
+      "no_runs": "No tienes aulas asignadas para supervisar. Pide a la coordinación que te asigne las tuyas.",
       "run_pick": "Elige el aula",
       "teacher": "Docente",
       "course": "Curso y aula",
@@ -4253,18 +4263,54 @@
       "yes": "Sí",
       "no": "No",
       "errors": {
-        "not_supervisable": "Esta aula ya no se puede supervisar: no está en curso ni finalizada, o no tiene docente.",
+        "not_supervisable": "Esta aula ya no se puede supervisar: no está asignada a ti, no está en curso ni finalizada, o no tiene docente.",
         "date_in_future": "La fecha de la sesión no puede ser posterior a hoy.",
         "scores_mismatch": "Faltan notas o hay criterios que no son de este formulario. Recarga la página.",
         "field_invalid": "Algún dato está fuera de rango. Revisa los números y los textos.",
         "already_recorded": "Ya registraste la supervisión de esta aula en esta fecha.",
         "not_found": "Esta supervisión no existe o no es tuya.",
-        "failed": "No se pudo guardar. Inténtalo de nuevo."
+        "failed": "No se pudo guardar. Inténtalo de nuevo.",
+        "supervisor_not_eligible": "Esa persona no puede recibir aulas: su cargo no registra supervisiones, o la cuenta está bloqueada.",
+        "not_assignable": "Alguna de las aulas marcadas ya no se puede asignar: se cerró, se retiró o se eliminó. Recarga la página."
       },
       "saved": "Cambios guardados.",
       "missing": "Falta completar: {fields}",
       "submit_create": "Registrar supervisión",
-      "submit_edit": "Guardar cambios"
+      "submit_edit": "Guardar cambios",
+      "tab_supervisions": "Supervisiones",
+      "assign": {
+        "tab": "Asignación",
+        "load_error": "No se pudo cargar la asignación de aulas.",
+        "filter_period": "Periodo",
+        "all_periods": "Todos los periodos",
+        "filter_supervisor": "Supervisora",
+        "all_supervisors": "Todas las supervisoras",
+        "filter_unassigned": "Solo aulas sin supervisora",
+        "target": "Supervisora",
+        "pick_supervisor": "Elige a la supervisora",
+        "assign": "{count, plural, =0 {Asignar} one {Asignar # aula} other {Asignar # aulas}}",
+        "unassign": "{count, plural, =0 {Quitar} one {Quitar # aula} other {Quitar # aulas}}",
+        "added": "{count, plural, =0 {Nada cambió: esas aulas ya eran de {name}.} one {# aula asignada a {name}.} other {# aulas asignadas a {name}.}}",
+        "removed": "{count, plural, =0 {Nada cambió: esas aulas no eran de {name}.} one {# aula quitada a {name}.} other {# aulas quitadas a {name}.}}",
+        "no_supervisors": "Todavía nadie puede recibir aulas. En Equipo, da a un cargo el permiso de registrar supervisiones.",
+        "empty_title": "No hay aulas con este filtro",
+        "empty_body": "Aquí aparecen las aulas vivas de turmas que no están cerradas.",
+        "select_page": "Marcar todas las de esta página",
+        "page_status": "Página {page} de {pages} · {total} aulas",
+        "no_teacher": "Sin docente",
+        "no_students": "Sin alumnos",
+        "unassigned": "Sin supervisora",
+        "not_eligible": "Sin permiso",
+        "you": "{name} (tú)",
+        "status": {
+          "draft": "Borrador",
+          "enrolling": "En matrícula",
+          "in_progress": "En curso",
+          "finished": "Finalizada",
+          "closed": "Cerrada"
+        },
+        "option_not_eligible": "{name} — sin permiso (solo quitar)"
+      }
     }
   }
 }

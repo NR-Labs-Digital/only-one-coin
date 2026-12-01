@@ -415,7 +415,8 @@
         "demo_access_created": "Demo account created",
         "demo_access_revoked": "Demo account revoked",
         "supervision_recorded": "Class supervision recorded",
-        "supervision_updated": "Class supervision corrected"
+        "supervision_updated": "Class supervision corrected",
+        "supervision_assignment_changed": "Supervisor's class assignment changed"
       },
       "field": {
         "first_name": "First name",
@@ -3055,7 +3056,7 @@
       "supervision_page_what": "Class supervisions: each one is a class a supervisor watched and rated.",
       "supervision_page_how": "In My supervisions you see and correct yours. In All, if your role allows it, every supervisor's.",
       "supervision_run_what": "The class (module group) you supervised. The teacher, module and schedule come from it.",
-      "supervision_run_how": "Only classes in progress or finished that have a teacher show up. The teacher and the schedule are kept as they were that day.",
+      "supervision_run_how": "Only the classes coordination assigned to you show up, in progress or finished and with a teacher. The teacher and the schedule are kept as they were that day.",
       "supervision_date_what": "The day of the class, not today.",
       "supervision_date_how": "The supervision counts in that date's month: a class on 30/12 recorded on 02/01 counts in December.",
       "supervision_session_what": "The number of the module session you attended.",
@@ -3068,7 +3069,15 @@
       "supervision_feedback_what": "What goes into the teacher's monthly report: strengths and what to improve, in separate boxes.",
       "supervision_feedback_how": "It is optional, but a supervision with no text is left out of the teacher's report.",
       "supervision_feedback_col_what": "With feedback: the supervision has written text in strengths or areas to improve.",
-      "supervision_feedback_col_how": "Only supervisions with feedback go into the teacher's monthly report."
+      "supervision_feedback_col_how": "Only supervisions with feedback go into the teacher's monthly report.",
+      "supervision_assign_what": "Here coordination decides which classes each supervisor supervises. A class can have more than one supervisor, and you can assign classes to yourself.",
+      "supervision_assign_how": "Each supervisor records supervisions only on the classes you assigned to her. Removing a class does not delete the supervisions she already recorded.",
+      "supervision_assign_target_what": "The person who gets or loses the selected classes. Active accounts whose role records supervisions are listed.",
+      "supervision_assign_target_how": "Select classes in the list, pick the supervisor and press Assign or Remove.",
+      "supervision_no_students_what": "The class has no student with a confirmed seat yet.",
+      "supervision_no_students_how": "You can assign it anyway: it enters the supervisor's agenda once it has students.",
+      "supervision_not_eligible_what": "This person's role no longer records supervisions, or the account was blocked.",
+      "supervision_not_eligible_how": "The assignment stays saved, but she cannot record anything. Pick her under Supervisor and press Remove, or give the permission back to her role in Team."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"
@@ -3616,7 +3625,8 @@
         "supervision": {
           "record_own": "Record class supervisions and correct one's own",
           "view_all": "See every supervisor's supervisions",
-          "edit_all": "Correct any supervision"
+          "edit_all": "Correct any supervision",
+          "assign": "Assign supervisors the classes they supervise"
         }
       },
       "new_profile": "New role",
@@ -4210,7 +4220,7 @@
       "section_data": "Class data",
       "section_feedback": "Written feedback",
       "run_search_placeholder": "Search by teacher, course or code",
-      "no_runs": "There is no class in progress or finished with a teacher to supervise.",
+      "no_runs": "You have no classes assigned to supervise. Ask coordination to assign yours.",
       "run_pick": "Pick the class",
       "teacher": "Teacher",
       "course": "Course and class",
@@ -4253,18 +4263,54 @@
       "yes": "Yes",
       "no": "No",
       "errors": {
-        "not_supervisable": "This class can no longer be supervised: it is not in progress or finished, or it has no teacher.",
+        "not_supervisable": "This class can no longer be supervised: it is not assigned to you, it is not in progress or finished, or it has no teacher.",
         "date_in_future": "The session date cannot be after today.",
         "scores_mismatch": "Some ratings are missing or belong to another form. Reload the page.",
         "field_invalid": "A value is out of range. Check the numbers and the texts.",
         "already_recorded": "You already recorded the supervision of this class on that date.",
         "not_found": "This supervision does not exist or is not yours.",
-        "failed": "It could not be saved. Try again."
+        "failed": "It could not be saved. Try again.",
+        "supervisor_not_eligible": "This person cannot be given classes: their role does not record supervisions, or the account is blocked.",
+        "not_assignable": "One of the selected classes can no longer be assigned: it was closed, retired or deleted. Reload the page."
       },
       "saved": "Changes saved.",
       "missing": "Still missing: {fields}",
       "submit_create": "Record supervision",
-      "submit_edit": "Save changes"
+      "submit_edit": "Save changes",
+      "tab_supervisions": "Supervisions",
+      "assign": {
+        "tab": "Assignment",
+        "load_error": "The class assignment could not be loaded.",
+        "filter_period": "Period",
+        "all_periods": "All periods",
+        "filter_supervisor": "Supervisor",
+        "all_supervisors": "All supervisors",
+        "filter_unassigned": "Only classes with no supervisor",
+        "target": "Supervisor",
+        "pick_supervisor": "Pick the supervisor",
+        "assign": "{count, plural, =0 {Assign} one {Assign # class} other {Assign # classes}}",
+        "unassign": "{count, plural, =0 {Remove} one {Remove # class} other {Remove # classes}}",
+        "added": "{count, plural, =0 {Nothing changed: those classes were already {name}'s.} one {# class assigned to {name}.} other {# classes assigned to {name}.}}",
+        "removed": "{count, plural, =0 {Nothing changed: those classes were not {name}'s.} one {# class taken from {name}.} other {# classes taken from {name}.}}",
+        "no_supervisors": "Nobody can be given classes yet. In Team, give a role the permission to record supervisions.",
+        "empty_title": "No classes match this filter",
+        "empty_body": "Live classes of class groups that are not closed show up here.",
+        "select_page": "Select all on this page",
+        "page_status": "Page {page} of {pages} · {total} classes",
+        "no_teacher": "No teacher",
+        "no_students": "No students",
+        "unassigned": "No supervisor",
+        "not_eligible": "No permission",
+        "you": "{name} (you)",
+        "status": {
+          "draft": "Draft",
+          "enrolling": "Enrolling",
+          "in_progress": "In progress",
+          "finished": "Finished",
+          "closed": "Closed"
+        },
+        "option_not_eligible": "{name} — no permission (remove only)"
+      }
     }
   }
 }

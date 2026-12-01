@@ -1,15 +1,24 @@
 import {
+  ChangeSupervisionAssignmentsUseCase,
   CorrectSupervisionUseCase,
+  ListAssignableRunsUseCase,
+  ListSupervisorsUseCase,
   GetSupervisionUseCase,
   RecordSupervisionUseCase,
   SupervisionFieldInvalidError,
+  SupervisionModuleRunNotAssignableError,
   SupervisionModuleRunNotSupervisableError,
   SupervisionNotFoundError,
+  SupervisionSupervisorNotEligibleError,
   SupervisionScoresMismatchError,
   SupervisionSessionDateInFutureError,
   changedSupervisionFields,
   normalizeSupervisionFields,
+  type AssignableModuleRun,
+  type AssignableRunFilter,
+  type ISupervisionAssignmentRepository,
   type ISupervisionRepository,
+  type StaffAccountRef,
   type SupervisableModuleRun,
   type SupervisionFields,
   type SupervisionForm,
@@ -195,11 +204,17 @@ class InMemorySupervisions implements ISupervisionRepository {
   formById(id: string) {
     return Promise.resolve(this.forms.get(id) ?? null);
   }
-  supervisableRuns() {
-    return Promise.resolve([...this.runs.values()]);
+  /** `supervisorUserId:classGroupModuleId` of the live assignments (OOC-169). */
+  assigned = new Set<string>([`maria:${RUN.classGroupModuleId}`]);
+  runCalls: { id: string; supervisorUserId: string }[] = [];
+
+  supervisableRuns(supervisorUserId: string) {
+    return Promise.resolve([...this.runs.values()].filter((run) => this.assigned.has(`${supervisorUserId}:${run.classGroupModuleId}`)));
   }
-  supervisableRun(id: string) {
-    return Promise.resolve(this.runs.get(id) ?? null);
+  supervisableRun(id: string, supervisorUserId: string) {
+    this.runCalls.push({ id, supervisorUserId });
+    const run = this.runs.get(id);
+    return Promise.resolve(run && this.assigned.has(`${supervisorUserId}:${id}`) ? run : null);
   }
   create(input: { form: SupervisionForm; run: SupervisableModuleRun; supervisorUserId: string; fields: SupervisionFields }) {
     this.created.push({ supervisorUserId: input.supervisorUserId, formId: input.form.id, run: input.run.classGroupModuleId });
@@ -280,5 +295,142 @@ describe("supervision use cases", () => {
       recordUseCase.run({ actorId: "maria", classGroupModuleId: RUN.classGroupModuleId, fields: fields() }),
     ).resolves.toEqual({ id: "new-id" });
     expect(repo.created).toEqual([{ supervisorUserId: "maria", formId: FORM_2027.id, run: RUN.classGroupModuleId }]);
+  });
+
+  it("refuses a module run that is not assigned to the session (OOC-169)", async () => {
+    const repo = new InMemorySupervisions();
+    const recordUseCase = new RecordSupervisionUseCase(repo, () => new Date("2026-12-01T20:00:00.000Z"));
+    await expect(
+      recordUseCase.run({ actorId: "lucia", classGroupModuleId: RUN.classGroupModuleId, fields: fields() }),
+    ).rejects.toBeInstanceOf(SupervisionModuleRunNotSupervisableError);
+    expect(repo.runCalls).toEqual([{ id: RUN.classGroupModuleId, supervisorUserId: "lucia" }]);
+    expect(repo.created).toEqual([]);
+  });
+});
+
+const account = (userId: string, name: string, role: StaffAccountRef["role"] = "custom", profileId: string | null = "p-sup"): StaffAccountRef => ({
+  userId,
+  name,
+  email: `${userId}@example.com`,
+  role,
+  profileId,
+});
+
+function assignableRun(overrides: Partial<AssignableModuleRun> = {}): AssignableModuleRun {
+  return {
+    classGroupModuleId: RUN.classGroupModuleId,
+    classGroupId: RUN.classGroupId,
+    classGroupCode: RUN.classGroupCode,
+    classGroupStatus: "in_progress",
+    courseName: RUN.courseName,
+    periodId: "0195f5d2-0000-7000-8000-0000000169a1",
+    periodName: "2026-II",
+    teacherId: RUN.teacherId,
+    teacherName: RUN.teacherName,
+    module: RUN.module,
+    fullCourse: RUN.fullCourse,
+    slots: RUN.slots,
+    studentCount: 3,
+    supervisors: [],
+    ...overrides,
+  };
+}
+
+class InMemoryAssignments implements ISupervisionAssignmentRepository {
+  accounts: StaffAccountRef[] = [];
+  runs: AssignableModuleRun[] = [];
+  assignable = new Set<string>();
+  changes: { actorId: string; supervisorUserId: string; add: string[]; remove: string[] }[] = [];
+
+  staffAccounts() {
+    return Promise.resolve(this.accounts);
+  }
+  staffAccount(userId: string) {
+    return Promise.resolve(this.accounts.find((a) => a.userId === userId) ?? null);
+  }
+  assignableRuns(_filter: AssignableRunFilter) {
+    return Promise.resolve({ items: this.runs, total: this.runs.length });
+  }
+  assignableRunIds(ids: string[]) {
+    return Promise.resolve(new Set(ids.filter((id) => this.assignable.has(id))));
+  }
+  change(input: { actorId: string; supervisorUserId: string; add: string[]; remove: string[] }) {
+    this.changes.push(input);
+    return Promise.resolve({ added: input.add, removed: input.remove });
+  }
+}
+
+/** Only a cargo holding `supervision.record_own` — here, the `p-sup` profile and academic_supervisor. */
+const canSupervise = (subject: { role: string; profileId: string | null }) =>
+  subject.profileId === "p-sup" || subject.role === "academic_supervisor";
+
+describe("supervision assignments (OOC-169)", () => {
+  it("refuses a supervisor whose cargo lacks record_own, or who does not exist", async () => {
+    const repo = new InMemoryAssignments();
+    repo.accounts = [account("bea", "Bea", "analyst", null)];
+    repo.assignable.add(RUN.classGroupModuleId);
+    const change = new ChangeSupervisionAssignmentsUseCase(repo, canSupervise);
+    await expect(
+      change.run({ actorId: "coord", supervisorUserId: "bea", add: [RUN.classGroupModuleId], remove: [] }),
+    ).rejects.toBeInstanceOf(SupervisionSupervisorNotEligibleError);
+    await expect(
+      change.run({ actorId: "coord", supervisorUserId: "ghost", add: [RUN.classGroupModuleId], remove: [] }),
+    ).rejects.toBeInstanceOf(SupervisionSupervisorNotEligibleError);
+    expect(repo.changes).toEqual([]);
+  });
+
+  it("refuses adding a run that is not assignable", async () => {
+    const repo = new InMemoryAssignments();
+    repo.accounts = [account("maria", "María")];
+    const change = new ChangeSupervisionAssignmentsUseCase(repo, canSupervise);
+    await expect(
+      change.run({ actorId: "coord", supervisorUserId: "maria", add: [RUN.classGroupModuleId], remove: [] }),
+    ).rejects.toBeInstanceOf(SupervisionModuleRunNotAssignableError);
+    expect(repo.changes).toEqual([]);
+  });
+
+  it("lets coordination remove a run that is no longer assignable", async () => {
+    const repo = new InMemoryAssignments();
+    repo.accounts = [account("maria", "María")];
+    const change = new ChangeSupervisionAssignmentsUseCase(repo, canSupervise);
+    await expect(
+      change.run({ actorId: "coord", supervisorUserId: "maria", add: [], remove: [RUN.classGroupModuleId] }),
+    ).resolves.toEqual({ added: [], removed: [RUN.classGroupModuleId] });
+    expect(repo.changes).toEqual([{ actorId: "coord", supervisorUserId: "maria", add: [], remove: [RUN.classGroupModuleId] }]);
+  });
+
+  it("lists only who can supervise, by name", async () => {
+    const repo = new InMemoryAssignments();
+    repo.accounts = [account("zoe", "Zoe"), account("bea", "Bea", "analyst", null), account("ana", "Ana", "academic_supervisor", null)];
+    const supervisors = await new ListSupervisorsUseCase(repo, canSupervise).run();
+    expect(supervisors.map((s) => s.userId)).toEqual(["ana", "zoe"]);
+  });
+
+  it("marks an assigned supervisor who lost the permission", async () => {
+    const repo = new InMemoryAssignments();
+    repo.runs = [
+      assignableRun({
+        supervisors: [
+          { userId: "maria", name: "María", role: "custom", profileId: "p-sup", active: true, eligible: true },
+          { userId: "bea", name: "Bea", role: "analyst", profileId: null, active: true, eligible: true },
+        ],
+      }),
+    ];
+    const result = await new ListAssignableRunsUseCase(repo, canSupervise).run({ page: 1, pageSize: 50 });
+    expect(result.items[0]!.supervisors.map((s) => [s.userId, s.eligible])).toEqual([
+      ["maria", true],
+      ["bea", false],
+    ]);
+  });
+
+  it("marks an assigned supervisor whose account was blocked or eliminated", async () => {
+    const repo = new InMemoryAssignments();
+    repo.runs = [
+      assignableRun({
+        supervisors: [{ userId: "lia", name: "Lía", role: "academic_supervisor", profileId: null, active: false, eligible: true }],
+      }),
+    ];
+    const result = await new ListAssignableRunsUseCase(repo, canSupervise).run({ page: 1, pageSize: 50 });
+    expect(result.items[0]!.supervisors[0]!.eligible).toBe(false);
   });
 });

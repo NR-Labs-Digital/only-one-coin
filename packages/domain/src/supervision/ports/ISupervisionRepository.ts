@@ -5,9 +5,13 @@ export interface ISupervisionRepository {
   /** The version in force: the newest. Null when none was ever published. */
   currentForm(): Promise<SupervisionForm | null>;
   formById(id: string): Promise<SupervisionForm | null>;
-  /** Module runs that can be supervised now, by teacher then class group code. */
-  supervisableRuns(): Promise<SupervisableModuleRun[]>;
-  supervisableRun(classGroupModuleId: string): Promise<SupervisableModuleRun | null>;
+  /**
+   * Module runs this supervisor can supervise now — supervisable and assigned
+   * to her (OOC-169) — by teacher then class group code.
+   */
+  supervisableRuns(supervisorUserId: string): Promise<SupervisableModuleRun[]>;
+  /** The run when it is supervisable and assigned to this supervisor; null otherwise. */
+  supervisableRun(classGroupModuleId: string, supervisorUserId: string): Promise<SupervisableModuleRun | null>;
   /**
    * Row, ratings and `supervision.recorded` in one transaction. A second live
    * one for the same supervisor, run and day throws SupervisionAlreadyRecordedError.

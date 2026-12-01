@@ -1,14 +1,15 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { Link } from '@/i18n/navigation'
+import { Link, redirect } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canRecordSupervision, canViewAllSupervisions } from '@/lib/backoffice/permissions'
+import { canAssignSupervision, canRecordSupervision, canViewAllSupervisions } from '@/lib/backoffice/permissions'
 import { listSupervisions, type SupervisionRow } from '@/lib/backoffice/supervision'
 import { slotsLabel } from '@/lib/backoffice/schedule'
 import { formatDate, type Locale } from '@/lib/format'
 import { Card, EmptyState, PageHeader, StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffice/ui'
 import { tabClass, tabStripClass } from '@/components/backoffice/tab-strip'
 import { HelpHint } from '@/components/backoffice/help-hint'
+import { SupervisionTabs } from './supervision-tabs'
 
 const TABS = ['mine', 'all'] as const
 type Tab = (typeof TABS)[number]
@@ -38,7 +39,11 @@ export default async function SupervisionPage({
   const staff = await getStaffSession()
   const records = canRecordSupervision(staff)
   const readsAll = canViewAllSupervisions(staff)
-  if (!records && !readsAll) notFound()
+  if (!records && !readsAll) {
+    // A cargo that only assigns (OOC-169) lands on the assignment board.
+    if (canAssignSupervision(staff)) redirect({ href: '/backoffice/supervision/assignments', locale })
+    notFound()
+  }
 
   const query = await searchParams
   const tabs = TABS.filter((tab) => (tab === 'mine' ? records : readsAll))
@@ -84,6 +89,8 @@ export default async function SupervisionPage({
           </span>
         }
       />
+
+      <SupervisionTabs />
 
       {tabs.length > 1 && (
         <nav className={tabStripClass}>

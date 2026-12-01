@@ -283,6 +283,8 @@ export const AUDIT_ACTIONS = {
   // page of its own yet; the metadata names the module run and the teacher.
   "supervision.recorded": { key: "supervision_recorded", entity: "platform", subject: "none" },
   "supervision.updated": { key: "supervision_updated", entity: "platform", subject: "none" },
+  // Supervision assignments (OOC-169): the target is the supervisor's account.
+  "supervision.assignment.changed": { key: "supervision_assignment_changed", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;

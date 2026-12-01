@@ -78,3 +78,74 @@ export interface SupervisionPage {
   page: number
   pageSize: number
 }
+
+/** A staff account coordination may assign module runs to (OOC-169). */
+export interface SupervisorOption {
+  userId: string
+  name: string
+  email: string
+}
+
+export type AssignableRunStatus = 'draft' | 'enrolling' | 'in_progress' | 'finished' | 'closed'
+
+/** A module run on the assignment board, with its live supervisors. */
+export interface AssignableRun {
+  classGroupModuleId: string
+  classGroupId: string
+  classGroupCode: string
+  classGroupStatus: AssignableRunStatus
+  courseName: string
+  periodId: string
+  periodName: string
+  teacherId: string | null
+  teacherName: string | null
+  module: number | null
+  fullCourse: boolean
+  slots: WeeklySlotItem[]
+  /** Confirmed seats; 0 shows "Sin alumnos". */
+  studentCount: number
+  /** `eligible: false` = her cargo no longer records supervisions. */
+  supervisors: { userId: string; name: string; eligible: boolean }[]
+}
+
+export interface AssignableRunPage {
+  items: AssignableRun[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AssignmentQuery {
+  page: number
+  periodId?: string
+  supervisorUserId?: string
+  unassigned?: boolean
+}
+
+export interface SupervisorPickerOption {
+  userId: string
+  name: string
+  /** False = assigned on this page but no longer able to record: offered only to take runs back. */
+  eligible: boolean
+}
+
+/**
+ * The supervisor picker of the assignment board: who can be assigned, then
+ * who is assigned on the page but lost the permission or the account — so
+ * coordination can still take her runs back (the API never refuses a removal).
+ */
+export function supervisorPickerOptions(
+  supervisors: SupervisorOption[],
+  runs: AssignableRun[],
+): SupervisorPickerOption[] {
+  const options: SupervisorPickerOption[] = supervisors.map(({ userId, name }) => ({ userId, name, eligible: true }))
+  const seen = new Set(options.map((option) => option.userId))
+  for (const run of runs) {
+    for (const supervisor of run.supervisors) {
+      if (seen.has(supervisor.userId)) continue
+      seen.add(supervisor.userId)
+      options.push({ userId: supervisor.userId, name: supervisor.name, eligible: false })
+    }
+  }
+  return options
+}

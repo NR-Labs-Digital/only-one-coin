@@ -131,6 +131,8 @@ describe('supervisionErrorOf', () => {
     expect(supervisionErrorOf('supervision.scores_mismatch')).toBe('scores_mismatch')
     expect(supervisionErrorOf('supervision.field_invalid')).toBe('field_invalid')
     expect(supervisionErrorOf('supervision.not_found')).toBe('not_found')
+    expect(supervisionErrorOf('supervision.supervisor_not_eligible')).toBe('supervisor_not_eligible')
+    expect(supervisionErrorOf('supervision.module_run_not_assignable')).toBe('not_assignable')
     expect(supervisionErrorOf(undefined)).toBe('failed')
   })
 })

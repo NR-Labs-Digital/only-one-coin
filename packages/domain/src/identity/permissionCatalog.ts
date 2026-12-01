@@ -174,6 +174,8 @@ export const PERMISSION_CATALOG = [
   { key: "supervision.record_own", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
   { key: "supervision.view_all", area: "supervision", access: "view", defaultRoles: ["master", "admin", "academic_supervisor"] },
   { key: "supervision.edit_all", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  // Assigning module runs to supervisors (OOC-169).
+  { key: "supervision.assign", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
 
   // Dashboard, reports and the audit log.
   { key: "reports.dashboard", area: "reports", access: "view", defaultRoles: ["master", "admin", "analyst", "enrollment_supervisor", "academic_supervisor", "academic_assistant", "sales", "support"] },

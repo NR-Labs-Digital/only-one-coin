@@ -1405,6 +1405,21 @@ export {
   type SupervisionRecord,
 } from "./supervision/Supervision.js";
 export type { ISupervisionRepository } from "./supervision/ports/ISupervisionRepository.js";
+// Supervision assignments (OOC-169)
+export type {
+  AssignableModuleRun,
+  AssignableRunFilter,
+  AssignedSupervisor,
+  CanSupervise,
+  StaffAccountRef,
+} from "./supervision/Assignment.js";
+export type { ISupervisionAssignmentRepository } from "./supervision/ports/ISupervisionAssignmentRepository.js";
+export {
+  ChangeSupervisionAssignmentsUseCase,
+  ListAssignableRunsUseCase,
+  ListSupervisorsUseCase,
+  type ChangeSupervisionAssignmentsInput,
+} from "./supervision/SupervisionAssignmentUseCases.js";
 export {
   CorrectSupervisionUseCase,
   GetCurrentSupervisionFormUseCase,
@@ -1420,8 +1435,10 @@ export {
   SupervisionAlreadyRecordedError,
   SupervisionFieldInvalidError,
   SupervisionFormMissingError,
+  SupervisionModuleRunNotAssignableError,
   SupervisionModuleRunNotSupervisableError,
   SupervisionNotFoundError,
   SupervisionScoresMismatchError,
   SupervisionSessionDateInFutureError,
+  SupervisionSupervisorNotEligibleError,
 } from "./supervision/errors.js";

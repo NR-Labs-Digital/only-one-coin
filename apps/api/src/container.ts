@@ -6,6 +6,10 @@ import {
   AttachmentAccess,
   FileComplaintUseCase,
   CorrectSupervisionUseCase,
+  ChangeSupervisionAssignmentsUseCase,
+  ListAssignableRunsUseCase,
+  ListSupervisorsUseCase,
+  type CanSupervise,
   GetCurrentSupervisionFormUseCase,
   GetSupervisionUseCase,
   ListSupervisableModuleRunsUseCase,
@@ -331,6 +335,7 @@ import { DrizzleIssuedDocumentRepository } from "./infra/persistence/document/Dr
 import { DrizzleComplaintRepository } from "./infra/persistence/complaint/DrizzleComplaintRepository.js";
 import { DrizzleComplaintInboxRepository } from "./infra/persistence/complaint/DrizzleComplaintInboxRepository.js";
 import { DrizzleSupervisionRepository } from "./infra/persistence/supervision/DrizzleSupervisionRepository.js";
+import { DrizzleSupervisionAssignmentRepository } from "./infra/persistence/supervision/DrizzleSupervisionAssignmentRepository.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
 import { GradeRegisterRecordService } from "./documents/GradeRegisterRecordService.js";
 import { DrizzleGradeRegisterRecordRepository } from "./infra/persistence/teaching/DrizzleGradeRegisterRecordRepository.js";
@@ -408,6 +413,12 @@ export interface AppUseCases {
     list: ListSupervisionsUseCase;
     get: GetSupervisionUseCase;
     correct: CorrectSupervisionUseCase;
+    /** Who supervises which module run (OOC-169). */
+    assignments: {
+      supervisors: ListSupervisorsUseCase;
+      runs: ListAssignableRunsUseCase;
+      change: ChangeSupervisionAssignmentsUseCase;
+    };
   };
   teacher: {
     register: RegisterTeacherUseCase;
@@ -1244,6 +1255,15 @@ function buildContainer(): AppContainer {
           list: new ListSupervisionsUseCase(supervisions),
           get: new GetSupervisionUseCase(supervisions),
           correct: new CorrectSupervisionUseCase(supervisions),
+          assignments: (() => {
+            const assignments = new DrizzleSupervisionAssignmentRepository(db);
+            const canSupervise: CanSupervise = (subject) => staffAccess.has(subject, "supervision.record_own");
+            return {
+              supervisors: new ListSupervisorsUseCase(assignments, canSupervise),
+              runs: new ListAssignableRunsUseCase(assignments, canSupervise),
+              change: new ChangeSupervisionAssignmentsUseCase(assignments, canSupervise),
+            };
+          })(),
         };
       })(),
       teacher: {

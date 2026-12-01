@@ -144,13 +144,17 @@ export const getSupervisionFormRoute = RouteBuilder.get("/supervision/form")
 export const listSupervisableRunsRoute = RouteBuilder.get("/supervision/module-runs")
   .docs({
     tags: ["Supervision"],
-    summary: "The module runs a supervisor may pick",
-    description: "Class group in progress or finished, not retired, erased or demo; the run alive and with a teacher. By teacher, then code.",
+    summary: "The module runs the session may pick: supervisable and assigned to her",
+    description:
+      "Class group in progress or finished, not retired, erased or demo; the run alive, with a teacher and assigned to the session (OOC-169). By teacher, then code.",
   })
   .can("supervision.record_own")
   .response(200, z.object({ items: z.array(RunSchema) }))
-  .handler(async (_request, reply) => {
-    const items: SupervisableModuleRun[] = await container.useCases.supervision.runs.run();
+  .handler(async (request, reply) => {
+    // Only the runs assigned to the session (OOC-169).
+    const items: SupervisableModuleRun[] = await container.useCases.supervision.runs.run({
+      supervisorUserId: request.currentUser!.id,
+    });
     reply.status(200).send({ items });
   });
 
