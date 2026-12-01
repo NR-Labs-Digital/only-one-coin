@@ -153,6 +153,7 @@ function record(overrides: Partial<SupervisionRecord> = {}): SupervisionRecord {
     id: "0195f5d2-0000-7000-8000-0000000000e1",
     formId: FORM_2027.id,
     formVersion: FORM_2027.version,
+    formGroups: FORM_2027.groups,
     supervisorUserId: "maria",
     supervisorName: "María",
     classGroupModuleId: RUN.classGroupModuleId,

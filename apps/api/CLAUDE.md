@@ -457,6 +457,39 @@ A regra está na raiz (§1, "Contas demo"); o mecanismo:
 - **E-mail que não sai:** `ReservedDomainGuard` (`@ooc/notifications`), dentro da `AllowlistGuard` em todo ambiente, recusa qualquer destinatário em `.invalid` (RFC 2606): os alunos fictícios e o marcador `@retired.invalid` das contas aposentadas. O outbox marca `blocked`, sem retry.
 - **Revogar** (`revoke`): a conta é aposentada como na OOC-136 (`deletedAt`, e-mail trocado por `retiredStaffEmail`, `banned`, sessões e navegadores lembrados apagados), o convite aberto vira `cancelled`, o docente fica `inactive`, a ficha demo troca o e-mail por `revoked-<id>@demo.invalid` (o endereço fica livre para outra demo ou uma conta real) e a turma demo é aposentada. A linha de `demo_accesses` mantém o e-mail original.
 
+## Supervisão de aula (OOC-168, 01/12/2026)
+
+A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
+
+- **Dados** (`0086`, `packages/db/CLAUDE.md`): `supervision_forms` (versão do formulário, append-only, a vigente é a mais nova), `supervisions` (uma aula supervisionada, corrigida no lugar, `deleted_at`) e `supervision_scores` (uma nota por critério).
+- **Domínio** (`packages/domain/src/supervision/`): `normalizeSupervisionFields` confere o formulário contra a versão.
+  - Exige as notas **exatamente** com as chaves da versão (`supervision.scores_mismatch`), inteiras de 1 a 5 (`supervision.field_invalid`, `path` `scores.<chave>`).
+  - A data da aula não pode passar de hoje em Lima (`supervision.session_date_in_future`). Os números seguem os limites do CHECK, e *Ninguno* (`none`) só vem sozinho.
+  - Os textos saem com trim, vazio vira `null`, e o teto é 5.000.
+  - `changedSupervisionFields` dá os nomes dos campos mudados (`scores` como um só) para o `audit_log`. `hasWrittenFeedback` é "algum texto com mais de 3 caracteres", a regra do Apps Script.
+- **Rotas** (`http/supervision/SupervisionRoutes.ts`):
+
+  | Rota | Permissão |
+  | --- | --- |
+  | `GET /supervision/form` | `supervision.record_own` |
+  | `GET /supervision/module-runs` | `supervision.record_own` |
+  | `POST /supervisions` | `supervision.record_own` |
+  | `GET /supervisions/mine` | `supervision.record_own` |
+  | `GET /supervisions/:id` | `supervision.record_own` |
+  | `PUT /supervisions/:id` | `supervision.record_own` |
+  | `GET /supervisions` | `supervision.view_all` |
+
+  As listas são paginadas de 50 em 50, com a data da aula mais nova primeiro.
+- **Escopo:** a supervisora é sempre a sessão. No detalhe e na correção, o handler lê `view_all`/`edit_all` das permissões **da sessão** (`staffAccess.permissionsOf`) e o usecase devolve o mesmo 404 (`supervision.not_found`) para a supervisão de outra pessoa e para uma que não existe. `supervision.edit_all` não tem rota própria, por isso está em `ROUTELESS` no `permission-catalog.test.ts`.
+- **Sub-turma que pode ser supervisionada:** turma `in_progress` ou `finished`, não aposentada, não ocultada e não demo, com a sub-turma viva **e com docente**. O `POST` relê a sub-turma no servidor (422 `supervision.module_run_not_supervisable`) e **congela** o docente, o módulo e o horário na linha. Corrigir não olha o estado da turma, nem troca a sub-turma, a versão ou a supervisora. A correção confere contra a versão **da própria supervisão**, não a vigente, e sem campo mudado não grava nada.
+- **Uma por supervisora, sub-turma e dia:** o índice único parcial `supervisions_supervisor_run_day_uidx` vira 409 `supervision.already_recorded`.
+- **Bitácora:**
+  - `supervision.recorded`: `{supervisionId, classGroupModuleId, teacherId}`;
+  - `supervision.updated`: `{supervisionId, fields}`.
+
+  Nunca uma nota nem um texto. As duas estão no catálogo com `entity: "platform"`, porque a supervisão ainda não tem página própria para a bitácora apontar.
+- **Fora (outras tasks):** a incidência (OOC-173), a atribuição de sub-turmas (OOC-169 — até lá qualquer sub-turma supervisionável aparece) e a agenda por bloco, os filtros e a exclusão pela tela (OOC-172).
+
 ## Restaurar backup (OOC-153, 27/11/2026)
 
 A regra está na raiz (§8, "Área NR Labs"); o mecanismo:

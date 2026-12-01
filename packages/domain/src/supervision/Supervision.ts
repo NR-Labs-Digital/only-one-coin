@@ -76,6 +76,8 @@ export interface SupervisionRecord extends SupervisionFields {
   id: string;
   formId: string;
   formVersion: string;
+  /** The groups and criteria of that version: what the person rated against. */
+  formGroups: SupervisionFormGroup[];
   supervisorUserId: string;
   supervisorName: string | null;
   classGroupModuleId: string;

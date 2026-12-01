@@ -5,6 +5,12 @@ import type { FastifyBaseLogger } from "fastify";
 import {
   AttachmentAccess,
   FileComplaintUseCase,
+  CorrectSupervisionUseCase,
+  GetCurrentSupervisionFormUseCase,
+  GetSupervisionUseCase,
+  ListSupervisableModuleRunsUseCase,
+  ListSupervisionsUseCase,
+  RecordSupervisionUseCase,
   AnswerComplaintUseCase,
   ComplaintInboxSummaryUseCase,
   GetComplaintUseCase,
@@ -324,6 +330,7 @@ import { DrizzlePlatformSettingsRepository } from "./infra/persistence/platform/
 import { DrizzleIssuedDocumentRepository } from "./infra/persistence/document/DrizzleIssuedDocumentRepository.js";
 import { DrizzleComplaintRepository } from "./infra/persistence/complaint/DrizzleComplaintRepository.js";
 import { DrizzleComplaintInboxRepository } from "./infra/persistence/complaint/DrizzleComplaintInboxRepository.js";
+import { DrizzleSupervisionRepository } from "./infra/persistence/supervision/DrizzleSupervisionRepository.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
 import { GradeRegisterRecordService } from "./documents/GradeRegisterRecordService.js";
 import { DrizzleGradeRegisterRecordRepository } from "./infra/persistence/teaching/DrizzleGradeRegisterRecordRepository.js";
@@ -392,6 +399,15 @@ export interface AppUseCases {
     listForStudent: ListStudentComplaintsUseCase;
     take: TakeComplaintUseCase;
     answer: AnswerComplaintUseCase;
+  };
+  /** Class supervision (OOC-168): the form, the runs a supervisor may pick, and the supervisions. */
+  supervision: {
+    form: GetCurrentSupervisionFormUseCase;
+    runs: ListSupervisableModuleRunsUseCase;
+    record: RecordSupervisionUseCase;
+    list: ListSupervisionsUseCase;
+    get: GetSupervisionUseCase;
+    correct: CorrectSupervisionUseCase;
   };
   teacher: {
     register: RegisterTeacherUseCase;
@@ -1219,6 +1235,17 @@ function buildContainer(): AppContainer {
     },
     useCases: {
       complaint: complaintUseCases(new DrizzleComplaintRepository(db), new DrizzleComplaintInboxRepository(db), platformSettingsRepository),
+      supervision: (() => {
+        const supervisions = new DrizzleSupervisionRepository(db);
+        return {
+          form: new GetCurrentSupervisionFormUseCase(supervisions),
+          runs: new ListSupervisableModuleRunsUseCase(supervisions),
+          record: new RecordSupervisionUseCase(supervisions),
+          list: new ListSupervisionsUseCase(supervisions),
+          get: new GetSupervisionUseCase(supervisions),
+          correct: new CorrectSupervisionUseCase(supervisions),
+        };
+      })(),
       teacher: {
         register: registerTeacher,
         completeOnboarding: completeTeacherOnboarding,
