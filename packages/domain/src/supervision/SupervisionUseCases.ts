@@ -37,13 +37,14 @@ export class GetCurrentSupervisionFormUseCase extends BaseUseCase<void, Supervis
   }
 }
 
-export class ListSupervisableModuleRunsUseCase extends BaseUseCase<void, SupervisableModuleRun[]> {
+/** The runs the session may record on: supervisable and assigned to her (OOC-169). */
+export class ListSupervisableModuleRunsUseCase extends BaseUseCase<{ supervisorUserId: string }, SupervisableModuleRun[]> {
   constructor(private readonly supervisions: ISupervisionRepository) {
     super();
   }
 
-  run(): Promise<SupervisableModuleRun[]> {
-    return this.supervisions.supervisableRuns();
+  run(input: { supervisorUserId: string }): Promise<SupervisableModuleRun[]> {
+    return this.supervisions.supervisableRuns(input.supervisorUserId);
   }
 }
 
@@ -64,7 +65,8 @@ export class RecordSupervisionUseCase extends BaseUseCase<RecordSupervisionInput
   async run(input: RecordSupervisionInput): Promise<{ id: string }> {
     const form = await this.supervisions.currentForm();
     if (!form) throw new SupervisionFormMissingError();
-    const run = await this.supervisions.supervisableRun(input.classGroupModuleId);
+    // Not assigned to the session is the same refusal as not supervisable (OOC-169).
+    const run = await this.supervisions.supervisableRun(input.classGroupModuleId, input.actorId);
     if (!run) throw new SupervisionModuleRunNotSupervisableError();
     const fields = normalizeSupervisionFields(input.fields, form, limaDayAndHour(this.now()).day);
     return this.supervisions.create({ form, run, supervisorUserId: input.actorId, fields });

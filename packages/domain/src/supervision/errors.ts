@@ -67,3 +67,27 @@ export class SupervisionAlreadyRecordedError extends ConflictError {
     });
   }
 }
+
+/** The account does not exist, is not live staff, or its cargo lacks `supervision.record_own` (OOC-169). */
+export class SupervisionSupervisorNotEligibleError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "supervision.supervisor_not_eligible",
+      message: "Only a live staff account whose cargo records supervisions can be assigned.",
+      path: "supervisorUserId",
+      ...params,
+    });
+  }
+}
+
+/** The module run is retired, or its class group is closed, retired, erased or demo (OOC-169). */
+export class SupervisionModuleRunNotAssignableError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "supervision.module_run_not_assignable",
+      message: "Only a live module run of a class group that is not closed can be assigned.",
+      path: "add",
+      ...params,
+    });
+  }
+}
