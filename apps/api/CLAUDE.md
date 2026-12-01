@@ -488,7 +488,18 @@ A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
   - `supervision.updated`: `{supervisionId, fields}`.
 
   Nunca uma nota nem um texto. As duas estão no catálogo com `entity: "platform"`, porque a supervisão ainda não tem página própria para a bitácora apontar.
-- **Fora (outras tasks):** a incidência (OOC-173), a atribuição de sub-turmas (OOC-169 — até lá qualquer sub-turma supervisionável aparece) e a agenda por bloco, os filtros e a exclusão pela tela (OOC-172).
+- **Atribuição (OOC-169, `0087`):** `supervision_assignments` liga supervisora e sub-turma (várias por sub-turma, uma viva por par; tirar é `deleted_at`). `supervisableRuns`/`supervisableRun` fazem `inner join` na atribuição viva **da sessão**, então `GET /supervision/module-runs` e o `POST /supervisions` só enxergam as atribuídas — a não atribuída é o mesmo 422 `supervision.module_run_not_supervisable`. Corrigir e ler não olham a atribuição.
+
+  | Rota | Permissão |
+  | --- | --- |
+  | `GET /supervision/supervisors` | `supervision.assign` |
+  | `GET /supervision/assignments` | `supervision.assign` |
+  | `PUT /supervision/assignments` | `supervision.assign` |
+
+  - **Quem recebe aulas:** conta de staff viva (não aluno/apoderado, não bloqueada, não eliminada, não docente demo) cujo cargo tem `supervision.record_own` — o usecase pergunta ao `StaffAccessRegistry` por uma função injetada (`CanSupervise`), o domínio não conhece o registro. Na lista, cada supervisora atribuída leva `eligible`, falso quando o cargo perdeu a permissão.
+  - **Sub-turma atribuível:** viva, de turma não `closed`, não aposentada, não ocultada e não demo; docente pode faltar. `studentCount` conta as vagas `confirmed` não aposentadas da sub-turma. Filtros: período, docente, supervisora e `unassigned=true`; 50 por página, período mais novo primeiro.
+  - **`PUT`:** `{supervisorUserId, add, remove}` (até 200 ids cada; o mesmo id nos dois é 400). Adicionar confere a supervisora (422 `supervision.supervisor_not_eligible`) e cada sub-turma (422 `supervision.module_run_not_assignable`); tirar nunca é recusado. Idempotente (`onConflictDoNothing` no índice parcial), responde só o que mudou, e grava uma entrada `supervision.assignment.changed` `{supervisorUserId, added, removed}` (alvo: a conta da supervisora) só quando algo mudou.
+- **Fora (outras tasks):** a incidência (OOC-173) e a agenda por bloco, os filtros e a exclusão pela tela (OOC-172).
 
 ## Restaurar backup (OOC-153, 27/11/2026)
 
