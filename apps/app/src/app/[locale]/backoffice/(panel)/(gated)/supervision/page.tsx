@@ -3,30 +3,37 @@ import { notFound } from 'next/navigation'
 import { Link, redirect } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { canAssignSupervision, canRecordSupervision, canViewAllSupervisions } from '@/lib/backoffice/permissions'
-import { listSupervisions, type SupervisionRow } from '@/lib/backoffice/supervision'
+import { getSupervisionAgenda, type AgendaEntry } from '@/lib/backoffice/supervision'
+import { limaDayOf, parseDayParam, shiftDay } from '@/lib/backoffice/supervision-form'
 import { slotsLabel } from '@/lib/backoffice/schedule'
 import { formatDate, type Locale } from '@/lib/format'
-import { Card, EmptyState, PageHeader, StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffice/ui'
-import { tabClass, tabStripClass } from '@/components/backoffice/tab-strip'
+import { Card, EmptyState, PageHeader, SectionTitle, StatusBadge } from '@/components/backoffice/ui'
 import { HelpHint } from '@/components/backoffice/help-hint'
+import { tabClass, tabStripClass } from '@/components/backoffice/tab-strip'
 import { SupervisionTabs } from './supervision-tabs'
 
-const TABS = ['mine', 'all'] as const
-type Tab = (typeof TABS)[number]
+const SCOPES = ['mine', 'all'] as const
+type Scope = (typeof SCOPES)[number]
+type T = Awaited<ReturnType<typeof getTranslations<'bo'>>>
 
 function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
 
-const pageLinkClass =
+const navLinkClass =
   'inline-flex min-h-tap items-center rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-muted-foreground transition hover:text-ink'
+const actionClass =
+  'inline-flex min-h-tap items-center rounded-lg bg-brand-blue px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-blue-deep'
+const linkClass = 'font-semibold text-brand-blue hover:underline'
 
 /**
- * Class supervisions (OOC-168), the newest class day first. *Mis
- * supervisiones* is the session's own; *Todas*, every supervisor's, for who
- * holds `supervision.view_all` — and the only tab of who holds just that.
+ * *Hoy* (OOC-172): the supervisor's day. The Classrooms of her running
+ * classes to review, and her classes by time block — *Concluir* opens the
+ * form with the class and the day; a class is marked supervised only for that
+ * day. With `supervision.view_all`, *Todas las aulas* shows every
+ * supervisor's. The day rides `?date=`; a bad one falls back to today.
  */
-export default async function SupervisionPage({
+export default async function SupervisionTodayPage({
   params,
   searchParams,
 }: {
@@ -46,182 +53,214 @@ export default async function SupervisionPage({
   }
 
   const query = await searchParams
-  const tabs = TABS.filter((tab) => (tab === 'mine' ? records : readsAll))
-  const tabRaw = one(query.tab) as Tab | undefined
-  const tab: Tab = tabRaw && tabs.includes(tabRaw) ? tabRaw : tabs[0]!
-  const page = Math.max(1, Number.parseInt(one(query.page) ?? '1', 10) || 1)
+  const scope: Scope = !records || (readsAll && one(query.scope) === 'all') ? 'all' : 'mine'
+  const today = limaDayOf(new Date())
+  const day = parseDayParam(one(query.date), today)
+  const agenda = await getSupervisionAgenda(scope, day)
 
-  const result = await listSupervisions(tab, page)
-  const pageCount = result ? Math.max(1, Math.ceil(result.total / result.pageSize)) : 1
-
-  const hrefOf = (value: Tab, toPage = 1) => {
-    const next = new URLSearchParams()
-    if (value !== tabs[0]) next.set('tab', value)
-    if (toPage > 1) next.set('page', String(toPage))
-    const suffix = next.toString()
+  const hrefOf = (next: { day?: string; scope?: Scope }) => {
+    const params = new URLSearchParams()
+    const toDay = next.day ?? day
+    const toScope = next.scope ?? scope
+    if (toDay !== today) params.set('date', toDay)
+    if (toScope === 'all' && records) params.set('scope', 'all')
+    const suffix = params.toString()
     return suffix ? `/backoffice/supervision?${suffix}` : '/backoffice/supervision'
   }
-
-  const columns = [
-    t('supervision.col_date'),
-    t('supervision.col_teacher'),
-    t('supervision.col_class'),
-    t('supervision.col_schedule'),
-    ...(tab === 'all' ? [t('supervision.col_supervisor')] : []),
-    t('supervision.col_feedback'),
-  ]
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         title={t('supervision.title')}
-        actions={
-          <span className="flex items-center gap-2">
-            <HelpHint what={t('help.supervision_page_what')} how={t('help.supervision_page_how')} />
-            {records && (
-              <Link
-                href="/backoffice/supervision/new"
-                className="inline-flex min-h-tap items-center rounded-lg bg-brand-blue px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-blue-deep"
-              >
-                {t('supervision.new')}
-              </Link>
-            )}
-          </span>
-        }
+        actions={<HelpHint what={t('help.supervision_today_what')} how={t('help.supervision_today_how')} />}
       />
-
       <SupervisionTabs />
 
-      {tabs.length > 1 && (
-        <nav className={tabStripClass}>
-          {tabs.map((value) => (
-            <Link
-              key={value}
-              href={hrefOf(value)}
-              aria-current={tab === value ? 'page' : undefined}
-              className={tabClass(tab === value)}
-            >
-              {t(`supervision.tab_${value}`)}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <nav className="flex flex-wrap items-center gap-2" aria-label={t('supervision.today.day_nav')}>
+          <Link href={hrefOf({ day: shiftDay(day, -1) })} className={navLinkClass} aria-label={t('supervision.today.previous_day')}>
+            ◀
+          </Link>
+          <span className="text-sm font-semibold text-ink">{formatDate(day, locale as Locale)}</span>
+          <Link href={hrefOf({ day: shiftDay(day, 1) })} className={navLinkClass} aria-label={t('supervision.today.next_day')}>
+            ▶
+          </Link>
+          {day !== today && (
+            <Link href={hrefOf({ day: today })} className={navLinkClass}>
+              {t('supervision.today.back_to_today')}
             </Link>
-          ))}
+          )}
         </nav>
-      )}
+        {records && readsAll && (
+          <span className="flex items-center gap-1.5">
+            <nav className={tabStripClass}>
+              {SCOPES.map((value) => (
+                <Link
+                  key={value}
+                  href={hrefOf({ scope: value })}
+                  aria-current={scope === value ? 'page' : undefined}
+                  className={tabClass(scope === value)}
+                >
+                  {t(`supervision.today.scope_${value}`)}
+                </Link>
+              ))}
+            </nav>
+            <HelpHint what={t('help.supervision_scope_what')} how={t('help.supervision_scope_how')} />
+          </span>
+        )}
+      </div>
 
-      {result === null ? (
+      {agenda === null ? (
         <Card className="p-4">
-          <EmptyState icon="alert" title={t('supervision.load_error')} body={t('class_groups.load_error_body')} />
-        </Card>
-      ) : result.items.length === 0 ? (
-        <Card className="p-4">
-          <EmptyState
-            icon="check"
-            title={t('supervision.empty_title')}
-            body={t(records && tab === 'mine' ? 'supervision.empty_body_mine' : 'supervision.empty_body_all')}
-          />
+          <EmptyState icon="alert" title={t('supervision.today.load_error')} body={t('class_groups.load_error_body')} />
         </Card>
       ) : (
-        <Card>
-          <TableShell columns={columns}>
-            <thead>
-              <tr>
-                {columns.map((label, index) => (
-                  <th key={label} className={thClass}>
-                    {index === columns.length - 1 ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        {label}
-                        <HelpHint what={t('help.supervision_feedback_col_what')} how={t('help.supervision_feedback_col_how')} />
+        <>
+          <Card className="flex flex-col gap-3 p-4">
+            <span className="flex items-center gap-1.5">
+              <SectionTitle>{t('supervision.today.classrooms_title')}</SectionTitle>
+              <HelpHint what={t('help.supervision_classrooms_what')} how={t('help.supervision_classrooms_how')} />
+            </span>
+            {agenda.classrooms.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t(scope === 'mine' ? 'supervision.today.no_classrooms_mine' : 'supervision.today.no_classrooms_all')}
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line/70">
+                {agenda.classrooms.map((entry) => (
+                  <li
+                    key={`${entry.supervisorUserId}:${entry.classGroupModuleId}`}
+                    className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-ink">{classLabel(entry, t)}</span>
+                      <span className="block text-muted-foreground">
+                        {[entry.teacherName, scope === 'all' ? entry.supervisorName : null].filter(Boolean).join(' · ')}
                       </span>
-                    ) : (
-                      label
-                    )}
-                  </th>
+                    </span>
+                    <span className="flex flex-wrap gap-3">
+                      {entry.classroomLinks.length === 0 ? (
+                        <span className="text-muted-foreground">{t('supervision.today.no_classroom')}</span>
+                      ) : (
+                        entry.classroomLinks.map((link) => (
+                          <a key={link.url} href={link.url} target="_blank" rel="noreferrer" className={linkClass}>
+                            {link.module === null
+                              ? t('supervision.today.classroom')
+                              : t('supervision.today.classroom_module', { n: link.module })}
+                          </a>
+                        ))
+                      )}
+                      {entry.meetUrl ? (
+                        <a href={entry.meetUrl} target="_blank" rel="noreferrer" className={linkClass}>
+                          {t('supervision.today.meet')}
+                        </a>
+                      ) : (
+                        <span className="text-muted-foreground">{t('supervision.today.no_meet')}</span>
+                      )}
+                    </span>
+                  </li>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {result.items.map((row) => (
-                <SupervisionTableRow
-                  key={row.id}
-                  row={row}
-                  showSupervisor={tab === 'all'}
-                  opensDetail={records}
-                  locale={locale as Locale}
-                  t={t}
-                />
+              </ul>
+            )}
+          </Card>
+
+          <Card className="flex flex-col gap-3 p-4">
+            <span className="flex items-center gap-1.5">
+              <SectionTitle>{t('supervision.today.live_title')}</SectionTitle>
+              <HelpHint what={t('help.supervision_blocks_what')} how={t('help.supervision_blocks_how')} />
+            </span>
+            <ol className="flex flex-col divide-y divide-line/70">
+              {agenda.blocks.map((block) => (
+                <li key={block.time} className="flex flex-col gap-2 py-2 sm:flex-row sm:gap-4">
+                  <span className="w-16 shrink-0 text-sm font-semibold tabular-nums text-ink">{block.time}</span>
+                  {block.entries.length === 0 ? (
+                    <span className="text-sm text-muted-foreground">{t('supervision.today.no_classes')}</span>
+                  ) : (
+                    <ul className="flex min-w-0 flex-1 flex-col gap-2">
+                      {block.entries.map((entry) => (
+                        <AgendaRow
+                          key={`${entry.supervisorUserId}:${entry.classGroupModuleId}`}
+                          entry={entry}
+                          day={day}
+                          today={agenda.today}
+                          showSupervisor={scope === 'all'}
+                          isOwn={entry.supervisorUserId === staff.id}
+                          opensDetail={records}
+                          t={t}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </li>
               ))}
-            </tbody>
-          </TableShell>
-          {pageCount > 1 && (
-            <nav className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
-              <span className="text-xs text-muted-foreground">
-                {t('supervision.page_status', { page: result.page, pages: pageCount, total: result.total })}
-              </span>
-              <span className="flex gap-2">
-                {result.page > 1 && (
-                  <Link href={hrefOf(tab, result.page - 1)} className={pageLinkClass}>
-                    {t('supervision.page_prev')}
-                  </Link>
-                )}
-                {result.page < pageCount && (
-                  <Link href={hrefOf(tab, result.page + 1)} className={pageLinkClass}>
-                    {t('supervision.page_next')}
-                  </Link>
-                )}
-              </span>
-            </nav>
-          )}
-        </Card>
+            </ol>
+          </Card>
+        </>
       )}
     </div>
   )
 }
 
-function SupervisionTableRow({
-  row,
+function classLabel(entry: AgendaEntry, t: T): string {
+  const moduleLabel = entry.fullCourse
+    ? t('supervision.full_course')
+    : entry.module
+      ? t('supervision.module_n', { n: entry.module })
+      : t('supervision.no_module')
+  return [entry.classGroupCode, entry.courseName, moduleLabel].join(' · ')
+}
+
+function AgendaRow({
+  entry,
+  day,
+  today,
   showSupervisor,
+  isOwn,
   opensDetail,
-  locale,
   t,
 }: {
-  row: SupervisionRow
+  entry: AgendaEntry
+  day: string
+  today: string
   showSupervisor: boolean
-  /** The detail route is `record_own`: a cargo that only reads everyone's sees the row, without a link to a 404. */
+  isOwn: boolean
+  /** The detail route is `record_own`: who only reads everyone's sees the mark without a link. */
   opensDetail: boolean
-  locale: Locale
-  t: Awaited<ReturnType<typeof getTranslations<'bo'>>>
+  t: T
 }) {
   return (
-    <tr>
-      <td className={tdClass}>
-        {opensDetail ? (
-          <Link href={`/backoffice/supervision/${row.id}`} className="font-semibold text-brand-blue hover:underline">
-            {formatDate(row.sessionDate, locale)}
-          </Link>
-        ) : (
-          <span className="font-semibold">{formatDate(row.sessionDate, locale)}</span>
-        )}
-        <span className="block text-xs text-muted-foreground">{t('supervision.session_n', { n: row.sessionNumber })}</span>
-      </td>
-      <td className={tdClass}>{row.teacherName}</td>
-      <td className={tdClass}>
-        <span className="block">{row.courseName}</span>
-        <span className="block text-xs text-muted-foreground">
-          {[
-            row.classGroupCode,
-            row.fullCourse ? t('supervision.full_course') : row.module ? t('supervision.module_n', { n: row.module }) : null,
-          ]
+    <li className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <span className="min-w-0">
+        <span className="block font-semibold text-ink">{classLabel(entry, t)}</span>
+        <span className="block text-muted-foreground">
+          {[entry.teacherName, slotsLabel(entry.slots, t), showSupervisor ? entry.supervisorName : null]
             .filter(Boolean)
             .join(' · ')}
         </span>
-      </td>
-      <td className={tdClass}>{row.slots.length > 0 ? slotsLabel(row.slots, t) : t('supervision.no_schedule')}</td>
-      {showSupervisor && <td className={tdClass}>{row.supervisorName ?? '—'}</td>}
-      <td className={tdClass}>
-        <StatusBadge
-          tone={row.hasWrittenFeedback ? 'success' : 'neutral'}
-          label={t(row.hasWrittenFeedback ? 'supervision.with_feedback' : 'supervision.without_feedback')}
-        />
-      </td>
-    </tr>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {entry.supervisionId ? (
+          <>
+            <StatusBadge tone="success" label={t('supervision.today.supervised')} />
+            {opensDetail && (
+              <Link href={`/backoffice/supervision/${entry.supervisionId}`} className={linkClass}>
+                {t('supervision.today.view')}
+              </Link>
+            )}
+          </>
+        ) : !isOwn ? (
+          <StatusBadge tone="neutral" label={t('supervision.today.pending')} />
+        ) : day > today ? (
+          <span className="text-xs text-muted-foreground">{t('supervision.today.future_day')}</span>
+        ) : (
+          <Link
+            href={`/backoffice/supervision/new?run=${encodeURIComponent(entry.classGroupModuleId)}&date=${day}`}
+            className={actionClass}
+          >
+            {t('supervision.today.conclude')}
+          </Link>
+        )}
+      </span>
+    </li>
   )
 }

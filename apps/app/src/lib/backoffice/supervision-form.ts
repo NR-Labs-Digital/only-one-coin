@@ -142,6 +142,7 @@ export type SupervisionErrorKey =
   | 'not_found'
   | 'supervisor_not_eligible'
   | 'not_assignable'
+  | 'blocks_invalid'
   | 'failed'
 
 export function supervisionErrorOf(reason: string | undefined): SupervisionErrorKey {
@@ -162,6 +163,8 @@ export function supervisionErrorOf(reason: string | undefined): SupervisionError
       return 'supervisor_not_eligible'
     case 'supervision.module_run_not_assignable':
       return 'not_assignable'
+    case 'supervision.blocks_invalid':
+      return 'blocks_invalid'
     default:
       return 'failed'
   }
@@ -175,4 +178,31 @@ export function limaDayOf(now: Date): string {
     month: '2-digit',
     day: '2-digit',
   }).format(now)
+}
+
+/** A real `YYYY-MM-DD` calendar day (`2026-02-30` is not one). */
+function isCalendarDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year!, month! - 1, day!))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month! - 1 && date.getUTCDate() === day
+}
+
+/** The agenda's `?date=` (OOC-172): a real day, or today — a bad link never turns into an error screen. */
+export function parseDayParam(raw: string | undefined, today: string): string {
+  return raw !== undefined && isCalendarDay(raw) ? raw : today
+}
+
+/** The calendar day `n` days from `day`. */
+export function shiftDay(day: string, n: number): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(Date.UTC(year!, month! - 1, date! + n)).toISOString().slice(0, 10)
+}
+
+/** A new supervision opened from the agenda's *Concluir*: the class and the day, never a day after today. */
+export function prefilledDraft(today: string, run: string | undefined, day: string | undefined): SupervisionDraft {
+  const draft = emptyDraft(today)
+  if (run) draft.classGroupModuleId = run
+  if (day !== undefined && isCalendarDay(day) && day <= today) draft.sessionDate = day
+  return draft
 }

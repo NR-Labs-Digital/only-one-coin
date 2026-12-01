@@ -285,6 +285,9 @@ export const AUDIT_ACTIONS = {
   "supervision.updated": { key: "supervision_updated", entity: "platform", subject: "none" },
   // Supervision assignments (OOC-169): the target is the supervisor's account.
   "supervision.assignment.changed": { key: "supervision_assignment_changed", entity: "platform", subject: "none" },
+  // The supervisor's day (OOC-172): a supervision retired, the time blocks changed.
+  "supervision.retired": { key: "supervision_retired", entity: "platform", subject: "none" },
+  "supervision.settings_updated": { key: "supervision_settings_updated", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;

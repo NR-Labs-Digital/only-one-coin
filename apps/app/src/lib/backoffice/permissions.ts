@@ -218,6 +218,11 @@ export function canAssignSupervision(staff: StaffAccess): boolean {
   return has(staff, 'supervision.assign')
 }
 
+/** Who edits the supervision time blocks (OOC-172, `supervision.configure`). */
+export function canConfigureSupervision(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.configure')
+}
+
 /** Who reads every supervisor's supervisions (`supervision.view_all`). */
 export function canViewAllSupervisions(staff: StaffAccess): boolean {
   return has(staff, 'supervision.view_all')

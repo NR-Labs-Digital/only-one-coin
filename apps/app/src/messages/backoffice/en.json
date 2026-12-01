@@ -416,7 +416,9 @@
         "demo_access_revoked": "Demo account revoked",
         "supervision_recorded": "Class supervision recorded",
         "supervision_updated": "Class supervision corrected",
-        "supervision_assignment_changed": "Supervisor's class assignment changed"
+        "supervision_assignment_changed": "Supervisor's class assignment changed",
+        "supervision_retired": "Class supervision deleted",
+        "supervision_settings_updated": "Supervision time blocks changed"
       },
       "field": {
         "first_name": "First name",
@@ -3077,7 +3079,19 @@
       "supervision_no_students_what": "The class has no student with a confirmed seat yet.",
       "supervision_no_students_how": "You can assign it anyway: it enters the supervisor's agenda once it has students.",
       "supervision_not_eligible_what": "This person's role no longer records supervisions, or the account was blocked.",
-      "supervision_not_eligible_how": "The assignment stays saved, but she cannot record anything. Pick her under Supervisor and press Remove, or give the permission back to her role in Team."
+      "supervision_not_eligible_how": "The assignment stays saved, but she cannot record anything. Pick her under Supervisor and press Remove, or give the permission back to her role in Team.",
+      "supervision_today_what": "Your supervision day: the Classrooms you review and, by time block, the classes assigned to you.",
+      "supervision_today_how": "Conclude opens the form with the class and the date filled in. Use the arrows to see another day and complete a past one.",
+      "supervision_scope_what": "My classes are the ones assigned to you. All classes shows every supervisor's agenda, with her name.",
+      "supervision_scope_how": "In All classes you only conclude yours; the others show whether they were supervised.",
+      "supervision_classrooms_what": "The running classes assigned to you, with students, with the link of each Classroom and of the Meet.",
+      "supervision_classrooms_how": "Review recordings, announcements and materials every day. What you find goes to an incident or to criterion D of the next supervision: this list saves nothing.",
+      "supervision_blocks_what": "Each class goes in the block nearest its start time, and in the following ones that start before it ends.",
+      "supervision_blocks_how": "A supervised class is marked only on that day; the next day it shows up again to pick. Only running classes with students show, on their class day.",
+      "supervision_blocks_setting_what": "The times of the agenda's blocks, in Lima time. Each class goes in the block nearest its start.",
+      "supervision_blocks_setting_how": "Changing the blocks rearranges every supervisor's agenda from now on; supervisions already recorded do not change.",
+      "supervision_retire_what": "Takes the supervision out of the history and the counts. It is not erased from the database.",
+      "supervision_retire_how": "Frees the class and the date to be recorded again. It cannot be undone from the screen."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"
@@ -3626,7 +3640,8 @@
           "record_own": "Record class supervisions and correct one's own",
           "view_all": "See every supervisor's supervisions",
           "edit_all": "Correct any supervision",
-          "assign": "Assign supervisors the classes they supervise"
+          "assign": "Assign supervisors the classes they supervise",
+          "configure": "Edit the supervision time blocks"
         }
       },
       "new_profile": "New role",
@@ -4271,13 +4286,13 @@
         "not_found": "This supervision does not exist or is not yours.",
         "failed": "It could not be saved. Try again.",
         "supervisor_not_eligible": "This person cannot be given classes: their role does not record supervisions, or the account is blocked.",
-        "not_assignable": "One of the selected classes can no longer be assigned: it was closed, retired or deleted. Reload the page."
+        "not_assignable": "One of the selected classes can no longer be assigned: it was closed, retired or deleted. Reload the page.",
+        "blocks_invalid": "The blocks need one to 24 valid times."
       },
       "saved": "Changes saved.",
       "missing": "Still missing: {fields}",
       "submit_create": "Record supervision",
       "submit_edit": "Save changes",
-      "tab_supervisions": "Supervisions",
       "assign": {
         "tab": "Assignment",
         "load_error": "The class assignment could not be loaded.",
@@ -4310,6 +4325,55 @@
           "closed": "Closed"
         },
         "option_not_eligible": "{name} — no permission (remove only)"
+      },
+      "today": {
+        "tab": "Today",
+        "day_nav": "Agenda day",
+        "previous_day": "Previous day",
+        "next_day": "Next day",
+        "back_to_today": "Back to today",
+        "scope_mine": "My classes",
+        "scope_all": "All classes",
+        "load_error": "The day's agenda could not be loaded.",
+        "classrooms_title": "Classroom review",
+        "no_classrooms_mine": "You have no running classes assigned. Ask coordination to assign yours.",
+        "no_classrooms_all": "No running class has a supervisor assigned.",
+        "no_classroom": "No Classroom",
+        "classroom": "Classroom",
+        "classroom_module": "Classroom M{n}",
+        "meet": "Meet",
+        "no_meet": "No Meet",
+        "live_title": "Live supervision",
+        "no_classes": "— no classes —",
+        "supervised": "Supervised",
+        "view": "View",
+        "pending": "Pending",
+        "future_day": "Recorded on that day",
+        "conclude": "Conclude"
+      },
+      "history": {
+        "tab": "History",
+        "filter_month": "Class month",
+        "filter_teacher": "Teacher",
+        "all_teachers": "All teachers",
+        "apply": "Filter",
+        "clear": "Clear"
+      },
+      "settings": {
+        "tab": "Settings",
+        "load_error": "The time blocks could not be loaded.",
+        "blocks_title": "Supervision time blocks",
+        "block_n": "Block {n}",
+        "remove": "Remove",
+        "add": "Add block",
+        "save": "Save",
+        "saved": "Blocks saved."
+      },
+      "retire": {
+        "button": "Delete",
+        "confirm": "Delete this supervision?",
+        "yes": "Yes, delete",
+        "no": "Cancel"
       }
     }
   }

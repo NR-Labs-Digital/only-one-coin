@@ -5,6 +5,9 @@ import {
   emptyDraft,
   limaDayOf,
   missingFields,
+  parseDayParam,
+  prefilledDraft,
+  shiftDay,
   supervisionErrorOf,
   toggleDeviceIssue,
   type SupervisionDraft,
@@ -133,6 +136,7 @@ describe('supervisionErrorOf', () => {
     expect(supervisionErrorOf('supervision.not_found')).toBe('not_found')
     expect(supervisionErrorOf('supervision.supervisor_not_eligible')).toBe('supervisor_not_eligible')
     expect(supervisionErrorOf('supervision.module_run_not_assignable')).toBe('not_assignable')
+    expect(supervisionErrorOf('supervision.blocks_invalid')).toBe('blocks_invalid')
     expect(supervisionErrorOf(undefined)).toBe('failed')
   })
 })
@@ -142,5 +146,27 @@ describe('limaDayOf', () => {
     // 03:00 UTC on the 2nd is still 22:00 of the 1st in Lima.
     expect(limaDayOf(new Date('2026-12-02T03:00:00Z'))).toBe('2026-12-01')
     expect(limaDayOf(new Date('2026-12-02T05:00:00Z'))).toBe('2026-12-02')
+  })
+})
+
+describe('the agenda day (OOC-172)', () => {
+  it('keeps a real day and falls back to today otherwise', () => {
+    expect(parseDayParam('2026-11-28', '2026-12-01')).toBe('2026-11-28')
+    expect(parseDayParam('2026-02-30', '2026-12-01')).toBe('2026-12-01')
+    expect(parseDayParam('ontem', '2026-12-01')).toBe('2026-12-01')
+    expect(parseDayParam(undefined, '2026-12-01')).toBe('2026-12-01')
+  })
+
+  it('moves a day across months and years', () => {
+    expect(shiftDay('2026-12-01', -1)).toBe('2026-11-30')
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01')
+  })
+
+  it('prefills the class and the day from the agenda, never a future day', () => {
+    const draft = prefilledDraft('2026-12-01', 'r1', '2026-11-30')
+    expect(draft.classGroupModuleId).toBe('r1')
+    expect(draft.sessionDate).toBe('2026-11-30')
+    expect(prefilledDraft('2026-12-01', 'r1', '2026-12-05').sessionDate).toBe('2026-12-01')
+    expect(prefilledDraft('2026-12-01', undefined, 'garbage')).toEqual(emptyDraft('2026-12-01'))
   })
 })

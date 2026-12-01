@@ -1414,6 +1414,17 @@ export type {
   StaffAccountRef,
 } from "./supervision/Assignment.js";
 export type { ISupervisionAssignmentRepository } from "./supervision/ports/ISupervisionAssignmentRepository.js";
+// The supervisor's day (OOC-172)
+export {
+  blocksOfSlot,
+  buildAgenda,
+  hasClassOn,
+  weekdayOf,
+  type Agenda,
+  type AgendaEntry,
+  type AgendaRun,
+  type Weekday,
+} from "./supervision/agenda.js";
 export {
   ChangeSupervisionAssignmentsUseCase,
   ListAssignableRunsUseCase,
@@ -1423,16 +1434,23 @@ export {
 export {
   CorrectSupervisionUseCase,
   GetCurrentSupervisionFormUseCase,
+  GetSupervisionAgendaUseCase,
+  GetSupervisionBlocksUseCase,
   GetSupervisionUseCase,
   ListSupervisableModuleRunsUseCase,
+  ListSupervisionTeachersUseCase,
   ListSupervisionsUseCase,
+  MAX_SUPERVISION_BLOCKS,
   RecordSupervisionUseCase,
+  RetireSupervisionUseCase,
+  UpdateSupervisionBlocksUseCase,
   type CorrectSupervisionInput,
   type ListSupervisionsInput,
   type RecordSupervisionInput,
 } from "./supervision/SupervisionUseCases.js";
 export {
   SupervisionAlreadyRecordedError,
+  SupervisionBlocksInvalidError,
   SupervisionFieldInvalidError,
   SupervisionFormMissingError,
   SupervisionModuleRunNotAssignableError,
