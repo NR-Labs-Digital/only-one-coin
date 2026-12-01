@@ -152,6 +152,8 @@ describe("normalizeIncidentTypeFields", () => {
     [{ points: 2.5 }, "points"],
     [{ points: 101 }, "points"],
     [{ position: -1 }, "position"],
+    // GRAVE is a mark, not a number (OOC-214): a GRAVE type carries no points.
+    [{ grave: true, points: 3 }, "points"],
   ])("refuses %j", (overrides, path) => {
     expect(() => normalizeIncidentTypeFields({ name: "Otro", points: 2, grave: false, position: 1, ...overrides })).toThrow(
       expect.objectContaining({ path }),

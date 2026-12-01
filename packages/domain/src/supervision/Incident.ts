@@ -81,7 +81,8 @@ export function normalizeIncidentTypeFields(fields: IncidentTypeFields): Inciden
   if (name.length === 0 || name.length > MAX_INCIDENT_TYPE_NAME_LENGTH) {
     throw new SupervisionIncidentFieldInvalidError({ path: "name" });
   }
-  if (!isIntegerIn(fields.points, 0, MAX_INCIDENT_TYPE_POINTS)) {
+  // GRAVE is a mark, not a number (OOC-214): a GRAVE type carries no points.
+  if (!isIntegerIn(fields.points, 0, MAX_INCIDENT_TYPE_POINTS) || (fields.grave && fields.points !== 0)) {
     throw new SupervisionIncidentFieldInvalidError({ path: "points" });
   }
   if (!isIntegerIn(fields.position, 0, MAX_INCIDENT_TYPE_POSITION)) {
