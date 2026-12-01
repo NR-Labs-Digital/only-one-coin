@@ -4,6 +4,7 @@ import {
   classGroupModules,
   classGroups,
   courses,
+  supervisionAssignments,
   supervisionForms,
   supervisionScores,
   supervisions,
@@ -69,7 +70,8 @@ export class DrizzleSupervisionRepository implements ISupervisionRepository {
     return row ? toForm(row) : null;
   }
 
-  private runs(where: SQL) {
+  /** Supervisable runs with a live assignment for this supervisor (OOC-169). */
+  private runs(supervisorUserId: string, where: SQL) {
     return this.db
       .select({
         classGroupModuleId: classGroupModules.id,
@@ -88,16 +90,24 @@ export class DrizzleSupervisionRepository implements ISupervisionRepository {
       .innerJoin(courses, eq(courses.id, classGroups.courseId))
       .innerJoin(academicPeriods, eq(academicPeriods.id, classGroups.academicPeriodId))
       .innerJoin(teachers, eq(teachers.id, classGroupModules.teacherId))
+      .innerJoin(
+        supervisionAssignments,
+        and(
+          eq(supervisionAssignments.classGroupModuleId, classGroupModules.id),
+          eq(supervisionAssignments.supervisorUserId, supervisorUserId),
+          isNull(supervisionAssignments.deletedAt),
+        ),
+      )
       .where(and(supervisable, where));
   }
 
-  async supervisableRuns(): Promise<SupervisableModuleRun[]> {
-    const rows = await this.runs(sql`true`).orderBy(asc(teacherName), asc(classGroups.code), asc(classGroupModules.module));
+  async supervisableRuns(supervisorUserId: string): Promise<SupervisableModuleRun[]> {
+    const rows = await this.runs(supervisorUserId, sql`true`).orderBy(asc(teacherName), asc(classGroups.code), asc(classGroupModules.module));
     return rows.map((row) => ({ ...row, classGroupCode: row.classGroupCode, slots: row.slots as WeeklySlot[] }));
   }
 
-  async supervisableRun(classGroupModuleId: string): Promise<SupervisableModuleRun | null> {
-    const [row] = await this.runs(eq(classGroupModules.id, classGroupModuleId)).limit(1);
+  async supervisableRun(classGroupModuleId: string, supervisorUserId: string): Promise<SupervisableModuleRun | null> {
+    const [row] = await this.runs(supervisorUserId, eq(classGroupModules.id, classGroupModuleId)).limit(1);
     return row ? { ...row, classGroupCode: row.classGroupCode, slots: row.slots as WeeklySlot[] } : null;
   }
 

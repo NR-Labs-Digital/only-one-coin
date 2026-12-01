@@ -1,5 +1,14 @@
 import * as schema from "@ooc/db";
-import { academicPeriods, auditLog, classGroupModules, classGroups, courses, supervisionScores, teachers } from "@ooc/db";
+import {
+  academicPeriods,
+  auditLog,
+  classGroupModules,
+  classGroups,
+  courses,
+  supervisionAssignments,
+  supervisionScores,
+  teachers,
+} from "@ooc/db";
 import { SupervisionAlreadyRecordedError, type SupervisionFields } from "@ooc/domain";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, sql } from "drizzle-orm";
@@ -103,6 +112,11 @@ async function seed(tx: Db) {
     teacherId: ANA,
     slots: [{ weekday: "mon", startTime: "19:00", endTime: "20:30" }],
   });
+  // Both supervise the run (OOC-169): only an assigned run is supervisable.
+  await tx.insert(supervisionAssignments).values([
+    { supervisorUserId: MARIA, classGroupModuleId: RUN, assignedByUserId: MARIA },
+    { supervisorUserId: LUCIA, classGroupModuleId: RUN, assignedByUserId: MARIA },
+  ]);
 }
 
 const KEYS = ["A1", "A2", "A3", "B1", "B2", "B3", "C1", "D1", "D2", "D3", "D4", "E1", "E2", "E3", "E4"];
@@ -125,11 +139,36 @@ function fields(overrides: Partial<SupervisionFields> = {}): SupervisionFields {
 
 async function recorded(repo: DrizzleSupervisionRepository, supervisorUserId: string, overrides: Partial<SupervisionFields> = {}) {
   const form = (await repo.currentForm())!;
-  const run = (await repo.supervisableRun(RUN))!;
+  const run = (await repo.supervisableRun(RUN, supervisorUserId))!;
   return repo.create({ form, run, supervisorUserId, fields: fields(overrides) });
 }
 
 describe("DrizzleSupervisionRepository", () => {
+  it("offers a supervisor only the runs assigned to her (OOC-169)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionRepository(tx);
+      await tx
+        .update(supervisionAssignments)
+        .set({ deletedAt: new Date() })
+        .where(eq(supervisionAssignments.supervisorUserId, LUCIA));
+      expect(await repo.supervisableRun(RUN, LUCIA)).toBeNull();
+      expect((await repo.supervisableRuns(LUCIA)).map((run) => run.classGroupModuleId)).not.toContain(RUN);
+      expect(await repo.supervisableRun(RUN, MARIA)).not.toBeNull();
+    });
+  });
+
+  it("keeps a supervision readable and correctable after the assignment is taken back (OOC-169)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionRepository(tx);
+      const { id } = await recorded(repo, MARIA);
+      await tx.update(supervisionAssignments).set({ deletedAt: new Date() });
+      await repo.update({ id, actorId: MARIA, fields: fields({ arrival: "early" }), changed: ["arrival"] });
+      expect(await repo.findById(id)).toMatchObject({ arrival: "early", supervisorUserId: MARIA });
+    });
+  });
+
   it("reads the 2027 form seeded by the migration", async () => {
     const form = await new DrizzleSupervisionRepository(db).currentForm();
     expect(form?.version).toBe("2027");
@@ -140,7 +179,7 @@ describe("DrizzleSupervisionRepository", () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
       const repo = new DrizzleSupervisionRepository(tx);
-      expect(await repo.supervisableRun(RUN)).toMatchObject({
+      expect(await repo.supervisableRun(RUN, MARIA)).toMatchObject({
         classGroupCode: "A-16801",
         courseName: "Inglés (OOC-168)",
         periodName: "Diciembre (OOC-168)",
@@ -148,14 +187,14 @@ describe("DrizzleSupervisionRepository", () => {
         teacherName: "Ana Docente",
         module: 2,
       });
-      expect((await repo.supervisableRuns()).map((run) => run.classGroupModuleId)).toContain(RUN);
+      expect((await repo.supervisableRuns(MARIA)).map((run) => run.classGroupModuleId)).toContain(RUN);
 
       await tx.update(classGroups).set({ status: "finished" }).where(eq(classGroups.id, GROUP));
-      expect(await repo.supervisableRun(RUN)).not.toBeNull();
+      expect(await repo.supervisableRun(RUN, MARIA)).not.toBeNull();
 
       await tx.update(classGroups).set({ status: "closed" }).where(eq(classGroups.id, GROUP));
-      expect(await repo.supervisableRun(RUN)).toBeNull();
-      expect((await repo.supervisableRuns()).map((run) => run.classGroupModuleId)).not.toContain(RUN);
+      expect(await repo.supervisableRun(RUN, MARIA)).toBeNull();
+      expect((await repo.supervisableRuns(MARIA)).map((run) => run.classGroupModuleId)).not.toContain(RUN);
     });
   });
 
@@ -164,10 +203,10 @@ describe("DrizzleSupervisionRepository", () => {
       await seed(tx);
       const repo = new DrizzleSupervisionRepository(tx);
       await tx.update(classGroupModules).set({ teacherId: null }).where(eq(classGroupModules.id, RUN));
-      expect(await repo.supervisableRun(RUN)).toBeNull();
+      expect(await repo.supervisableRun(RUN, MARIA)).toBeNull();
       await tx.update(classGroupModules).set({ teacherId: ANA }).where(eq(classGroupModules.id, RUN));
       await tx.update(classGroups).set({ isDemo: true }).where(eq(classGroups.id, GROUP));
-      expect(await repo.supervisableRun(RUN)).toBeNull();
+      expect(await repo.supervisableRun(RUN, MARIA)).toBeNull();
     });
   });
 
