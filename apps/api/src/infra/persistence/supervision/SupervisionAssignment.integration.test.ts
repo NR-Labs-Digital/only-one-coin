@@ -252,4 +252,15 @@ describe("DrizzleSupervisionAssignmentRepository", () => {
       expect(await repo.staffAccount(MARIA)).toMatchObject({ name: "María Supervisora", role: "academic_supervisor" });
     });
   });
+
+  it("lists a blocked or eliminated supervisor as an inactive account", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionAssignmentRepository(tx);
+      await repo.change({ actorId: COORD, supervisorUserId: MARIA, add: [RUN], remove: [] });
+      await tx.execute(sql`update "user" set "banned" = true where "id" = ${MARIA}`);
+      const { items } = await repo.assignableRuns({ periodId: PERIOD, page: 1, pageSize: 50 });
+      expect(items[0]!.supervisors).toMatchObject([{ userId: MARIA, active: false }]);
+    });
+  });
 });

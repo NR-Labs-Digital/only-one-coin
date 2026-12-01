@@ -22,7 +22,12 @@ export interface AssignedSupervisor {
   name: string;
   role: Role;
   profileId: string | null;
-  /** Whether her cargo still holds `supervision.record_own` — set by the use case, never by the repository. */
+  /** The account is not blocked nor eliminated. */
+  active: boolean;
+  /**
+   * Whether she can still record: an active account whose cargo holds
+   * `supervision.record_own` — set by the use case, never by the repository.
+   */
   eligible: boolean;
 }
 

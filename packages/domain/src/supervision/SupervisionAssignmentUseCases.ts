@@ -42,7 +42,10 @@ export class ListAssignableRunsUseCase extends BaseUseCase<
       total: result.total,
       items: result.items.map((run) => ({
         ...run,
-        supervisors: run.supervisors.map((supervisor) => ({ ...supervisor, eligible: this.canSupervise(supervisor) })),
+        supervisors: run.supervisors.map((supervisor) => ({
+          ...supervisor,
+          eligible: supervisor.active && this.canSupervise(supervisor),
+        })),
       })),
     };
   }

@@ -3077,7 +3077,7 @@
       "supervision_no_students_what": "A turma ainda não tem nenhum aluno com vaga confirmada.",
       "supervision_no_students_how": "Você pode atribuí-la mesmo assim: ela entra na agenda da supervisora quando tiver alunos.",
       "supervision_not_eligible_what": "O cargo desta pessoa não registra mais supervisões, ou a conta dela foi bloqueada.",
-      "supervision_not_eligible_how": "A atribuição continua gravada, mas ela não consegue registrar nada. Tire a turma ou devolva a permissão ao cargo dela em Equipe."
+      "supervision_not_eligible_how": "A atribuição continua gravada, mas ela não consegue registrar nada. Escolha-a em Supervisora e toque em Tirar, ou devolva a permissão ao cargo dela em Equipe."
     },
     "payment_over_capacity": {
       "badge": "Acima do limite"
@@ -4308,7 +4308,8 @@
           "in_progress": "Em andamento",
           "finished": "Finalizada",
           "closed": "Fechada"
-        }
+        },
+        "option_not_eligible": "{name} — sem permissão (só tirar)"
       }
     }
   }

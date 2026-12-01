@@ -5,7 +5,12 @@ import { useTranslations } from 'next-intl'
 import { Link, usePathname, useRouter } from '@/i18n/navigation'
 import { slotsLabel } from '@/lib/backoffice/schedule'
 import { changeSupervisionAssignments } from '@/lib/backoffice/supervision-client'
-import type { AssignableRun, AssignableRunPage, SupervisorOption } from '@/lib/backoffice/supervision-shared'
+import {
+  supervisorPickerOptions,
+  type AssignableRun,
+  type AssignableRunPage,
+  type SupervisorOption,
+} from '@/lib/backoffice/supervision-shared'
 import type { SupervisionErrorKey } from '@/lib/backoffice/supervision-form'
 import { Card, EmptyState, StatusBadge } from '@/components/backoffice/ui'
 import { HelpHint } from '@/components/backoffice/help-hint'
@@ -82,7 +87,10 @@ export function AssignmentBoard({
   const toggleAll = () =>
     setSelected(allOnPage ? new Set() : new Set(board.items.map((run) => run.classGroupModuleId)))
 
-  const nameOf = useMemo(() => new Map(supervisors.map((s) => [s.userId, s.name])), [supervisors])
+  // Who can be assigned, then who is on this page without the permission — only to take runs back.
+  const pickerOptions = useMemo(() => supervisorPickerOptions(supervisors, board.items), [supervisors, board.items])
+  const nameOf = useMemo(() => new Map(pickerOptions.map((s) => [s.userId, s.name])), [pickerOptions])
+  const targetEligible = pickerOptions.find((option) => option.userId === target)?.eligible ?? false
 
   function apply(kind: 'add' | 'remove') {
     const ids = [...selected]
@@ -161,11 +169,13 @@ export function AssignmentBoard({
             </span>
             <select id="assign-target" className={inputClass} value={target} onChange={(event) => setTarget(event.target.value)}>
               <option value="">{t('supervision.assign.pick_supervisor')}</option>
-              {supervisors.map((supervisor) => (
+              {pickerOptions.map((supervisor) => (
                 <option key={supervisor.userId} value={supervisor.userId}>
-                  {supervisor.userId === currentUserId
-                    ? t('supervision.assign.you', { name: supervisor.name })
-                    : supervisor.name}
+                  {!supervisor.eligible
+                    ? t('supervision.assign.option_not_eligible', { name: supervisor.name })
+                    : supervisor.userId === currentUserId
+                      ? t('supervision.assign.you', { name: supervisor.name })
+                      : supervisor.name}
                 </option>
               ))}
             </select>
@@ -174,7 +184,7 @@ export function AssignmentBoard({
             <button
               type="button"
               className={`${buttonClass} bg-brand-blue text-white hover:bg-brand-blue-deep`}
-              disabled={pending || selected.size === 0 || !target}
+              disabled={pending || selected.size === 0 || !target || !targetEligible}
               onClick={() => apply('add')}
             >
               {t('supervision.assign.assign', { count: selected.size })}

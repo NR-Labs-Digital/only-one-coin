@@ -121,3 +121,31 @@ export interface AssignmentQuery {
   supervisorUserId?: string
   unassigned?: boolean
 }
+
+export interface SupervisorPickerOption {
+  userId: string
+  name: string
+  /** False = assigned on this page but no longer able to record: offered only to take runs back. */
+  eligible: boolean
+}
+
+/**
+ * The supervisor picker of the assignment board: who can be assigned, then
+ * who is assigned on the page but lost the permission or the account — so
+ * coordination can still take her runs back (the API never refuses a removal).
+ */
+export function supervisorPickerOptions(
+  supervisors: SupervisorOption[],
+  runs: AssignableRun[],
+): SupervisorPickerOption[] {
+  const options: SupervisorPickerOption[] = supervisors.map(({ userId, name }) => ({ userId, name, eligible: true }))
+  const seen = new Set(options.map((option) => option.userId))
+  for (const run of runs) {
+    for (const supervisor of run.supervisors) {
+      if (seen.has(supervisor.userId)) continue
+      seen.add(supervisor.userId)
+      options.push({ userId: supervisor.userId, name: supervisor.name, eligible: false })
+    }
+  }
+  return options
+}

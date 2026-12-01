@@ -58,6 +58,8 @@ export default async function SupervisionAssignmentsPage({
         </Card>
       ) : (
         <AssignmentBoard
+          // A new filter or page remounts the board: a selection never carries over runs no longer on screen.
+          key={`${periodId ?? ''}|${supervisorUserId ?? ''}|${unassigned}|${page}`}
           board={board}
           supervisors={supervisors}
           periods={(periods ?? []).map((period) => ({ id: period.id, name: period.name }))}

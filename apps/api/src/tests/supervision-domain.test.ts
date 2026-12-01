@@ -411,8 +411,8 @@ describe("supervision assignments (OOC-169)", () => {
     repo.runs = [
       assignableRun({
         supervisors: [
-          { userId: "maria", name: "María", role: "custom", profileId: "p-sup", eligible: true },
-          { userId: "bea", name: "Bea", role: "analyst", profileId: null, eligible: true },
+          { userId: "maria", name: "María", role: "custom", profileId: "p-sup", active: true, eligible: true },
+          { userId: "bea", name: "Bea", role: "analyst", profileId: null, active: true, eligible: true },
         ],
       }),
     ];
@@ -421,5 +421,16 @@ describe("supervision assignments (OOC-169)", () => {
       ["maria", true],
       ["bea", false],
     ]);
+  });
+
+  it("marks an assigned supervisor whose account was blocked or eliminated", async () => {
+    const repo = new InMemoryAssignments();
+    repo.runs = [
+      assignableRun({
+        supervisors: [{ userId: "lia", name: "Lía", role: "academic_supervisor", profileId: null, active: false, eligible: true }],
+      }),
+    ];
+    const result = await new ListAssignableRunsUseCase(repo, canSupervise).run({ page: 1, pageSize: 50 });
+    expect(result.items[0]!.supervisors[0]!.eligible).toBe(false);
   });
 });

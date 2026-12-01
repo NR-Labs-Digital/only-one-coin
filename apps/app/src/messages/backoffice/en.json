@@ -3077,7 +3077,7 @@
       "supervision_no_students_what": "The class has no student with a confirmed seat yet.",
       "supervision_no_students_how": "You can assign it anyway: it enters the supervisor's agenda once it has students.",
       "supervision_not_eligible_what": "This person's role no longer records supervisions, or the account was blocked.",
-      "supervision_not_eligible_how": "The assignment stays saved, but she cannot record anything. Remove the class or give the permission back to her role in Team."
+      "supervision_not_eligible_how": "The assignment stays saved, but she cannot record anything. Pick her under Supervisor and press Remove, or give the permission back to her role in Team."
     },
     "payment_over_capacity": {
       "badge": "Over capacity"
@@ -4308,7 +4308,8 @@
           "in_progress": "In progress",
           "finished": "Finished",
           "closed": "Closed"
-        }
+        },
+        "option_not_eligible": "{name} — no permission (remove only)"
       }
     }
   }

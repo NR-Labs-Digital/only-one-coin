@@ -219,9 +219,10 @@ export class DrizzleSupervisionAssignmentRepository implements ISupervisionAssig
   private async supervisorsOf(runIds: string[]): Promise<Map<string, AssignedSupervisor[]>> {
     const byRun = new Map<string, AssignedSupervisor[]>();
     if (runIds.length === 0) return byRun;
-    const result = await this.db.execute<StaffRow & { classGroupModuleId: string }>(sql`
+    const result = await this.db.execute<StaffRow & { classGroupModuleId: string; active: boolean }>(sql`
       select a.class_group_module_id as "classGroupModuleId", u."id" as "userId", u."name" as "name",
-             u."email" as "email", u."role" as "role", u."profile_id" as "profileId"
+             u."email" as "email", u."role" as "role", u."profile_id" as "profileId",
+             (u."deletedAt" is null and not coalesce(u."banned", false)) as "active"
       from ${supervisionAssignments} a
       join "user" u on u."id" = a.supervisor_user_id
       where a.deleted_at is null and a.class_group_module_id in (${sql.join(
@@ -232,7 +233,14 @@ export class DrizzleSupervisionAssignmentRepository implements ISupervisionAssig
     `);
     for (const row of result.rows) {
       const list = byRun.get(row.classGroupModuleId) ?? [];
-      list.push({ userId: row.userId, name: row.name, role: row.role, profileId: row.profileId, eligible: true });
+      list.push({
+        userId: row.userId,
+        name: row.name,
+        role: row.role,
+        profileId: row.profileId,
+        active: row.active,
+        eligible: true,
+      });
       byRun.set(row.classGroupModuleId, list);
     }
     return byRun;

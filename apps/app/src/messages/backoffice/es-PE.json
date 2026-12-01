@@ -3077,7 +3077,7 @@
       "supervision_no_students_what": "El aula todavía no tiene ningún alumno con vacante confirmada.",
       "supervision_no_students_how": "Puedes asignarla igual: entra en la agenda de la supervisora cuando tenga alumnos.",
       "supervision_not_eligible_what": "El cargo de esta persona ya no registra supervisiones, o su cuenta fue bloqueada.",
-      "supervision_not_eligible_how": "La asignación sigue guardada, pero no puede registrar nada. Quítale el aula o devuelve el permiso a su cargo en Equipo."
+      "supervision_not_eligible_how": "La asignación sigue guardada, pero no puede registrar nada. Elígela en Supervisora y pulsa Quitar, o devuelve el permiso a su cargo en Equipo."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"
@@ -4308,7 +4308,8 @@
           "in_progress": "En curso",
           "finished": "Finalizada",
           "closed": "Cerrada"
-        }
+        },
+        "option_not_eligible": "{name} — sin permiso (solo quitar)"
       }
     }
   }
