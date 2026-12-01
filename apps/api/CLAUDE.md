@@ -513,7 +513,20 @@ A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
   - **Blocos:** `platform_settings.supervision_blocks` (`text[]`, CHECK de 1 a 24 `HH:MM`), lida e gravada só pelo repositório de supervisão — fora do tipo `PlatformSettings` e da tela de Configuração geral. `UpdateSupervisionBlocksUseCase` tira espaços e repetidos e ordena; vazio, mais de 24 ou fora de `HH:MM` é 422 `supervision.blocks_invalid`. Bitácora `supervision.settings_updated` `{fields:["blocks"]}`, alvo `supervision_blocks`.
   - **Histórico:** `GET /supervisions/mine` e `GET /supervisions` aceitam `month` (`YYYY-MM`, pelo `session_date`) e `teacherId`; a segunda também `supervisorUserId`.
   - **Excluir:** `deleted_at` + `supervision.retired` `{supervisionId}` numa transação; o índice parcial libera o mesmo par supervisora × sub-turma × dia.
-- **Fora (outras tasks):** a incidência (OOC-173).
+- **Incidências (OOC-173, `0089`):**
+
+  | Rota | Permissão |
+  | --- | --- |
+  | `GET /supervision/incident-types` | `supervision.record_own` |
+  | `POST /supervision/incident-types` · `PUT`/`DELETE …/:id` | `supervision.configure` |
+  | `POST /supervision/incidents` | `supervision.record_own` |
+  | `GET /supervision/incidents/mine` · `GET /supervision/incidents` | `supervision.record_own` · `supervision.view_all` |
+  | `GET` / `PUT` / `DELETE /supervision/incidents/:id` | `supervision.record_own` (a de outra pessoa é 404 sem `view_all`/`edit_all` da sessão) |
+
+  - **Domínio** (`packages/domain/src/supervision/Incident.ts`, `SupervisionIncidentUseCases.ts`): `normalizeIncidentFields` trima o *¿Qué pasó?* (1–5.000) e recusa dia depois de hoje em Lima; `normalizeIncidentTypeFields` junta espaços do nome (1–200) e confere pontos (inteiro 0–100) e ordem (0–1000) — tetos contra erro de digitação, não regra. Registrar exige tipo vivo e docente ativo, não demo, e **congela** `points`/`grave` do tipo. Corrigir: tipo trocado → tipo vivo e recongela pelos valores atuais; tipo igual → mantém os congelados mesmo que o tipo tenha mudado; docente conferido só quando muda (uma incidência de quem saiu do quadro continua corrigível); sem mudança não grava. Nome de tipo comparado por `languageKey` (409 `supervision.incident_type_name_taken`); o último tipo vivo não se retira (409 `supervision.incident_type_last`). Erros 422: `incident_type_not_found`, `incident_teacher_not_eligible`, `incident_field_invalid` (com `path`), `incident_date_in_future`; 404 `incident_not_found`.
+  - **Lista:** filtros `month`, `teacherId`, `typeId` (e `recordedByUserId` em todas), 50 por página, data mais nova primeiro; `summary` = total, soma dos pontos congelados, quantas GRAVE, e agrupado por docente e por tipo — **sobre o filtro inteiro**, não a página. O `monthRange` é o mesmo das supervisões (`infra/persistence/supervision/monthRange.ts`).
+  - **Bitácora:** `supervision.incident.recorded` `{incidentId, teacherId}`, `.updated` `{incidentId, fields}`, `.retired` `{incidentId}`; `supervision.incident_type.created` `{typeId}`, `.updated` `{typeId, fields}`, `.retired` `{typeId}`. Nunca o texto.
+  - A agenda (`AgendaRun`) passou a trazer o `teacherId` da sub-turma, para o *Incidencia* de cada aula abrir com o docente.
 
 ## Restaurar backup (OOC-153, 27/11/2026)
 

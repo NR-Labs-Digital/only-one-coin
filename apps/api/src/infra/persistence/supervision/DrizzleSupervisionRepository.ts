@@ -30,6 +30,7 @@ import {
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { uniqueViolationOf } from "@/infra/persistence/document/DrizzleIssuedDocumentRepository.js";
+import { monthRange } from "./monthRange.js";
 
 /**
  * Class supervisions (OOC-168). The form version is append-only; a
@@ -57,13 +58,6 @@ const supervisable: SQL = and(
 const DEFAULT_BLOCKS = ["07:00", "09:30", "11:00", "16:30", "17:45", "19:00", "20:10", "21:20", "22:30"];
 
 const limaDay = (at: Date | null): string | null => (at === null ? null : limaDayAndHour(at).day);
-
-/** `YYYY-MM` → `[first day, first day of the next month)`. */
-function monthRange(month: string): [string, string] {
-  const [year, m] = month.split("-").map(Number);
-  const next = m === 12 ? `${year! + 1}-01` : `${year}-${String(m! + 1).padStart(2, "0")}`;
-  return [`${month}-01`, `${next}-01`];
-}
 
 const toForm = (row: typeof supervisionForms.$inferSelect): SupervisionForm => ({
   id: row.id,
@@ -230,6 +224,7 @@ export class DrizzleSupervisionRepository implements ISupervisionRepository {
         endsOn: classGroups.endsOn,
         courseName: courses.name,
         courseModules: courses.modules,
+        teacherId: teachers.id,
         teacherName,
         supervisorUserId: supervisionAssignments.supervisorUserId,
         supervisorName: sql<string>`(select u."name" from "user" u where u.id = ${supervisionAssignments.supervisorUserId})`,
@@ -252,6 +247,7 @@ export class DrizzleSupervisionRepository implements ISupervisionRepository {
       classGroupModuleId: row.run.id,
       classGroupCode: row.classGroupCode,
       courseName: row.courseName,
+      teacherId: row.teacherId,
       teacherName: row.teacherName,
       module: row.run.module,
       fullCourse: row.run.fullCourse,

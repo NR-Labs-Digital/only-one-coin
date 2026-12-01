@@ -2864,3 +2864,61 @@ export const supervisionAssignments = pgTable(
       .where(sql`${table.deletedAt} is null`),
   ],
 );
+
+// The kinds of incident a supervisor records outside the observed class
+// (OOC-173), edited by the supervision coordination. Points are a number,
+// GRAVE is a mark of its own (OOC-214 reads both). `name_key` is the name
+// compared without case, accents or extra spaces (`languageKey`), written by
+// the API: one live type per key. Retiring keeps the row — old incidents
+// still show its name.
+export const supervisionIncidentTypes = pgTable(
+  "supervision_incident_types",
+  {
+    id: uuidPk(),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    points: integer("points").notNull(),
+    grave: boolean("grave").notNull().default(false),
+    position: integer("position").notNull().default(0),
+    ...softDeletable(),
+  },
+  (table) => [
+    check("supervision_incident_types_points_check", sql`${table.points} between 0 and 100`),
+    check("supervision_incident_types_position_check", sql`${table.position} between 0 and 1000`),
+    check("supervision_incident_types_name_check", sql`length(${table.name}) between 1 and 200`),
+    uniqueIndex("supervision_incident_types_name_live_uidx")
+      .on(table.nameKey)
+      .where(sql`${table.deletedAt} is null`),
+  ],
+);
+
+// One incident (OOC-173): a teacher's lapse outside the observed class. The
+// type's points and GRAVE mark are frozen here when recorded — or when the
+// type is changed — so editing a type never rewrites past months. Corrected
+// in place, retired by `deleted_at`; the audit log never holds the text.
+export const supervisionIncidents = pgTable(
+  "supervision_incidents",
+  {
+    id: uuidPk(),
+    recordedByUserId: text("recorded_by_user_id").notNull(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    // The day it happened in Lima, not the day of the record: it decides the month.
+    incidentDate: date("incident_date", { mode: "string" }).notNull(),
+    typeId: uuid("type_id")
+      .notNull()
+      .references(() => supervisionIncidentTypes.id, { onDelete: "restrict" }),
+    points: integer("points").notNull(),
+    grave: boolean("grave").notNull(),
+    description: text("description").notNull(),
+    ...softDeletable(),
+  },
+  (table) => [
+    check("supervision_incidents_points_check", sql`${table.points} >= 0`),
+    check("supervision_incidents_description_check", sql`length(${table.description}) between 1 and 5000`),
+    index("supervision_incidents_teacher_day_idx").on(table.teacherId, table.incidentDate),
+    index("supervision_incidents_recorder_day_idx").on(table.recordedByUserId, table.incidentDate),
+    index("supervision_incidents_day_idx").on(table.incidentDate),
+  ],
+);

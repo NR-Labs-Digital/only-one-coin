@@ -9,7 +9,8 @@ import {
 } from '@/lib/backoffice/permissions'
 
 /**
- * The supervision section's tabs: *Hoy* (the day, OOC-172), *Historial*, the
+ * The supervision section's tabs: *Hoy* (the day, OOC-172), *Historial*,
+ * *Incidencias* (OOC-173), the
  * assignment board (OOC-169) and the time blocks (OOC-172), each for who may
  * open it. With a single tab the strip is left out.
  */
@@ -22,6 +23,7 @@ export async function SupervisionTabs() {
       ? [
           { href: '/backoffice/supervision', label: t('supervision.today.tab'), exact: true },
           { href: '/backoffice/supervision/history', label: t('supervision.history.tab') },
+          { href: '/backoffice/supervision/incidents', label: t('supervision.incidents.tab') },
         ]
       : []),
     ...(canAssignSupervision(staff)

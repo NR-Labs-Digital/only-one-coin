@@ -288,6 +288,13 @@ export const AUDIT_ACTIONS = {
   // The supervisor's day (OOC-172): a supervision retired, the time blocks changed.
   "supervision.retired": { key: "supervision_retired", entity: "platform", subject: "none" },
   "supervision.settings_updated": { key: "supervision_settings_updated", entity: "platform", subject: "none" },
+  // Supervision incidents and their types (OOC-173): ids and field names, never the text.
+  "supervision.incident.recorded": { key: "supervision_incident_recorded", entity: "platform", subject: "none" },
+  "supervision.incident.updated": { key: "supervision_incident_updated", entity: "platform", subject: "none" },
+  "supervision.incident.retired": { key: "supervision_incident_retired", entity: "platform", subject: "none" },
+  "supervision.incident_type.created": { key: "supervision_incident_type_created", entity: "platform", subject: "none" },
+  "supervision.incident_type.updated": { key: "supervision_incident_type_updated", entity: "platform", subject: "none" },
+  "supervision.incident_type.retired": { key: "supervision_incident_type_retired", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;

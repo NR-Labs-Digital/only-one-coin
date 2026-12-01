@@ -355,6 +355,7 @@ describe("the supervisor's day (OOC-172)", () => {
       expect(mine[0]).toMatchObject({
         classGroupModuleId: RUN,
         classGroupCode: "A-16801",
+        teacherId: ANA,
         teacherName: "Ana Docente",
         module: 2,
         classGroupStatus: "in_progress",

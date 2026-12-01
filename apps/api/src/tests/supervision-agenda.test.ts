@@ -19,6 +19,7 @@ function run(overrides: Partial<AgendaRun> = {}): AgendaRun {
     classGroupModuleId: "run-1",
     classGroupCode: "A-00042",
     courseName: "Inglés",
+    teacherId: "0195f5d2-0000-7000-8000-0000000173a1",
     teacherName: "Ana Ruiz",
     module: 2,
     fullCourse: false,

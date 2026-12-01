@@ -39,7 +39,17 @@ export default async function NewSupervisionPage({
       <Link href="/backoffice/supervision" className="text-sm font-semibold text-brand-blue hover:underline">
         {t('supervision.back')}
       </Link>
-      <PageHeader title={t('supervision.new_title')} />
+      <PageHeader
+        title={t('supervision.new_title')}
+        actions={
+          <Link
+            href="/backoffice/supervision/incidents/new"
+            className="inline-flex min-h-tap items-center rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-muted-foreground transition hover:text-ink"
+          >
+            {t('supervision.incidents.new')}
+          </Link>
+        }
+      />
       {form === null || runs === null ? (
         <Card className="p-4">
           <EmptyState icon="alert" title={t('supervision.load_error')} body={t('class_groups.load_error_body')} />

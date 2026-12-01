@@ -418,7 +418,13 @@
         "supervision_updated": "Supervisión de clase corregida",
         "supervision_assignment_changed": "Asignación de aulas a supervisora cambiada",
         "supervision_retired": "Supervisión de clase eliminada",
-        "supervision_settings_updated": "Bloques de horario de la supervisión cambiados"
+        "supervision_settings_updated": "Bloques de horario de la supervisión cambiados",
+        "supervision_incident_recorded": "Incidencia de docente registrada",
+        "supervision_incident_updated": "Incidencia de docente corregida",
+        "supervision_incident_retired": "Incidencia de docente eliminada",
+        "supervision_incident_type_created": "Tipo de incidencia creado",
+        "supervision_incident_type_updated": "Tipo de incidencia cambiado",
+        "supervision_incident_type_retired": "Tipo de incidencia retirado"
       },
       "field": {
         "first_name": "Nombre",
@@ -3091,7 +3097,20 @@
       "supervision_blocks_setting_what": "Las horas de los bloques de la agenda, en hora de Lima. Cada aula entra en el bloque más cercano a su inicio.",
       "supervision_blocks_setting_how": "Cambiar los bloques reordena la agenda de todas las supervisoras desde ahora; las supervisiones ya registradas no cambian.",
       "supervision_retire_what": "Saca la supervisión del historial y de las cuentas. No se borra de la base.",
-      "supervision_retire_how": "Libera el aula y la fecha para registrarla de nuevo. No se puede deshacer desde la pantalla."
+      "supervision_retire_how": "Libera el aula y la fecha para registrarla de nuevo. No se puede deshacer desde la pantalla.",
+      "supervision_incidents_what": "Las faltas de un docente fuera de la clase observada: no responde, la supervisión hizo su tarea, retrasos en notas, faltas de respeto.",
+      "supervision_incidents_how": "En Mis incidencias ves y corriges las tuyas; en Todas, si tu cargo lo permite, las de todos. Cada una suma los puntos de su tipo para el riesgo del docente.",
+      "supervision_incident_frozen_what": "Los puntos y la marca GRAVE quedaron guardados como eran el día del registro.",
+      "supervision_incident_frozen_how": "Cambiar el tipo en Configuración no cambia esta incidencia. Si la corriges a otro tipo, toma los valores actuales de ese tipo.",
+      "supervision_incident_date_what": "El día en que pasó, no el del registro: define el mes de la incidencia.",
+      "supervision_incident_type_what": "El tipo de falta. Cada uno suma puntos, o es GRAVE: una marca propia, que lleva directo al riesgo alto.",
+      "supervision_incident_type_how": "La coordinación de supervisión edita los tipos y sus puntos en Configuración.",
+      "supervision_incident_late_what": "La entrada tardía a la clase supervisada no se registra aquí.",
+      "supervision_incident_late_how": "Va en Hora de ingreso del formulario de supervisión, que ya la cuenta.",
+      "supervision_incident_summary_what": "Cuenta todas las incidencias del filtro, no solo las de esta página: por docente y por tipo, con la suma de puntos y cuántas son GRAVE.",
+      "supervision_incident_summary_how": "Los puntos son los guardados en cada incidencia, del día en que se registró.",
+      "supervision_incident_types_what": "La lista de tipos que se elige al registrar una incidencia, con sus puntos o la marca GRAVE.",
+      "supervision_incident_types_how": "Un cambio vale desde ahora: las incidencias registradas guardan sus puntos. Retirar un tipo lo saca de la lista, y las antiguas siguen mostrando su nombre."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"
@@ -4349,7 +4368,8 @@
         "view": "Ver",
         "pending": "Pendiente",
         "future_day": "Se registra ese día",
-        "conclude": "Concluir"
+        "conclude": "Concluir",
+        "incident": "Incidencia"
       },
       "history": {
         "tab": "Historial",
@@ -4374,6 +4394,71 @@
         "confirm": "¿Eliminar esta supervisión?",
         "yes": "Sí, eliminar",
         "no": "Cancelar"
+      },
+      "incidents": {
+        "tab": "Incidencias",
+        "tab_mine": "Mis incidencias",
+        "tab_all": "Todas",
+        "new": "Registrar incidencia",
+        "new_title": "Nueva incidencia",
+        "back": "← Incidencias",
+        "load_error": "No se pudieron cargar las incidencias.",
+        "detail_title": "Incidencia de {teacher}",
+        "recorded_by": "Registrada por {name} el {date}",
+        "field_date": "Fecha",
+        "field_teacher": "Docente",
+        "field_type": "Tipo",
+        "field_description": "¿Qué pasó?",
+        "pick_teacher": "Elige al docente",
+        "pick_type": "Elige el tipo",
+        "type_points": "{name} ({points, plural, one {# punto} other {# puntos}})",
+        "type_grave": "{name} (GRAVE)",
+        "grave": "GRAVE",
+        "points_n": "{points, plural, one {# punto} other {# puntos}}",
+        "submit_create": "Registrar incidencia",
+        "submit_edit": "Guardar cambios",
+        "retire_confirm": "¿Eliminar esta incidencia?",
+        "late_note": "La entrada tardía no es incidencia: va en Hora de ingreso de la supervisión.",
+        "filter_month": "Mes",
+        "filter_type": "Tipo",
+        "all_types": "Todos los tipos",
+        "filter_recorder": "Registrada por",
+        "all_recorders": "Todas las personas",
+        "summary_title": "{total, plural, one {# incidencia} other {# incidencias}} · {points, plural, one {# punto} other {# puntos}} · {grave} GRAVE",
+        "by_teacher": "Por docente",
+        "by_type": "Por tipo",
+        "summary_row_teacher": "{count} · {points} pts · {grave} GRAVE",
+        "summary_row_type": "{count} · {points} pts",
+        "empty_title": "Sin incidencias con este filtro",
+        "empty_body": "Cuando alguien registre una incidencia, aparecerá aquí.",
+        "col_date": "Fecha",
+        "col_teacher": "Docente",
+        "col_type": "Tipo",
+        "col_points": "Puntos",
+        "col_recorded_by": "Registrada por",
+        "col_what": "¿Qué pasó?",
+        "page_status": "Página {page} de {pages} · {total} incidencias",
+        "errors": {
+          "not_found": "Esta incidencia ya no existe o no es tuya.",
+          "type_not_found": "Ese tipo de incidencia fue retirado. Elige otro.",
+          "name_taken": "Ya hay un tipo con ese nombre.",
+          "last_type": "Tiene que quedar al menos un tipo de incidencia.",
+          "teacher_not_eligible": "Ese docente no está activo en el cuadro.",
+          "field_invalid": "Algún dato está fuera de rango. Revisa los campos.",
+          "date_in_future": "La fecha no puede ser posterior a hoy.",
+          "failed": "No se pudo guardar. Inténtalo de nuevo."
+        }
+      },
+      "incident_types": {
+        "title": "Tipos de incidencia",
+        "add_title": "Agregar tipo",
+        "field_name": "Nombre",
+        "field_points": "Puntos",
+        "field_position": "Orden",
+        "add": "Agregar",
+        "save": "Guardar",
+        "retire": "Retirar",
+        "load_error": "No se pudieron cargar los tipos de incidencia."
       }
     }
   }

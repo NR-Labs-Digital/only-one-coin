@@ -7,6 +7,15 @@ import {
   FileComplaintUseCase,
   CorrectSupervisionUseCase,
   ChangeSupervisionAssignmentsUseCase,
+  CorrectIncidentUseCase,
+  CreateIncidentTypeUseCase,
+  GetIncidentUseCase,
+  ListIncidentTypesUseCase,
+  ListIncidentsUseCase,
+  RecordIncidentUseCase,
+  RetireIncidentTypeUseCase,
+  RetireIncidentUseCase,
+  UpdateIncidentTypeUseCase,
   GetSupervisionAgendaUseCase,
   GetSupervisionBlocksUseCase,
   ListSupervisionTeachersUseCase,
@@ -340,6 +349,7 @@ import { DrizzleIssuedDocumentRepository } from "./infra/persistence/document/Dr
 import { DrizzleComplaintRepository } from "./infra/persistence/complaint/DrizzleComplaintRepository.js";
 import { DrizzleComplaintInboxRepository } from "./infra/persistence/complaint/DrizzleComplaintInboxRepository.js";
 import { DrizzleSupervisionRepository } from "./infra/persistence/supervision/DrizzleSupervisionRepository.js";
+import { DrizzleSupervisionIncidentRepository } from "./infra/persistence/supervision/DrizzleSupervisionIncidentRepository.js";
 import { DrizzleSupervisionAssignmentRepository } from "./infra/persistence/supervision/DrizzleSupervisionAssignmentRepository.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
 import { GradeRegisterRecordService } from "./documents/GradeRegisterRecordService.js";
@@ -424,6 +434,18 @@ export interface AppUseCases {
     updateBlocks: UpdateSupervisionBlocksUseCase;
     retire: RetireSupervisionUseCase;
     teachers: ListSupervisionTeachersUseCase;
+    /** Incidents and their types (OOC-173). */
+    incidents: {
+      types: ListIncidentTypesUseCase;
+      createType: CreateIncidentTypeUseCase;
+      updateType: UpdateIncidentTypeUseCase;
+      retireType: RetireIncidentTypeUseCase;
+      record: RecordIncidentUseCase;
+      get: GetIncidentUseCase;
+      correct: CorrectIncidentUseCase;
+      retire: RetireIncidentUseCase;
+      list: ListIncidentsUseCase;
+    };
     /** Who supervises which module run (OOC-169). */
     assignments: {
       supervisors: ListSupervisorsUseCase;
@@ -1271,6 +1293,20 @@ function buildContainer(): AppContainer {
           updateBlocks: new UpdateSupervisionBlocksUseCase(supervisions),
           retire: new RetireSupervisionUseCase(supervisions),
           teachers: new ListSupervisionTeachersUseCase(supervisions),
+          incidents: (() => {
+            const incidents = new DrizzleSupervisionIncidentRepository(db);
+            return {
+              types: new ListIncidentTypesUseCase(incidents),
+              createType: new CreateIncidentTypeUseCase(incidents),
+              updateType: new UpdateIncidentTypeUseCase(incidents),
+              retireType: new RetireIncidentTypeUseCase(incidents),
+              record: new RecordIncidentUseCase(incidents),
+              get: new GetIncidentUseCase(incidents),
+              correct: new CorrectIncidentUseCase(incidents),
+              retire: new RetireIncidentUseCase(incidents),
+              list: new ListIncidentsUseCase(incidents),
+            };
+          })(),
           assignments: (() => {
             const assignments = new DrizzleSupervisionAssignmentRepository(db);
             const canSupervise: CanSupervise = (subject) => staffAccess.has(subject, "supervision.record_own");

@@ -155,6 +155,7 @@ export interface AgendaEntry {
   classGroupModuleId: string
   classGroupCode: string
   courseName: string
+  teacherId: string
   teacherName: string
   module: number | null
   fullCourse: boolean
