@@ -31,6 +31,7 @@ export const PERMISSION_AREAS = [
   "grades",
   "teaching",
   "teachers",
+  "supervision",
   "emails",
   "complaints",
   "reports",
@@ -166,6 +167,13 @@ export const PERMISSION_CATALOG = [
   // The complaints book (OOC-58): reading the sheets, and taking and answering them.
   { key: "complaints.view", area: "complaints", access: "view", defaultRoles: ["master", "admin", "analyst", "support"] },
   { key: "complaints.answer", area: "complaints", access: "edit", defaultRoles: ["master", "admin", "support"] },
+
+  // Class supervision (OOC-168): recording one's own and correcting it, and
+  // coordination reading and correcting everyone's. A Supervisora is a role
+  // made in Equipo with `record_own` alone (CLAUDE.md §8).
+  { key: "supervision.record_own", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  { key: "supervision.view_all", area: "supervision", access: "view", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  { key: "supervision.edit_all", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
 
   // Dashboard, reports and the audit log.
   { key: "reports.dashboard", area: "reports", access: "view", defaultRoles: ["master", "admin", "analyst", "enrollment_supervisor", "academic_supervisor", "academic_assistant", "sales", "support"] },

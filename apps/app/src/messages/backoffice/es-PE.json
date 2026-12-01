@@ -412,7 +412,9 @@
         "classroom_account_password_viewed": "Contraseña de Classroom vista",
         "email_template_published": "Texto de correo publicado",
         "demo_access_created": "Cuenta demo creada",
-        "demo_access_revoked": "Cuenta demo revocada"
+        "demo_access_revoked": "Cuenta demo revocada",
+        "supervision_recorded": "Supervisión de clase registrada",
+        "supervision_updated": "Supervisión de clase corregida"
       },
       "field": {
         "first_name": "Nombre",
@@ -3498,7 +3500,8 @@
         "settings": "Configuración",
         "team": "Equipo",
         "account": "Cuenta propia",
-        "complaints": "Libro de Reclamaciones"
+        "complaints": "Libro de Reclamaciones",
+        "supervision": "Supervisión de clases"
       },
       "capability": {
         "students": {
@@ -3591,6 +3594,11 @@
         "complaints": {
           "view": "Ver el Libro de Reclamaciones: las hojas, el plazo y la respuesta",
           "answer": "Tomar y responder una hoja del Libro de Reclamaciones"
+        },
+        "supervision": {
+          "record_own": "Registrar supervisiones de clase y corregir las propias",
+          "view_all": "Ver las supervisiones de todas las supervisoras",
+          "edit_all": "Corregir cualquier supervisión"
         }
       },
       "new_profile": "Nuevo cargo",

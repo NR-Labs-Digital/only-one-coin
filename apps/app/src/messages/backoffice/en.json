@@ -412,7 +412,9 @@
         "classroom_account_password_viewed": "Classroom password seen",
         "email_template_published": "E-mail wording published",
         "demo_access_created": "Demo account created",
-        "demo_access_revoked": "Demo account revoked"
+        "demo_access_revoked": "Demo account revoked",
+        "supervision_recorded": "Class supervision recorded",
+        "supervision_updated": "Class supervision corrected"
       },
       "field": {
         "first_name": "First name",
@@ -3498,7 +3500,8 @@
         "settings": "Settings",
         "team": "Team",
         "account": "Own account",
-        "complaints": "Complaints Book"
+        "complaints": "Complaints Book",
+        "supervision": "Class supervision"
       },
       "capability": {
         "students": {
@@ -3591,6 +3594,11 @@
         "complaints": {
           "view": "See the Complaints Book: the sheets, the deadline and the answer",
           "answer": "Take and answer a Complaints Book sheet"
+        },
+        "supervision": {
+          "record_own": "Record class supervisions and correct one's own",
+          "view_all": "See every supervisor's supervisions",
+          "edit_all": "Correct any supervision"
         }
       },
       "new_profile": "New role",
