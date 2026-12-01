@@ -19,6 +19,7 @@ import {
   canViewPermissionMatrix,
   canViewPayments,
   canViewComplaints,
+  canAssignSupervision,
   canRecordSupervision,
   canViewAllSupervisions,
 } from '@/lib/backoffice/permissions'
@@ -187,7 +188,8 @@ export default async function BackofficePanelLayout({
         /* Class supervision (OOC-168): the supervisors' own work, apart from
            Académico — a Supervisora sees this entry and nothing else of the
            section. */
-        ...(flags['backoffice.supervision'] && (canRecordSupervision(staff) || canViewAllSupervisions(staff))
+        ...(flags['backoffice.supervision'] &&
+        (canRecordSupervision(staff) || canViewAllSupervisions(staff) || canAssignSupervision(staff))
           ? [
               {
                 key: 'supervision' as const,

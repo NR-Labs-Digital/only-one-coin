@@ -31,3 +31,26 @@ export function recordSupervision(classGroupModuleId: string, body: SupervisionB
 export function correctSupervision(id: string, body: SupervisionBody) {
   return write(`supervisions/${encodeURIComponent(id)}`, 'PUT', body)
 }
+
+/** Assigns runs to a supervisor and takes others back (OOC-169); answers what changed. */
+export async function changeSupervisionAssignments(
+  supervisorUserId: string,
+  add: string[],
+  remove: string[],
+): Promise<{ ok: true; added: string[]; removed: string[] } | { ok: false; error: SupervisionErrorKey }> {
+  try {
+    const response = await fetch('/api/v1/supervision/assignments', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ supervisorUserId, add, remove }),
+    })
+    if (response.ok) {
+      const body = (await response.json()) as { added: string[]; removed: string[] }
+      return { ok: true, added: body.added, removed: body.removed }
+    }
+    const failure = (await response.json().catch(() => null)) as { reason?: string } | null
+    return { ok: false, error: supervisionErrorOf(failure?.reason) }
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}

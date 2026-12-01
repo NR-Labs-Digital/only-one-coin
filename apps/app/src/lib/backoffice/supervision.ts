@@ -1,5 +1,13 @@
 import { apiFetch } from './api-client'
-import type { SupervisionDetail, SupervisionFormDef, SupervisionPage, SupervisableRun } from './supervision-shared'
+import type {
+  AssignableRunPage,
+  AssignmentQuery,
+  SupervisionDetail,
+  SupervisionFormDef,
+  SupervisionPage,
+  SupervisableRun,
+  SupervisorOption,
+} from './supervision-shared'
 
 /**
  * Class supervision (OOC-168), read on the server from apps/api. Null means
@@ -44,6 +52,20 @@ export async function getSupervision(id: string): Promise<SupervisionDetail | 'n
   } catch {
     return null
   }
+}
+
+/** The accounts coordination may assign runs to (OOC-169, `supervision.assign`). */
+export async function listSupervisors(): Promise<SupervisorOption[] | null> {
+  return (await read<{ items: SupervisorOption[] }>('/api/v1/supervision/supervisors'))?.items ?? null
+}
+
+/** The assignment board (OOC-169): assignable runs with their supervisors. */
+export function listSupervisionAssignments(query: AssignmentQuery): Promise<AssignableRunPage | null> {
+  const params = new URLSearchParams({ page: String(query.page) })
+  if (query.periodId) params.set('periodId', query.periodId)
+  if (query.supervisorUserId) params.set('supervisorUserId', query.supervisorUserId)
+  if (query.unassigned) params.set('unassigned', 'true')
+  return read<AssignableRunPage>(`/api/v1/supervision/assignments?${params.toString()}`)
 }
 
 export * from './supervision-shared'

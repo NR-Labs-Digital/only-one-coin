@@ -140,6 +140,8 @@ export type SupervisionErrorKey =
   | 'field_invalid'
   | 'already_recorded'
   | 'not_found'
+  | 'supervisor_not_eligible'
+  | 'not_assignable'
   | 'failed'
 
 export function supervisionErrorOf(reason: string | undefined): SupervisionErrorKey {
@@ -156,6 +158,10 @@ export function supervisionErrorOf(reason: string | undefined): SupervisionError
       return 'already_recorded'
     case 'supervision.not_found':
       return 'not_found'
+    case 'supervision.supervisor_not_eligible':
+      return 'supervisor_not_eligible'
+    case 'supervision.module_run_not_assignable':
+      return 'not_assignable'
     default:
       return 'failed'
   }

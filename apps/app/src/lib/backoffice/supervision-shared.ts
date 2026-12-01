@@ -78,3 +78,46 @@ export interface SupervisionPage {
   page: number
   pageSize: number
 }
+
+/** A staff account coordination may assign module runs to (OOC-169). */
+export interface SupervisorOption {
+  userId: string
+  name: string
+  email: string
+}
+
+export type AssignableRunStatus = 'draft' | 'enrolling' | 'in_progress' | 'finished' | 'closed'
+
+/** A module run on the assignment board, with its live supervisors. */
+export interface AssignableRun {
+  classGroupModuleId: string
+  classGroupId: string
+  classGroupCode: string
+  classGroupStatus: AssignableRunStatus
+  courseName: string
+  periodId: string
+  periodName: string
+  teacherId: string | null
+  teacherName: string | null
+  module: number | null
+  fullCourse: boolean
+  slots: WeeklySlotItem[]
+  /** Confirmed seats; 0 shows "Sin alumnos". */
+  studentCount: number
+  /** `eligible: false` = her cargo no longer records supervisions. */
+  supervisors: { userId: string; name: string; eligible: boolean }[]
+}
+
+export interface AssignableRunPage {
+  items: AssignableRun[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AssignmentQuery {
+  page: number
+  periodId?: string
+  supervisorUserId?: string
+  unassigned?: boolean
+}

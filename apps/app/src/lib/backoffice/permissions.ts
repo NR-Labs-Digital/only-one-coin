@@ -213,6 +213,11 @@ export function canRecordSupervision(staff: StaffAccess): boolean {
   return has(staff, 'supervision.record_own')
 }
 
+/** Who assigns module runs to supervisors (OOC-169, `supervision.assign`). */
+export function canAssignSupervision(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.assign')
+}
+
 /** Who reads every supervisor's supervisions (`supervision.view_all`). */
 export function canViewAllSupervisions(staff: StaffAccess): boolean {
   return has(staff, 'supervision.view_all')
