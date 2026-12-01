@@ -91,3 +91,15 @@ export class SupervisionModuleRunNotAssignableError extends UnableToProcessEntry
     });
   }
 }
+
+/** The time blocks are empty, too many, or not `HH:MM` (OOC-172). */
+export class SupervisionBlocksInvalidError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "supervision.blocks_invalid",
+      message: "The time blocks need one to 24 times, each as HH:MM.",
+      path: "blocks",
+      ...params,
+    });
+  }
+}

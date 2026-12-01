@@ -2265,6 +2265,14 @@ export const platformSettings = pgTable(
     // OOC-180: hours after the module's end date to send the grade register
     // to review before it reads "out of time". 48 today.
     gradeSubmissionHours: integer("grade_submission_hours").notNull().default(48),
+    // The supervisor's time blocks (OOC-172), Lima `HH:MM`: a class goes in
+    // the block nearest its start. Edited by the supervision coordination
+    // (`supervision.configure`), read and written by the supervision
+    // repository only — not part of the PlatformSettings screen.
+    supervisionBlocks: text("supervision_blocks")
+      .array()
+      .notNull()
+      .default(sql`'{07:00,09:30,11:00,16:30,17:45,19:00,20:10,21:20,22:30}'::text[]`),
     // OOC-58: business days (Monday to Friday in Lima, no holidays yet) the
     // company has to answer a complaints book sheet. 15 is DS 101-2022-PCM's
     // rule, to be confirmed with the owner.
@@ -2311,6 +2319,10 @@ export const platformSettings = pgTable(
     check(
       "platform_settings_grade_submission_hours_check",
       sql`${table.gradeSubmissionHours} between 1 and 720`,
+    ),
+    check(
+      "platform_settings_supervision_blocks_check",
+      sql`cardinality(${table.supervisionBlocks}) between 1 and 24 and array_to_string(${table.supervisionBlocks}, ',') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$'`,
     ),
     check(
       "platform_settings_complaint_response_business_days_check",

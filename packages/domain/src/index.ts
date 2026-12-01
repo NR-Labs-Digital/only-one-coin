@@ -1434,16 +1434,23 @@ export {
 export {
   CorrectSupervisionUseCase,
   GetCurrentSupervisionFormUseCase,
+  GetSupervisionAgendaUseCase,
+  GetSupervisionBlocksUseCase,
   GetSupervisionUseCase,
   ListSupervisableModuleRunsUseCase,
+  ListSupervisionTeachersUseCase,
   ListSupervisionsUseCase,
+  MAX_SUPERVISION_BLOCKS,
   RecordSupervisionUseCase,
+  RetireSupervisionUseCase,
+  UpdateSupervisionBlocksUseCase,
   type CorrectSupervisionInput,
   type ListSupervisionsInput,
   type RecordSupervisionInput,
 } from "./supervision/SupervisionUseCases.js";
 export {
   SupervisionAlreadyRecordedError,
+  SupervisionBlocksInvalidError,
   SupervisionFieldInvalidError,
   SupervisionFormMissingError,
   SupervisionModuleRunNotAssignableError,

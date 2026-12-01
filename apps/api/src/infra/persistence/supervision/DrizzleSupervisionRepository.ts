@@ -4,6 +4,8 @@ import {
   classGroupModules,
   classGroups,
   courses,
+  enrollments,
+  platformSettings,
   supervisionAssignments,
   supervisionForms,
   supervisionScores,
@@ -12,6 +14,10 @@ import {
 } from "@ooc/db";
 import {
   SupervisionAlreadyRecordedError,
+  classroomLinksOf,
+  limaDayAndHour,
+  type AgendaRun,
+  type ClassGroupStatus,
   type ISupervisionRepository,
   type SupervisableModuleRun,
   type SupervisionArrival,
@@ -21,7 +27,7 @@ import {
   type SupervisionRecord,
   type WeeklySlot,
 } from "@ooc/domain";
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { uniqueViolationOf } from "@/infra/persistence/document/DrizzleIssuedDocumentRepository.js";
 
@@ -46,6 +52,18 @@ const supervisable: SQL = and(
   isNull(classGroupModules.deletedAt),
   isNotNull(classGroupModules.teacherId),
 )!;
+
+/** The default time blocks (OOC-172) — migration 0088's column default; answers only if the settings row is missing. */
+const DEFAULT_BLOCKS = ["07:00", "09:30", "11:00", "16:30", "17:45", "19:00", "20:10", "21:20", "22:30"];
+
+const limaDay = (at: Date | null): string | null => (at === null ? null : limaDayAndHour(at).day);
+
+/** `YYYY-MM` → `[first day, first day of the next month)`. */
+function monthRange(month: string): [string, string] {
+  const [year, m] = month.split("-").map(Number);
+  const next = m === 12 ? `${year! + 1}-01` : `${year}-${String(m! + 1).padStart(2, "0")}`;
+  return [`${month}-01`, `${next}-01`];
+}
 
 const toForm = (row: typeof supervisionForms.$inferSelect): SupervisionForm => ({
   id: row.id,
@@ -177,18 +195,144 @@ export class DrizzleSupervisionRepository implements ISupervisionRepository {
 
   async list(input: {
     supervisorUserId: string | null;
+    month?: string;
+    teacherId?: string;
     page: number;
     pageSize: number;
   }): Promise<{ items: SupervisionRecord[]; total: number }> {
+    const range = input.month === undefined ? null : monthRange(input.month);
     const where = and(
       isNull(supervisions.deletedAt),
       input.supervisorUserId === null ? undefined : eq(supervisions.supervisorUserId, input.supervisorUserId),
+      input.teacherId === undefined ? undefined : eq(supervisions.teacherId, input.teacherId),
+      range === null ? undefined : and(gte(supervisions.sessionDate, range[0]), lt(supervisions.sessionDate, range[1])),
     )!;
     const [items, [totals]] = await Promise.all([
       this.records(where, input.pageSize, (input.page - 1) * input.pageSize),
       this.db.select({ total: count() }).from(supervisions).where(where),
     ]);
     return { items, total: totals?.total ?? 0 };
+  }
+
+  async agendaRuns(supervisorUserId: string | null): Promise<AgendaRun[]> {
+    const studentCount = sql<number>`(
+      select count(*)::int from ${enrollments} e
+      where e.class_group_module_id = ${classGroupModules.id}
+        and e.seat_status = 'confirmed'
+        and e.deleted_at is null
+    )`;
+    const rows = await this.db
+      .select({
+        run: classGroupModules,
+        classGroupCode: classGroups.code,
+        classGroupStatus: classGroups.status,
+        startsOn: classGroups.startsOn,
+        endsOn: classGroups.endsOn,
+        courseName: courses.name,
+        courseModules: courses.modules,
+        teacherName,
+        supervisorUserId: supervisionAssignments.supervisorUserId,
+        supervisorName: sql<string>`(select u."name" from "user" u where u.id = ${supervisionAssignments.supervisorUserId})`,
+        studentCount,
+      })
+      .from(supervisionAssignments)
+      .innerJoin(classGroupModules, eq(classGroupModules.id, supervisionAssignments.classGroupModuleId))
+      .innerJoin(classGroups, eq(classGroups.id, classGroupModules.classGroupId))
+      .innerJoin(courses, eq(courses.id, classGroups.courseId))
+      .innerJoin(teachers, eq(teachers.id, classGroupModules.teacherId))
+      .where(
+        and(
+          supervisable,
+          isNull(supervisionAssignments.deletedAt),
+          supervisorUserId === null ? undefined : eq(supervisionAssignments.supervisorUserId, supervisorUserId),
+        ),
+      )
+      .orderBy(asc(classGroups.code), asc(classGroupModules.module), asc(supervisionAssignments.supervisorUserId));
+    return rows.map((row) => ({
+      classGroupModuleId: row.run.id,
+      classGroupCode: row.classGroupCode,
+      courseName: row.courseName,
+      teacherName: row.teacherName,
+      module: row.run.module,
+      fullCourse: row.run.fullCourse,
+      slots: row.run.slots as WeeklySlot[],
+      classGroupStatus: row.classGroupStatus as ClassGroupStatus,
+      startsOn: limaDay(row.startsOn),
+      endsOn: limaDay(row.endsOn),
+      moduleEndsOn: row.run.moduleEndsOn,
+      studentCount: row.studentCount,
+      classroomLinks: classroomLinksOf(row.run, row.courseModules),
+      meetUrl: row.run.meetUrl,
+      supervisorUserId: row.supervisorUserId,
+      supervisorName: row.supervisorName,
+    }));
+  }
+
+  async supervisionsOn(
+    day: string,
+    supervisorUserId: string | null,
+  ): Promise<{ id: string; supervisorUserId: string; classGroupModuleId: string }[]> {
+    return this.db
+      .select({
+        id: supervisions.id,
+        supervisorUserId: supervisions.supervisorUserId,
+        classGroupModuleId: supervisions.classGroupModuleId,
+      })
+      .from(supervisions)
+      .where(
+        and(
+          isNull(supervisions.deletedAt),
+          eq(supervisions.sessionDate, day),
+          supervisorUserId === null ? undefined : eq(supervisions.supervisorUserId, supervisorUserId),
+        ),
+      );
+  }
+
+  async blocks(): Promise<string[]> {
+    const [row] = await this.db.select({ blocks: platformSettings.supervisionBlocks }).from(platformSettings).limit(1);
+    return row?.blocks ?? DEFAULT_BLOCKS;
+  }
+
+  async setBlocks(input: { actorId: string; blocks: string[] }): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(platformSettings)
+        .values({ id: true, supervisionBlocks: input.blocks, updatedBy: input.actorId })
+        .onConflictDoUpdate({
+          target: platformSettings.id,
+          set: { supervisionBlocks: input.blocks, updatedBy: input.actorId, updatedAt: sql`now()` },
+        });
+      await tx.insert(auditLog).values({
+        actorId: input.actorId,
+        action: "supervision.settings_updated",
+        // The column, as the platform settings' own entries name theirs.
+        targetId: "supervision_blocks",
+        metadata: { fields: ["blocks"] },
+      });
+    });
+  }
+
+  async retire(input: { id: string; actorId: string }): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(supervisions)
+        .set({ deletedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(supervisions.id, input.id), isNull(supervisions.deletedAt)));
+      await tx.insert(auditLog).values({
+        actorId: input.actorId,
+        action: "supervision.retired",
+        targetId: input.id,
+        metadata: { supervisionId: input.id },
+      });
+    });
+  }
+
+  async teachers(): Promise<{ id: string; name: string }[]> {
+    return this.db
+      .select({ id: teachers.id, name: teacherName })
+      .from(teachers)
+      .where(and(eq(teachers.status, "active"), eq(teachers.isDemo, false), isNull(teachers.deletedAt)))
+      .orderBy(asc(teacherName));
   }
 
   private async records(where: SQL, limit: number, offset: number): Promise<SupervisionRecord[]> {
