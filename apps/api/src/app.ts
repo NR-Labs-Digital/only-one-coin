@@ -109,6 +109,18 @@ import {
   updateSupervisionSettingsRoute,
 } from "@/http/supervision/SupervisionAgendaRoutes.js";
 import {
+  correctIncidentRoute,
+  createIncidentTypeRoute,
+  getIncidentRoute,
+  listAllIncidentsRoute,
+  listIncidentTypesRoute,
+  listOwnIncidentsRoute,
+  recordIncidentRoute,
+  retireIncidentRoute,
+  retireIncidentTypeRoute,
+  updateIncidentTypeRoute,
+} from "@/http/supervision/SupervisionIncidentRoutes.js";
+import {
   changeSupervisionAssignmentsRoute,
   listSupervisionAssignmentsRoute,
   listSupervisorsRoute,
@@ -402,6 +414,17 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(getSupervisionSettingsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateSupervisionSettingsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionTeachersRoute);
+        // Supervision incidents (OOC-173).
+        instance.withTypeProvider<ZodTypeProvider>().route(listIncidentTypesRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(createIncidentTypeRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateIncidentTypeRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(retireIncidentTypeRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(recordIncidentRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listOwnIncidentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listAllIncidentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getIncidentRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(correctIncidentRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(retireIncidentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listPortalIssuedDocumentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadPortalIssuedDocumentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(openTeacherContractRoute);
