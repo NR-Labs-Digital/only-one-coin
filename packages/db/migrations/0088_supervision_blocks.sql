@@ -1,0 +1,2 @@
+ALTER TABLE "platform_settings" ADD COLUMN "supervision_blocks" text[] DEFAULT '{07:00,09:30,11:00,16:30,17:45,19:00,20:10,21:20,22:30}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "platform_settings" ADD CONSTRAINT "platform_settings_supervision_blocks_check" CHECK (cardinality("platform_settings"."supervision_blocks") between 1 and 24 and array_to_string("platform_settings"."supervision_blocks", ',') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*$');

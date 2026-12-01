@@ -99,7 +99,15 @@ import {
   listOwnSupervisionsRoute,
   listSupervisableRunsRoute,
   recordSupervisionRoute,
+  retireSupervisionRoute,
 } from "@/http/supervision/SupervisionRoutes.js";
+import {
+  getAllSupervisionAgendaRoute,
+  getOwnSupervisionAgendaRoute,
+  getSupervisionSettingsRoute,
+  listSupervisionTeachersRoute,
+  updateSupervisionSettingsRoute,
+} from "@/http/supervision/SupervisionAgendaRoutes.js";
 import {
   changeSupervisionAssignmentsRoute,
   listSupervisionAssignmentsRoute,
@@ -387,6 +395,13 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(listSupervisorsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionAssignmentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(changeSupervisionAssignmentsRoute);
+        // The supervisor's day (OOC-172).
+        instance.withTypeProvider<ZodTypeProvider>().route(retireSupervisionRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getOwnSupervisionAgendaRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getAllSupervisionAgendaRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getSupervisionSettingsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateSupervisionSettingsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionTeachersRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listPortalIssuedDocumentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadPortalIssuedDocumentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(openTeacherContractRoute);

@@ -1,5 +1,10 @@
 import {
   ChangeSupervisionAssignmentsUseCase,
+  GetSupervisionAgendaUseCase,
+  RetireSupervisionUseCase,
+  SupervisionBlocksInvalidError,
+  UpdateSupervisionBlocksUseCase,
+  type AgendaRun,
   CorrectSupervisionUseCase,
   ListAssignableRunsUseCase,
   ListSupervisorsUseCase,
@@ -230,6 +235,35 @@ class InMemorySupervisions implements ISupervisionRepository {
   list() {
     return Promise.resolve({ items: [...this.records.values()], total: this.records.size });
   }
+  // The supervisor's day (OOC-172).
+  storedBlocks = ["19:00", "07:00"];
+  blockWrites: { actorId: string; blocks: string[] }[] = [];
+  retired: { id: string; actorId: string }[] = [];
+  agendaCalls: (string | null)[] = [];
+  dayCalls: { day: string; supervisorUserId: string | null }[] = [];
+  agendaRunList: AgendaRun[] = [];
+  agendaRuns(supervisorUserId: string | null) {
+    this.agendaCalls.push(supervisorUserId);
+    return Promise.resolve(this.agendaRunList);
+  }
+  supervisionsOn(day: string, supervisorUserId: string | null) {
+    this.dayCalls.push({ day, supervisorUserId });
+    return Promise.resolve([]);
+  }
+  blocks() {
+    return Promise.resolve(this.storedBlocks);
+  }
+  setBlocks(input: { actorId: string; blocks: string[] }) {
+    this.blockWrites.push(input);
+    return Promise.resolve();
+  }
+  retire(input: { id: string; actorId: string }) {
+    this.retired.push(input);
+    return Promise.resolve();
+  }
+  teachers() {
+    return Promise.resolve([]);
+  }
 }
 
 describe("supervision use cases", () => {
@@ -432,5 +466,47 @@ describe("supervision assignments (OOC-169)", () => {
     ];
     const result = await new ListAssignableRunsUseCase(repo, canSupervise).run({ page: 1, pageSize: 50 });
     expect(result.items[0]!.supervisors[0]!.eligible).toBe(false);
+  });
+});
+
+describe("the supervisor's day (OOC-172)", () => {
+  it("updates the blocks sorted and without repeats", async () => {
+    const repo = new InMemorySupervisions();
+    const result = await new UpdateSupervisionBlocksUseCase(repo).run({ actorId: "coord", blocks: [" 19:00", "07:00", "19:00"] });
+    expect(result).toEqual(["07:00", "19:00"]);
+    expect(repo.blockWrites).toEqual([{ actorId: "coord", blocks: ["07:00", "19:00"] }]);
+  });
+
+  it.each([[[]], [["7:00"]], [["24:00"]], [["07:00", "x"]]])("refuses the block list %j", async (blocks) => {
+    const repo = new InMemorySupervisions();
+    await expect(new UpdateSupervisionBlocksUseCase(repo).run({ actorId: "coord", blocks })).rejects.toBeInstanceOf(
+      SupervisionBlocksInvalidError,
+    );
+    expect(repo.blockWrites).toEqual([]);
+  });
+
+  it("refuses retiring someone else's supervision without edit_all", async () => {
+    const repo = new InMemorySupervisions();
+    repo.records.set(record().id, record());
+    const retire = new RetireSupervisionUseCase(repo);
+    await expect(retire.run({ id: record().id, actorId: "lucia", canEditAll: false })).rejects.toBeInstanceOf(
+      SupervisionNotFoundError,
+    );
+    expect(repo.retired).toEqual([]);
+    await retire.run({ id: record().id, actorId: "coord", canEditAll: true });
+    expect(repo.retired).toEqual([{ id: record().id, actorId: "coord" }]);
+  });
+
+  it("builds the agenda for today in Lima by default, with the stored blocks", async () => {
+    const repo = new InMemorySupervisions();
+    // 03:00 UTC on 2 December is still 1 December in Lima.
+    const agenda = await new GetSupervisionAgendaUseCase(repo, () => new Date("2026-12-02T03:00:00.000Z")).run({
+      supervisorUserId: "maria",
+    });
+    expect(agenda.day).toBe("2026-12-01");
+    expect(agenda.today).toBe("2026-12-01");
+    expect(agenda.blocks.map((block) => block.time)).toEqual(["07:00", "19:00"]);
+    expect(repo.agendaCalls).toEqual(["maria"]);
+    expect(repo.dayCalls).toEqual([{ day: "2026-12-01", supervisorUserId: "maria" }]);
   });
 });

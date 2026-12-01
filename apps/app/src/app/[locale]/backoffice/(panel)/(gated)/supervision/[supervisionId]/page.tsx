@@ -8,6 +8,7 @@ import { draftOf, limaDayOf } from '@/lib/backoffice/supervision-form'
 import { formatDateTime, type Locale } from '@/lib/format'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { SupervisionForm } from '../supervision-form'
+import { RetireSupervisionButton } from './retire-button'
 
 /**
  * One class supervision (OOC-168): editable by its supervisor and by who
@@ -31,7 +32,7 @@ export default async function SupervisionDetailPage({
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/backoffice/supervision" className="text-sm font-semibold text-brand-blue hover:underline">
+      <Link href="/backoffice/supervision/history" className="text-sm font-semibold text-brand-blue hover:underline">
         {t('supervision.back')}
       </Link>
       {detail === null ? (
@@ -40,7 +41,10 @@ export default async function SupervisionDetailPage({
         </Card>
       ) : (
         <>
-          <PageHeader title={t('supervision.detail_title', { teacher: detail.teacherName })} />
+          <PageHeader
+            title={t('supervision.detail_title', { teacher: detail.teacherName })}
+            actions={detail.canEdit ? <RetireSupervisionButton supervisionId={detail.id} /> : undefined}
+          />
           <p className="text-sm text-muted-foreground">
             {t('supervision.recorded_by', {
               name: detail.supervisorName ?? '—',

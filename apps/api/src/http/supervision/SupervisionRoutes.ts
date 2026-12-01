@@ -110,6 +110,23 @@ const ListSchema = z.object({
 });
 
 const PageQuerySchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).default(1) });
+
+/** The history's filters (OOC-172): the class day's month and the teacher. */
+const OwnListQuerySchema = PageQuerySchema.extend({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+  teacherId: z.string().uuid().optional(),
+});
+const AllListQuerySchema = OwnListQuerySchema.extend({ supervisorUserId: z.string().min(1).max(200).optional() });
+
+function filtersOf(query: { month?: string; teacherId?: string }) {
+  return {
+    ...(query.month === undefined ? {} : { month: query.month }),
+    ...(query.teacherId === undefined ? {} : { teacherId: query.teacherId }),
+  };
+}
 const IdParamsSchema = z.object({ id: z.string().uuid() });
 
 function serializeRow(record: SupervisionRecord): z.infer<typeof RowSchema> {
@@ -184,12 +201,13 @@ export const recordSupervisionRoute = RouteBuilder.post("/supervisions")
 export const listOwnSupervisionsRoute = RouteBuilder.get("/supervisions/mine")
   .docs({ tags: ["Supervision"], summary: "The session's own supervisions, newest class day first" })
   .can("supervision.record_own")
-  .query(PageQuerySchema)
+  .query(OwnListQuerySchema)
   .response(200, ListSchema)
   .handler(async (request, reply) => {
     const { page } = request.query;
     const result = await container.useCases.supervision.list.run({
       supervisorUserId: request.currentUser!.id,
+      ...filtersOf(request.query),
       page,
       pageSize: PAGE_SIZE,
     });
@@ -199,11 +217,16 @@ export const listOwnSupervisionsRoute = RouteBuilder.get("/supervisions/mine")
 export const listAllSupervisionsRoute = RouteBuilder.get("/supervisions")
   .docs({ tags: ["Supervision"], summary: "Every supervisor's supervisions, newest class day first" })
   .can("supervision.view_all")
-  .query(PageQuerySchema)
+  .query(AllListQuerySchema)
   .response(200, ListSchema)
   .handler(async (request, reply) => {
-    const { page } = request.query;
-    const result = await container.useCases.supervision.list.run({ supervisorUserId: null, page, pageSize: PAGE_SIZE });
+    const { page, supervisorUserId } = request.query;
+    const result = await container.useCases.supervision.list.run({
+      supervisorUserId: supervisorUserId ?? null,
+      ...filtersOf(request.query),
+      page,
+      pageSize: PAGE_SIZE,
+    });
     reply.status(200).send({ items: result.items.map(serializeRow), total: result.total, page, pageSize: PAGE_SIZE });
   });
 
@@ -264,6 +287,27 @@ export const correctSupervisionRoute = RouteBuilder.put("/supervisions/:id")
       actorId: user.id,
       canEditAll: holds(user, "supervision.edit_all"),
       fields: request.body,
+    });
+    reply.status(204).send();
+  });
+
+export const retireSupervisionRoute = RouteBuilder.delete("/supervisions/:id")
+  .docs({
+    tags: ["Supervision"],
+    summary: "Retire a supervision (soft delete)",
+    description:
+      "Someone else's is 404 unless the session holds `supervision.edit_all`. Frees the supervisor, run and day to be recorded again; the audit log keeps the id.",
+  })
+  .can("supervision.record_own")
+  .params(IdParamsSchema)
+  .response(204, z.void())
+  .response(404, ErrorResponseSchema)
+  .handler(async (request, reply) => {
+    const user = request.currentUser!;
+    await container.useCases.supervision.retire.run({
+      id: request.params.id,
+      actorId: user.id,
+      canEditAll: holds(user, "supervision.edit_all"),
     });
     reply.status(204).send();
   });

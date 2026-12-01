@@ -1,21 +1,34 @@
 import { getTranslations } from 'next-intl/server'
 import { SectionTabs } from '@/components/backoffice/section-tabs'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canAssignSupervision, canRecordSupervision, canViewAllSupervisions } from '@/lib/backoffice/permissions'
+import {
+  canAssignSupervision,
+  canConfigureSupervision,
+  canRecordSupervision,
+  canViewAllSupervisions,
+} from '@/lib/backoffice/permissions'
 
 /**
- * The supervision section's tabs: the supervisions and, for who assigns
- * (OOC-169), the assignment board. With a single tab the strip is left out.
+ * The supervision section's tabs: *Hoy* (the day, OOC-172), *Historial*, the
+ * assignment board (OOC-169) and the time blocks (OOC-172), each for who may
+ * open it. With a single tab the strip is left out.
  */
 export async function SupervisionTabs() {
   const t = await getTranslations('bo')
   const staff = await getStaffSession()
+  const reads = canRecordSupervision(staff) || canViewAllSupervisions(staff)
   const tabs = [
-    ...(canRecordSupervision(staff) || canViewAllSupervisions(staff)
-      ? [{ href: '/backoffice/supervision', label: t('supervision.tab_supervisions'), exact: true }]
+    ...(reads
+      ? [
+          { href: '/backoffice/supervision', label: t('supervision.today.tab'), exact: true },
+          { href: '/backoffice/supervision/history', label: t('supervision.history.tab') },
+        ]
       : []),
     ...(canAssignSupervision(staff)
       ? [{ href: '/backoffice/supervision/assignments', label: t('supervision.assign.tab') }]
+      : []),
+    ...(canConfigureSupervision(staff)
+      ? [{ href: '/backoffice/supervision/settings', label: t('supervision.settings.tab') }]
       : []),
   ]
   if (tabs.length < 2) return null

@@ -499,7 +499,21 @@ A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
   - **Quem recebe aulas:** conta de staff viva (não aluno/apoderado, não bloqueada, não eliminada, não docente demo) cujo cargo tem `supervision.record_own` — o usecase pergunta ao `StaffAccessRegistry` por uma função injetada (`CanSupervise`), o domínio não conhece o registro. Na lista, cada supervisora atribuída leva `eligible`, falso quando o cargo perdeu a permissão.
   - **Sub-turma atribuível:** viva, de turma não `closed`, não aposentada, não ocultada e não demo; docente pode faltar. `studentCount` conta as vagas `confirmed` não aposentadas da sub-turma. Filtros: período, docente, supervisora e `unassigned=true`; 50 por página, período mais novo primeiro.
   - **`PUT`:** `{supervisorUserId, add, remove}` (até 200 ids cada; o mesmo id nos dois é 400). Adicionar confere a supervisora (422 `supervision.supervisor_not_eligible`) e cada sub-turma (422 `supervision.module_run_not_assignable`); tirar nunca é recusado. Idempotente (`onConflictDoNothing` no índice parcial), responde só o que mudou, e grava uma entrada `supervision.assignment.changed` `{supervisorUserId, added, removed}` (alvo: a conta da supervisora) só quando algo mudou.
-- **Fora (outras tasks):** a incidência (OOC-173) e a agenda por bloco, os filtros e a exclusão pela tela (OOC-172).
+- **O dia da supervisora (OOC-172, `0088`):**
+
+  | Rota | Permissão |
+  | --- | --- |
+  | `GET /supervision/agenda?date=` | `supervision.record_own` (a da sessão) |
+  | `GET /supervision/agenda/all?date=` | `supervision.view_all` (todas as atribuições; rota própria para quem só lê não precisar de `record_own`) |
+  | `GET` / `PUT /supervision/settings` | `supervision.configure` |
+  | `GET /supervision/teachers` | `supervision.record_own` (docentes ativos, não demo: id e nome) |
+  | `DELETE /supervisions/:id` | `supervision.record_own` (a de outra pessoa é 404 sem `edit_all`) |
+
+  - **A regra é pura** (`packages/domain/src/supervision/agenda.ts`): `blocksOfSlot` põe o horário no bloco de hora mais próxima do início (empate vai ao mais cedo) e nos blocos seguintes que começam antes do fim; `hasClassOn` exige slot no dia da semana (`weekdayOf`, aritmética de calendário), `studentCount > 0`, turma `in_progress` — ou `finished` num dia anterior a hoje —, o dia entre `starts_on`/`ends_on` da turma (lidos como dia em Lima) e até `module_ends_on`; `buildAgenda` lista todo bloco (mesmo vazio), uma entrada por sub-turma e supervisora, com o `supervisionId` do dia, e a revisão de Classrooms = as atribuídas `in_progress` com aluno, independentemente do dia. `GetSupervisionAgendaUseCase` usa hoje em Lima quando não vem `date` e devolve `today` (a tela desliga *Concluir* num dia futuro). `date` que não é dia de calendário (`2026-02-30`) é 400.
+  - **Blocos:** `platform_settings.supervision_blocks` (`text[]`, CHECK de 1 a 24 `HH:MM`), lida e gravada só pelo repositório de supervisão — fora do tipo `PlatformSettings` e da tela de Configuração geral. `UpdateSupervisionBlocksUseCase` tira espaços e repetidos e ordena; vazio, mais de 24 ou fora de `HH:MM` é 422 `supervision.blocks_invalid`. Bitácora `supervision.settings_updated` `{fields:["blocks"]}`, alvo `supervision_blocks`.
+  - **Histórico:** `GET /supervisions/mine` e `GET /supervisions` aceitam `month` (`YYYY-MM`, pelo `session_date`) e `teacherId`; a segunda também `supervisorUserId`.
+  - **Excluir:** `deleted_at` + `supervision.retired` `{supervisionId}` numa transação; o índice parcial libera o mesmo par supervisora × sub-turma × dia.
+- **Fora (outras tasks):** a incidência (OOC-173).
 
 ## Restaurar backup (OOC-153, 27/11/2026)
 

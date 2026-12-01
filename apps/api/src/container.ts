@@ -7,6 +7,11 @@ import {
   FileComplaintUseCase,
   CorrectSupervisionUseCase,
   ChangeSupervisionAssignmentsUseCase,
+  GetSupervisionAgendaUseCase,
+  GetSupervisionBlocksUseCase,
+  ListSupervisionTeachersUseCase,
+  RetireSupervisionUseCase,
+  UpdateSupervisionBlocksUseCase,
   ListAssignableRunsUseCase,
   ListSupervisorsUseCase,
   type CanSupervise,
@@ -413,6 +418,12 @@ export interface AppUseCases {
     list: ListSupervisionsUseCase;
     get: GetSupervisionUseCase;
     correct: CorrectSupervisionUseCase;
+    /** The supervisor's day (OOC-172). */
+    agenda: GetSupervisionAgendaUseCase;
+    blocks: GetSupervisionBlocksUseCase;
+    updateBlocks: UpdateSupervisionBlocksUseCase;
+    retire: RetireSupervisionUseCase;
+    teachers: ListSupervisionTeachersUseCase;
     /** Who supervises which module run (OOC-169). */
     assignments: {
       supervisors: ListSupervisorsUseCase;
@@ -1255,6 +1266,11 @@ function buildContainer(): AppContainer {
           list: new ListSupervisionsUseCase(supervisions),
           get: new GetSupervisionUseCase(supervisions),
           correct: new CorrectSupervisionUseCase(supervisions),
+          agenda: new GetSupervisionAgendaUseCase(supervisions),
+          blocks: new GetSupervisionBlocksUseCase(supervisions),
+          updateBlocks: new UpdateSupervisionBlocksUseCase(supervisions),
+          retire: new RetireSupervisionUseCase(supervisions),
+          teachers: new ListSupervisionTeachersUseCase(supervisions),
           assignments: (() => {
             const assignments = new DrizzleSupervisionAssignmentRepository(db);
             const canSupervise: CanSupervise = (subject) => staffAccess.has(subject, "supervision.record_own");

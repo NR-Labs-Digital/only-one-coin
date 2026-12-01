@@ -416,7 +416,9 @@
         "demo_access_revoked": "Cuenta demo revocada",
         "supervision_recorded": "Supervisión de clase registrada",
         "supervision_updated": "Supervisión de clase corregida",
-        "supervision_assignment_changed": "Asignación de aulas a supervisora cambiada"
+        "supervision_assignment_changed": "Asignación de aulas a supervisora cambiada",
+        "supervision_retired": "Supervisión de clase eliminada",
+        "supervision_settings_updated": "Bloques de horario de la supervisión cambiados"
       },
       "field": {
         "first_name": "Nombre",
@@ -3077,7 +3079,19 @@
       "supervision_no_students_what": "El aula todavía no tiene ningún alumno con vacante confirmada.",
       "supervision_no_students_how": "Puedes asignarla igual: entra en la agenda de la supervisora cuando tenga alumnos.",
       "supervision_not_eligible_what": "El cargo de esta persona ya no registra supervisiones, o su cuenta fue bloqueada.",
-      "supervision_not_eligible_how": "La asignación sigue guardada, pero no puede registrar nada. Elígela en Supervisora y pulsa Quitar, o devuelve el permiso a su cargo en Equipo."
+      "supervision_not_eligible_how": "La asignación sigue guardada, pero no puede registrar nada. Elígela en Supervisora y pulsa Quitar, o devuelve el permiso a su cargo en Equipo.",
+      "supervision_today_what": "Tu día de supervisión: los Classrooms que revisas y, por bloque de horario, las aulas que te asignaron.",
+      "supervision_today_how": "Concluir abre el formulario con el aula y la fecha ya puestas. Con las flechas ves otro día y completas uno pasado.",
+      "supervision_scope_what": "Mis aulas son las que te asignaste. Todas las aulas muestra la agenda de cada supervisora, con su nombre.",
+      "supervision_scope_how": "En Todas las aulas solo concluyes las tuyas; las demás muestran si ya fueron supervisadas.",
+      "supervision_classrooms_what": "Las aulas en curso asignadas a ti, con alumnos, con el enlace de cada Classroom y del Meet.",
+      "supervision_classrooms_how": "Revisa todos los días grabaciones, anuncios y materiales. Lo que encuentres va a una incidencia o al criterio D de la próxima supervisión: esta lista no guarda nada.",
+      "supervision_blocks_what": "Cada aula entra en el bloque más cercano a su hora de inicio, y en los siguientes que empiezan antes de que termine.",
+      "supervision_blocks_how": "Una aula supervisada queda marcada solo en ese día; al día siguiente vuelve a aparecer para elegir. Solo salen aulas en curso, con alumnos, en su día de clase.",
+      "supervision_blocks_setting_what": "Las horas de los bloques de la agenda, en hora de Lima. Cada aula entra en el bloque más cercano a su inicio.",
+      "supervision_blocks_setting_how": "Cambiar los bloques reordena la agenda de todas las supervisoras desde ahora; las supervisiones ya registradas no cambian.",
+      "supervision_retire_what": "Saca la supervisión del historial y de las cuentas. No se borra de la base.",
+      "supervision_retire_how": "Libera el aula y la fecha para registrarla de nuevo. No se puede deshacer desde la pantalla."
     },
     "payment_over_capacity": {
       "badge": "Sobrecupo"
@@ -3626,7 +3640,8 @@
           "record_own": "Registrar supervisiones de clase y corregir las propias",
           "view_all": "Ver las supervisiones de todas las supervisoras",
           "edit_all": "Corregir cualquier supervisión",
-          "assign": "Asignar a las supervisoras las aulas que supervisan"
+          "assign": "Asignar a las supervisoras las aulas que supervisan",
+          "configure": "Editar los bloques de horario de la supervisión"
         }
       },
       "new_profile": "Nuevo cargo",
@@ -4271,13 +4286,13 @@
         "not_found": "Esta supervisión no existe o no es tuya.",
         "failed": "No se pudo guardar. Inténtalo de nuevo.",
         "supervisor_not_eligible": "Esa persona no puede recibir aulas: su cargo no registra supervisiones, o la cuenta está bloqueada.",
-        "not_assignable": "Alguna de las aulas marcadas ya no se puede asignar: se cerró, se retiró o se eliminó. Recarga la página."
+        "not_assignable": "Alguna de las aulas marcadas ya no se puede asignar: se cerró, se retiró o se eliminó. Recarga la página.",
+        "blocks_invalid": "Los bloques necesitan entre una y 24 horas válidas."
       },
       "saved": "Cambios guardados.",
       "missing": "Falta completar: {fields}",
       "submit_create": "Registrar supervisión",
       "submit_edit": "Guardar cambios",
-      "tab_supervisions": "Supervisiones",
       "assign": {
         "tab": "Asignación",
         "load_error": "No se pudo cargar la asignación de aulas.",
@@ -4310,6 +4325,55 @@
           "closed": "Cerrada"
         },
         "option_not_eligible": "{name} — sin permiso (solo quitar)"
+      },
+      "today": {
+        "tab": "Hoy",
+        "day_nav": "Día de la agenda",
+        "previous_day": "Día anterior",
+        "next_day": "Día siguiente",
+        "back_to_today": "Volver a hoy",
+        "scope_mine": "Mis aulas",
+        "scope_all": "Todas las aulas",
+        "load_error": "No se pudo cargar la agenda del día.",
+        "classrooms_title": "Revisión de Classrooms",
+        "no_classrooms_mine": "No tienes aulas en curso asignadas. Pide a la coordinación que te asigne las tuyas.",
+        "no_classrooms_all": "Ninguna aula en curso tiene supervisora asignada.",
+        "no_classroom": "Sin Classroom",
+        "classroom": "Classroom",
+        "classroom_module": "Classroom M{n}",
+        "meet": "Meet",
+        "no_meet": "Sin Meet",
+        "live_title": "Supervisión en vivo",
+        "no_classes": "— sin aulas —",
+        "supervised": "Supervisada",
+        "view": "Ver",
+        "pending": "Pendiente",
+        "future_day": "Se registra ese día",
+        "conclude": "Concluir"
+      },
+      "history": {
+        "tab": "Historial",
+        "filter_month": "Mes de la clase",
+        "filter_teacher": "Docente",
+        "all_teachers": "Todos los docentes",
+        "apply": "Filtrar",
+        "clear": "Limpiar"
+      },
+      "settings": {
+        "tab": "Configuración",
+        "load_error": "No se pudieron cargar los bloques de horario.",
+        "blocks_title": "Bloques de horario de la supervisión",
+        "block_n": "Bloque {n}",
+        "remove": "Quitar",
+        "add": "Agregar bloque",
+        "save": "Guardar",
+        "saved": "Bloques guardados."
+      },
+      "retire": {
+        "button": "Eliminar",
+        "confirm": "¿Eliminar esta supervisión?",
+        "yes": "Sí, eliminar",
+        "no": "Cancelar"
       }
     }
   }

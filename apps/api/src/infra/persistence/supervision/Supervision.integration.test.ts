@@ -5,6 +5,10 @@ import {
   classGroupModules,
   classGroups,
   courses,
+  enrollments,
+  planPrices,
+  plans,
+  students,
   supervisionAssignments,
   supervisionScores,
   teachers,
@@ -297,6 +301,143 @@ describe("DrizzleSupervisionRepository", () => {
 
       const second = await repo.list({ supervisorUserId: MARIA, page: 2, pageSize: 1 });
       expect(second.items.map((item) => item.id)).toEqual([older.id]);
+    });
+  });
+});
+
+const PLAN = "018f2b5c-1720-7000-8000-000000000001";
+const PLAN_PRICE = "018f2b5c-1720-7000-8000-000000000002";
+
+/** One confirmed seat in the run: the agenda shows only runs with a student (OOC-172). */
+async function seat(tx: Db) {
+  await tx.insert(plans).values({ id: PLAN, courseId: COURSE, name: "Paquete (OOC-172)" });
+  await tx.insert(planPrices).values({ id: PLAN_PRICE, planId: PLAN, amountCents: 15000 });
+  const [student] = await tx
+    .insert(students)
+    .values({
+      firstName: "Alumno",
+      lastName: "Agenda",
+      nationalIdType: "DNI",
+      nationalId: "S1720001",
+      email: "s172.agenda@gmail.com",
+      phone: "+51900000000",
+      birthDate: new Date("2000-01-01T00:00:00.000Z"),
+      country: "PE",
+      city: "Lima",
+    })
+    .returning({ id: students.id });
+  await tx.insert(enrollments).values({
+    studentId: student!.id,
+    classGroupId: GROUP,
+    classGroupModuleId: RUN,
+    planPriceId: PLAN_PRICE,
+    seatStatus: "confirmed",
+  });
+}
+
+describe("the supervisor's day (OOC-172)", () => {
+  it("reads an assigned run with Lima days, students and links", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      await seat(tx);
+      await tx
+        .update(classGroupModules)
+        .set({
+          moduleEndsOn: "2026-12-20",
+          classroomLinks: { "2": "https://classroom.google.com/c/m2" },
+          meetUrl: "https://meet.google.com/abc-defg-hij",
+        })
+        .where(eq(classGroupModules.id, RUN));
+      const repo = new DrizzleSupervisionRepository(tx);
+
+      const mine = await repo.agendaRuns(MARIA);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({
+        classGroupModuleId: RUN,
+        classGroupCode: "A-16801",
+        teacherName: "Ana Docente",
+        module: 2,
+        classGroupStatus: "in_progress",
+        startsOn: "2026-12-01",
+        endsOn: "2026-12-31",
+        moduleEndsOn: "2026-12-20",
+        studentCount: 1,
+        classroomLinks: [{ module: 2, url: "https://classroom.google.com/c/m2" }],
+        meetUrl: "https://meet.google.com/abc-defg-hij",
+        supervisorUserId: MARIA,
+        supervisorName: "María Supervisora",
+      });
+      const everyone = await repo.agendaRuns(null);
+      expect(everyone.map((run) => run.supervisorUserId).sort()).toEqual([LUCIA, MARIA].sort());
+
+      await tx.update(classGroups).set({ status: "closed" }).where(eq(classGroups.id, GROUP));
+      expect(await repo.agendaRuns(MARIA)).toEqual([]);
+    });
+  });
+
+  it("lists the live supervisions of a day", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionRepository(tx);
+      const { id } = await recorded(repo, MARIA);
+      expect(await repo.supervisionsOn("2026-11-30", MARIA)).toEqual([
+        { id, supervisorUserId: MARIA, classGroupModuleId: RUN },
+      ]);
+      expect(await repo.supervisionsOn("2026-11-30", LUCIA)).toEqual([]);
+      expect(await repo.supervisionsOn("2026-11-29", null)).toEqual([]);
+    });
+  });
+
+  it("retires a supervision, audits it, and lets the same run and day be recorded again", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionRepository(tx);
+      const { id } = await recorded(repo, MARIA);
+      await repo.retire({ id, actorId: MARIA });
+      expect(await repo.findById(id)).toBeNull();
+      expect(await repo.supervisionsOn("2026-11-30", MARIA)).toEqual([]);
+      const [entry] = await tx.select().from(auditLog).where(eq(auditLog.action, "supervision.retired"));
+      expect(entry).toMatchObject({ actorId: MARIA, targetId: id, metadata: { supervisionId: id } });
+      await expect(recorded(repo, MARIA)).resolves.toMatchObject({ id: expect.any(String) });
+    });
+  });
+
+  it("filters the list by month and teacher", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionRepository(tx);
+      await recorded(repo, MARIA, { sessionDate: "2026-11-30" });
+      await recorded(repo, MARIA, { sessionDate: "2026-12-01" });
+      const page = { supervisorUserId: MARIA, page: 1, pageSize: 50 };
+      expect((await repo.list({ ...page, month: "2026-11" })).total).toBe(1);
+      expect((await repo.list({ ...page, month: "2026-12" })).items.map((r) => r.sessionDate)).toEqual(["2026-12-01"]);
+      expect((await repo.list({ ...page, teacherId: ANA })).total).toBe(2);
+      expect((await repo.list({ ...page, teacherId: BETO })).total).toBe(0);
+    });
+  });
+
+  it("keeps the default blocks and audits a change", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const repo = new DrizzleSupervisionRepository(tx);
+      expect(await repo.blocks()).toEqual(["07:00", "09:30", "11:00", "16:30", "17:45", "19:00", "20:10", "21:20", "22:30"]);
+      await tx.execute(
+        sql`insert into "user" ("id", "name", "email", "emailVerified", "role", "createdAt", "updatedAt")
+            values ('ooc172-coord', 'Coord', 'ooc172.coord@test.local', true, 'admin', now(), now())`,
+      );
+      await repo.setBlocks({ actorId: "ooc172-coord", blocks: ["08:00", "18:00"] });
+      expect(await repo.blocks()).toEqual(["08:00", "18:00"]);
+      const [entry] = await tx.select().from(auditLog).where(eq(auditLog.action, "supervision.settings_updated"));
+      expect(entry).toMatchObject({ actorId: "ooc172-coord", metadata: { fields: ["blocks"] } });
+    });
+  });
+
+  it("offers active teachers of the board only", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      await tx.update(teachers).set({ status: "inactive" }).where(eq(teachers.id, BETO));
+      const ids = (await new DrizzleSupervisionRepository(tx).teachers()).map((t) => t.id);
+      expect(ids).toContain(ANA);
+      expect(ids).not.toContain(BETO);
     });
   });
 });
