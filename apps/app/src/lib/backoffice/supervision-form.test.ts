@@ -59,6 +59,10 @@ describe('missingFields', () => {
     ])
   })
 
+  it('treats a count past the database column as missing, not as a number to send', () => {
+    expect(missingFields(filled({ studentsConnected: '99999999999' }), KEYS)).toEqual(['studentsConnected'])
+  })
+
   it('does not ask for the module run when correcting', () => {
     expect(missingFields(filled({ classGroupModuleId: null }), KEYS, { needsRun: false })).toEqual([])
   })

@@ -79,7 +79,11 @@ export function draftOf(detail: SupervisionDetail): SupervisionDraft {
   }
 }
 
-const wholeAtLeast = (text: string, min: number) => /^\d+$/.test(text.trim()) && Number(text) >= min
+/** Postgres' `integer`, the ceiling the API also checks: a longer number is a typo. */
+const MAX_COUNT = 2_147_483_647
+
+const wholeAtLeast = (text: string, min: number) =>
+  /^\d+$/.test(text.trim()) && Number(text) >= min && Number(text) <= MAX_COUNT
 
 /** The required fields not filled in yet, in the order the form shows them. */
 export function missingFields(

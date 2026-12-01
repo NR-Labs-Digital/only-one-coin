@@ -96,7 +96,10 @@ export interface SupervisionRecord extends SupervisionFields {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const isWholeAtLeast = (value: number, min: number) => Number.isInteger(value) && value >= min;
+/** Postgres' `integer`: a count past it is a typo, refused as the field's error rather than a failed insert. */
+const MAX_COUNT = 2_147_483_647;
+
+const isWholeAtLeast = (value: number, min: number) => Number.isInteger(value) && value >= min && value <= MAX_COUNT;
 
 function notes(value: string | null, path: "positiveNotes" | "improvementNotes"): string | null {
   const trimmed = value?.trim() ?? "";

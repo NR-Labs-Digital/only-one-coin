@@ -110,6 +110,16 @@ describe("normalizeSupervisionFields", () => {
     );
   });
 
+  // A typo past Postgres' integer is the field's error, not a 500 at the insert.
+  it("refuses a count the database column cannot hold", () => {
+    expect(invalidPath(() => normalizeSupervisionFields(fields({ studentsConnected: 3_000_000_000 }), FORM_2027, TODAY))).toBe(
+      "studentsConnected",
+    );
+    expect(invalidPath(() => normalizeSupervisionFields(fields({ sessionNumber: 2_147_483_648 }), FORM_2027, TODAY))).toBe(
+      "sessionNumber",
+    );
+  });
+
   it("turns blank feedback into null", () => {
     expect(normalizeSupervisionFields(fields({ positiveNotes: "   " }), FORM_2027, TODAY).positiveNotes).toBeNull();
   });
