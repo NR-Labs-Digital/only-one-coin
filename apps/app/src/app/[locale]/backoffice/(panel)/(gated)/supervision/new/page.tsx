@@ -4,13 +4,28 @@ import { Link } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { canRecordSupervision } from '@/lib/backoffice/permissions'
 import { getSupervisionForm, listSupervisableRuns } from '@/lib/backoffice/supervision'
-import { emptyDraft, limaDayOf } from '@/lib/backoffice/supervision-form'
+import { limaDayOf, prefilledDraft } from '@/lib/backoffice/supervision-form'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { SupervisionForm } from '../supervision-form'
 
-/** A new class supervision (OOC-168), against the form version in force. */
-export default async function NewSupervisionPage({ params }: { params: Promise<{ locale: string }> }) {
+function one(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value
+}
+
+/**
+ * A new class supervision (OOC-168), against the form version in force.
+ * Opened from the agenda's *Concluir* (OOC-172), `?run=&date=` prefill the
+ * class and the day; a run not assigned to the session just isn't preselected.
+ */
+export default async function NewSupervisionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { locale } = await params
+  const query = await searchParams
   setRequestLocale(locale)
   const t = await getTranslations('bo')
   const staff = await getStaffSession()
@@ -30,7 +45,17 @@ export default async function NewSupervisionPage({ params }: { params: Promise<{
           <EmptyState icon="alert" title={t('supervision.load_error')} body={t('class_groups.load_error_body')} />
         </Card>
       ) : (
-        <SupervisionForm mode="create" groups={form.groups} runs={runs} initial={emptyDraft(today)} today={today} />
+        <SupervisionForm
+          mode="create"
+          groups={form.groups}
+          runs={runs}
+          initial={prefilledDraft(
+            today,
+            runs.some((run) => run.classGroupModuleId === one(query.run)) ? one(query.run) : undefined,
+            one(query.date),
+          )}
+          today={today}
+        />
       )}
     </div>
   )

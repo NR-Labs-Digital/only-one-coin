@@ -54,3 +54,33 @@ export async function changeSupervisionAssignments(
     return { ok: false, error: 'failed' }
   }
 }
+
+/** Retires a supervision (OOC-172): one's own, or anyone's with `edit_all`. */
+export async function retireSupervision(id: string): Promise<{ ok: true } | { ok: false; error: SupervisionErrorKey }> {
+  try {
+    const response = await fetch(`/api/v1/supervisions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    if (response.ok) return { ok: true }
+    const failure = (await response.json().catch(() => null)) as { reason?: string } | null
+    return { ok: false, error: supervisionErrorOf(failure?.reason) }
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/** Replaces the time blocks; answers them as stored (sorted, no repeats). */
+export async function updateSupervisionBlocks(
+  blocks: string[],
+): Promise<{ ok: true; blocks: string[] } | { ok: false; error: SupervisionErrorKey }> {
+  try {
+    const response = await fetch('/api/v1/supervision/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ blocks }),
+    })
+    if (response.ok) return { ok: true, blocks: ((await response.json()) as { blocks: string[] }).blocks }
+    const failure = (await response.json().catch(() => null)) as { reason?: string } | null
+    return { ok: false, error: supervisionErrorOf(failure?.reason) }
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}

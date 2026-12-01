@@ -149,3 +149,42 @@ export function supervisorPickerOptions(
   }
   return options
 }
+
+/** One assigned class on the supervisor's day (OOC-172): one per class and supervisor. */
+export interface AgendaEntry {
+  classGroupModuleId: string
+  classGroupCode: string
+  courseName: string
+  teacherName: string
+  module: number | null
+  fullCourse: boolean
+  slots: WeeklySlotItem[]
+  classGroupStatus: AssignableRunStatus
+  studentCount: number
+  classroomLinks: { module: number | null; url: string }[]
+  meetUrl: string | null
+  supervisorUserId: string
+  supervisorName: string
+  /** The supervision recorded for this day; null while not supervised. */
+  supervisionId: string | null
+}
+
+export interface SupervisionAgenda {
+  day: string
+  /** Today in Lima: a later day shows the agenda, but cannot be recorded. */
+  today: string
+  classrooms: AgendaEntry[]
+  blocks: { time: string; entries: AgendaEntry[] }[]
+}
+
+export interface SupervisionTeacher {
+  id: string
+  name: string
+}
+
+/** The history's filters (OOC-172). */
+export interface SupervisionListFilters {
+  month?: string
+  teacherId?: string
+  supervisorUserId?: string
+}

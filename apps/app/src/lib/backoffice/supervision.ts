@@ -2,6 +2,9 @@ import { apiFetch } from './api-client'
 import type {
   AssignableRunPage,
   AssignmentQuery,
+  SupervisionAgenda,
+  SupervisionListFilters,
+  SupervisionTeacher,
   SupervisionDetail,
   SupervisionFormDef,
   SupervisionPage,
@@ -37,9 +40,33 @@ export async function listSupervisableRuns(): Promise<SupervisableRun[] | null> 
 }
 
 /** `mine` is the session's own; `all`, every supervisor's (`supervision.view_all`). */
-export function listSupervisions(scope: 'mine' | 'all', page: number): Promise<SupervisionPage | null> {
+export function listSupervisions(
+  scope: 'mine' | 'all',
+  page: number,
+  filters: SupervisionListFilters = {},
+): Promise<SupervisionPage | null> {
   const path = scope === 'mine' ? '/api/v1/supervisions/mine' : '/api/v1/supervisions'
-  return read<SupervisionPage>(`${path}?page=${page}`)
+  const params = new URLSearchParams({ page: String(page) })
+  if (filters.month) params.set('month', filters.month)
+  if (filters.teacherId) params.set('teacherId', filters.teacherId)
+  if (scope === 'all' && filters.supervisorUserId) params.set('supervisorUserId', filters.supervisorUserId)
+  return read<SupervisionPage>(`${path}?${params.toString()}`)
+}
+
+/** The supervisor's day (OOC-172): `mine` is the session's, `all` every supervisor's (`supervision.view_all`). */
+export function getSupervisionAgenda(scope: 'mine' | 'all', day: string): Promise<SupervisionAgenda | null> {
+  const path = scope === 'mine' ? '/api/v1/supervision/agenda' : '/api/v1/supervision/agenda/all'
+  return read<SupervisionAgenda>(`${path}?date=${encodeURIComponent(day)}`)
+}
+
+/** The time blocks (`supervision.configure`). */
+export async function getSupervisionBlocks(): Promise<string[] | null> {
+  return (await read<{ blocks: string[] }>('/api/v1/supervision/settings'))?.blocks ?? null
+}
+
+/** Active teachers, for the history's filter. */
+export async function listSupervisionTeachers(): Promise<SupervisionTeacher[] | null> {
+  return (await read<{ items: SupervisionTeacher[] }>('/api/v1/supervision/teachers'))?.items ?? null
 }
 
 /** One supervision; `not_found` is the 404 (missing, or someone else's), kept apart from a failed read. */
