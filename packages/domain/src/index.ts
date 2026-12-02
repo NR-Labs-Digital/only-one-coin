@@ -1542,3 +1542,5 @@ export {
   SupervisionSessionDateInFutureError,
   SupervisionSupervisorNotEligibleError,
 } from "./supervision/errors.js";
+// Teacher reports of the supervision (OOC-174)
+export { normalizeForMatch, parseSupervisionNotes, type ParsedNotes, type ReportPoint } from "./supervision/report/reportText.js";
