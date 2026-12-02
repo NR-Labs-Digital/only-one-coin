@@ -1446,6 +1446,16 @@ export {
 } from "./supervision/SupervisionIncidentUseCases.js";
 // Risk pyramid (OOC-214)
 export {
+  AdjustRiskLevelUseCase,
+  CloseRiskMonthUseCase,
+  GetRiskMonthUseCase,
+  GetRiskRulesUseCase,
+  ListRiskAdjustmentsUseCase,
+  UpdateRiskRulesUseCase,
+  type RiskMonthView,
+  type RiskRowView,
+} from "./supervision/SupervisionRiskUseCases.js";
+export {
   DEFAULT_RISK_RULES,
   MAX_RISK_REASON_LENGTH,
   RISK_LEVELS,
