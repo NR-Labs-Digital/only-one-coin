@@ -3663,7 +3663,8 @@
           "view_all": "Ver as supervisões de todas as supervisoras",
           "edit_all": "Corrigir qualquer supervisão",
           "assign": "Atribuir às supervisoras as turmas que elas supervisionam",
-          "configure": "Editar os blocos de horário da supervisão"
+          "configure": "Editar os blocos de horário da supervisão",
+          "metrics": "Ver a pirâmide de risco"
         }
       },
       "new_profile": "Novo cargo",

@@ -7,15 +7,21 @@ import {
   FileComplaintUseCase,
   CorrectSupervisionUseCase,
   ChangeSupervisionAssignmentsUseCase,
+  AdjustRiskLevelUseCase,
+  CloseRiskMonthUseCase,
   CorrectIncidentUseCase,
   CreateIncidentTypeUseCase,
   GetIncidentUseCase,
+  GetRiskMonthUseCase,
+  GetRiskRulesUseCase,
   ListIncidentTypesUseCase,
   ListIncidentsUseCase,
+  ListRiskAdjustmentsUseCase,
   RecordIncidentUseCase,
   RetireIncidentTypeUseCase,
   RetireIncidentUseCase,
   UpdateIncidentTypeUseCase,
+  UpdateRiskRulesUseCase,
   GetSupervisionAgendaUseCase,
   GetSupervisionBlocksUseCase,
   ListSupervisionTeachersUseCase,
@@ -350,6 +356,7 @@ import { DrizzleComplaintRepository } from "./infra/persistence/complaint/Drizzl
 import { DrizzleComplaintInboxRepository } from "./infra/persistence/complaint/DrizzleComplaintInboxRepository.js";
 import { DrizzleSupervisionRepository } from "./infra/persistence/supervision/DrizzleSupervisionRepository.js";
 import { DrizzleSupervisionIncidentRepository } from "./infra/persistence/supervision/DrizzleSupervisionIncidentRepository.js";
+import { DrizzleSupervisionRiskRepository } from "./infra/persistence/supervision/DrizzleSupervisionRiskRepository.js";
 import { DrizzleSupervisionAssignmentRepository } from "./infra/persistence/supervision/DrizzleSupervisionAssignmentRepository.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
 import { GradeRegisterRecordService } from "./documents/GradeRegisterRecordService.js";
@@ -445,6 +452,15 @@ export interface AppUseCases {
       correct: CorrectIncidentUseCase;
       retire: RetireIncidentUseCase;
       list: ListIncidentsUseCase;
+    };
+    /** The monthly risk pyramid (OOC-214). */
+    risk: {
+      month: GetRiskMonthUseCase;
+      adjust: AdjustRiskLevelUseCase;
+      adjustments: ListRiskAdjustmentsUseCase;
+      close: CloseRiskMonthUseCase;
+      rules: GetRiskRulesUseCase;
+      updateRules: UpdateRiskRulesUseCase;
     };
     /** Who supervises which module run (OOC-169). */
     assignments: {
@@ -1305,6 +1321,17 @@ function buildContainer(): AppContainer {
               correct: new CorrectIncidentUseCase(incidents),
               retire: new RetireIncidentUseCase(incidents),
               list: new ListIncidentsUseCase(incidents),
+            };
+          })(),
+          risk: (() => {
+            const risk = new DrizzleSupervisionRiskRepository(db);
+            return {
+              month: new GetRiskMonthUseCase(risk),
+              adjust: new AdjustRiskLevelUseCase(risk),
+              adjustments: new ListRiskAdjustmentsUseCase(risk),
+              close: new CloseRiskMonthUseCase(risk),
+              rules: new GetRiskRulesUseCase(risk),
+              updateRules: new UpdateRiskRulesUseCase(risk),
             };
           })(),
           assignments: (() => {

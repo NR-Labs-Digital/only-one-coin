@@ -176,6 +176,9 @@ export const PERMISSION_CATALOG = [
   { key: "supervision.edit_all", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
   // Assigning module runs to supervisors (OOC-169).
   { key: "supervision.assign", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  // The monthly risk pyramid and its parameters, read-only (OOC-214); adjusting and
+  // closing are `edit_all`, editing the parameters is `configure`.
+  { key: "supervision.metrics", area: "supervision", access: "view", defaultRoles: ["master", "admin", "academic_supervisor", "analyst"] },
   // Supervision settings: time blocks, later incident types (OOC-172/173).
   { key: "supervision.configure", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
 

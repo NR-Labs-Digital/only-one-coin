@@ -3663,7 +3663,8 @@
           "view_all": "See every supervisor's supervisions",
           "edit_all": "Correct any supervision",
           "assign": "Assign supervisors the classes they supervise",
-          "configure": "Edit the supervision time blocks"
+          "configure": "Edit the supervision time blocks",
+          "metrics": "View the risk pyramid"
         }
       },
       "new_profile": "New role",
