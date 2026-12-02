@@ -163,3 +163,51 @@ export class SupervisionIncidentDateInFutureError extends UnableToProcessEntryEr
     });
   }
 }
+
+// Risk pyramid (OOC-214) ------------------------------------------------------
+
+/** A risk parameter out of its range, or low < medium < high broken; `path` names it. */
+export class SupervisionRiskRulesInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision.risk_rules_invalid", message: `Invalid risk rule ${params.path}.`, ...params });
+  }
+}
+
+/** The month is not `YYYY-MM`. */
+export class SupervisionRiskMonthInvalidError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.risk_month_invalid", message: "The month must be YYYY-MM.", path: "month", ...params });
+  }
+}
+
+/** The month cannot be closed yet (it has not ended in Lima). */
+export class SupervisionRiskMonthNotClosableError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.risk_month_not_closable", message: "This month cannot be closed.", ...params });
+  }
+}
+
+/** The month is already closed: its levels are frozen. */
+export class SupervisionRiskMonthClosedError extends ConflictError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.risk_month_closed", message: "This month is already closed.", ...params });
+  }
+}
+
+/** The teacher has no supervision or incident in the month. */
+export class SupervisionRiskTeacherNotInMonthError extends NotFoundError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "supervision.risk_teacher_not_in_month",
+      message: "The teacher has no supervision or incident in this month.",
+      ...params,
+    });
+  }
+}
+
+/** A field of an adjustment out of range; `path` names it. */
+export class SupervisionRiskFieldInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision.risk_field_invalid", message: `Invalid value for ${params.path}.`, ...params });
+  }
+}
