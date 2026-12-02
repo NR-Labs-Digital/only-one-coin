@@ -1,15 +1,17 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canConfigureSupervision, canViewSupervisionMetrics } from '@/lib/backoffice/permissions'
+import { canConfigureSupervision, canManageSupervisionReports, canViewSupervisionMetrics } from '@/lib/backoffice/permissions'
 import { getSupervisionBlocks } from '@/lib/backoffice/supervision'
 import { listIncidentTypes } from '@/lib/backoffice/supervision-incidents'
 import { getRiskRules } from '@/lib/backoffice/supervision-risk'
+import { listReportTopics } from '@/lib/backoffice/supervision-reports'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { SupervisionTabs } from '../supervision-tabs'
 import { BlocksEditor } from './blocks-editor'
 import { IncidentTypesEditor } from './incident-types-editor'
 import { RiskRulesEditor } from './risk-rules-editor'
+import { ReportTopicsEditor } from './report-topics-editor'
 
 /**
  * The supervision settings, for who holds `supervision.configure`: the time
@@ -17,6 +19,8 @@ import { RiskRulesEditor } from './risk-rules-editor'
  * pyramid rules (OOC-214). The rules are read by a route that needs
  * `supervision.metrics` (RouteBuilder takes one permission), so the block is
  * shown only to who also holds it — absent, never a load error, otherwise.
+ * The teacher report topics (OOC-174) follow the same rule with
+ * `supervision.reports`, the permission their list route reads with.
  */
 export default async function SupervisionSettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
@@ -26,10 +30,12 @@ export default async function SupervisionSettingsPage({ params }: { params: Prom
   if (!canConfigureSupervision(staff)) notFound()
 
   const showRiskRules = canViewSupervisionMetrics(staff)
-  const [blocks, types, risk] = await Promise.all([
+  const showReportTopics = canManageSupervisionReports(staff)
+  const [blocks, types, risk, topics] = await Promise.all([
     getSupervisionBlocks(),
     listIncidentTypes(),
     showRiskRules ? getRiskRules() : Promise.resolve(null),
+    showReportTopics ? listReportTopics() : Promise.resolve(null),
   ])
 
   return (
@@ -56,6 +62,13 @@ export default async function SupervisionSettingsPage({ params }: { params: Prom
         </Card>
       ) : (
         <RiskRulesEditor initial={risk.rules} criteria={risk.criteria} />
+      )}
+      {!showReportTopics ? null : topics === null ? (
+        <Card className="p-4">
+          <EmptyState icon="alert" title={t('supervision.report_topics.load_error')} body={t('supervision.pyramid.load_error_body')} />
+        </Card>
+      ) : (
+        <ReportTopicsEditor initial={topics} />
       )}
     </div>
   )

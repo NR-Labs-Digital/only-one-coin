@@ -233,6 +233,11 @@ export function canViewSupervisionMetrics(staff: StaffAccess): boolean {
   return has(staff, 'supervision.metrics')
 }
 
+/** Who generates, remakes and downloads the monthly teacher reports (OOC-174, `supervision.reports`). */
+export function canManageSupervisionReports(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.reports')
+}
+
 /** Who corrects any supervision, adjusts a risk level and closes the month (`supervision.edit_all`). */
 export function canEditAllSupervisions(staff: StaffAccess): boolean {
   return has(staff, 'supervision.edit_all')

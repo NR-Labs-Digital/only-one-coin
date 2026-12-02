@@ -2729,6 +2729,18 @@
       "col_actions": "Ações"
     },
     "help": {
+        "supervision_reports_what": "O relatório mensal de cada docente: um PDF com o feedback escrito das aulas supervisionadas no mês, um cartão por supervisão e um resumo de pontos fortes e pontos a trabalhar.",
+        "supervision_reports_how": "O mês é o da aula. O PDF sai em espanhol e a plataforma não o envia: você o baixa e manda ao docente.",
+        "supervision_reports_month_open_what": "Os relatórios são do mês de aulas já fechado: o botão para gerá-los aparece quando o mês termina no horário de Lima.",
+        "supervision_reports_generate_what": "Salva a versão 1 do relatório de cada docente do mês que ainda não tem um. Quem já tem relatório fica como está.",
+        "supervision_reports_generate_how": "O relatório fica congelado: corrigir uma supervisão depois não o muda sozinho. Para isso existe Refazer.",
+        "supervision_reports_supervisions_what": "As supervisões do mês com feedback escrito que hoje entrariam no relatório, cada uma um cartão.",
+        "supervision_reports_supervisions_how": "Uma supervisão cujo texto só tem saudações ou despedidas não conta. Um docente sem nenhuma não tem relatório.",
+        "supervision_reports_state_what": "Não gerado: o docente ainda não tem relatório neste mês. Gerado: o relatório bate com as supervisões de hoje. Desatualizado: depois de gerado, uma supervisão foi corrigida, adicionada ou excluída.",
+        "supervision_reports_state_how": "Baixar imprime sempre a versão atual. Refazer salva uma versão nova com o que há hoje; as anteriores ficam. Mudar os temas não desatualiza um relatório.",
+        "supervision_report_topics_what": "Os temas com que o resumo do relatório agrupa o que a supervisora escreveu: cada ponto fica com o primeiro tema, na ordem, cuja palavra-chave aparece nele.",
+        "supervision_report_topics_how": "Uma mudança vale para os relatórios gerados ou refeitos daqui em diante: os já gerados não mudam.",
+        "supervision_report_keywords_what": "Separadas por vírgula, sem diferença de maiúsculas nem acentos. Com * no fim, casa com qualquer palavra que comece assim (puntual* acha puntual e puntualidad); sem *, só com a palavra ou frase inteira.",
       "open": "Ver ajuda",
       "module_what": "Qual parte do curso esta turma dá: um módulo, ou o curso completo se passa por todos.",
       "module_how": "Define o material que o docente abre: no curso completo ele vê o de todos os módulos. Se ainda não sabe, deixe sem definir.",
@@ -4546,6 +4558,56 @@
           "failed": "Não foi possível salvar. Tente de novo."
         }
       },
+        "reports": {
+          "tab": "Relatórios",
+          "title": "Relatórios aos docentes",
+          "generate": "{count, plural, one {Gerar # relatório do mês} other {Gerar # relatórios do mês}}",
+          "month_open": "O mês ainda não terminou: os relatórios são gerados quando ele acaba.",
+          "load_error": "Não foi possível carregar os relatórios do mês.",
+          "empty_title": "Sem relatórios neste mês",
+          "empty_body": "Nenhum docente tem uma supervisão com feedback escrito neste mês.",
+          "col_teacher": "Docente",
+          "col_supervisions": "Supervisões",
+          "col_state": "Relatório",
+          "col_actions": "Ações",
+          "state": {
+            "missing": "Não gerado",
+            "generated": "Gerado",
+            "stale": "Desatualizado"
+          },
+          "version": "Versão {version} · {date}",
+          "version_by": "Versão {version} · {date} · {name}",
+          "download": "Baixar",
+          "regenerate": "Refazer",
+          "regenerate_title": "Refazer o relatório de {name}?",
+          "regenerate_body": "A versão {version} será salva com as supervisões de hoje e será a baixada. A versão anterior é mantida.",
+          "regenerate_confirm": "Refazer",
+          "regenerating": "Refazendo…",
+          "cancel": "Cancelar",
+          "errors": {
+            "month_invalid": "Esse mês não é válido.",
+            "month_open": "Os relatórios são gerados quando o mês termina.",
+            "not_found": "Este docente não tem relatório neste mês.",
+            "empty": "Não sobrou nenhuma supervisão com feedback escrito para este relatório; o relatório atual é mantido.",
+            "topic_not_found": "Este tema não existe mais. Recarregue a página.",
+            "name_taken": "Já existe um tema com esse nome.",
+            "last_topic": "Pelo menos um tema precisa ficar.",
+            "field_invalid": "Confira o nome, as palavras-chave e a ordem.",
+            "unavailable": "O gerador de PDF não está disponível agora. Tente de novo em alguns minutos.",
+            "failed": "Não foi possível concluir. Tente de novo."
+          }
+        },
+        "report_topics": {
+          "title": "Temas do relatório",
+          "add_title": "Adicionar tema",
+          "field_name": "Nome",
+          "field_keywords": "Palavras-chave",
+          "field_position": "Ordem",
+          "add": "Adicionar",
+          "save": "Salvar",
+          "retire": "Retirar",
+          "load_error": "Não foi possível carregar os temas do relatório."
+        },
       "incident_types": {
         "title": "Tipos de incidência",
         "add_title": "Adicionar tipo",
