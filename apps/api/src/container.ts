@@ -13,6 +13,13 @@ import {
   CreateIncidentTypeUseCase,
   GetIncidentUseCase,
   GetRiskMonthUseCase,
+  GetMetricsMonthUseCase,
+  GetMetricsSettingsUseCase,
+  GetMonthAnalysisUseCase,
+  GetMyMetricsUseCase,
+  ListSupervisorSupervisionsUseCase,
+  UpdateMetricsSettingsUseCase,
+  UpdateMonthAnalysisUseCase,
   ListSupervisionReportsUseCase,
   GenerateSupervisionReportsUseCase,
   RegenerateSupervisionReportUseCase,
@@ -369,6 +376,7 @@ import { DrizzleComplaintInboxRepository } from "./infra/persistence/complaint/D
 import { DrizzleSupervisionRepository } from "./infra/persistence/supervision/DrizzleSupervisionRepository.js";
 import { DrizzleSupervisionIncidentRepository } from "./infra/persistence/supervision/DrizzleSupervisionIncidentRepository.js";
 import { DrizzleSupervisionRiskRepository } from "./infra/persistence/supervision/DrizzleSupervisionRiskRepository.js";
+import { DrizzleSupervisionMetricsRepository } from "./infra/persistence/supervision/DrizzleSupervisionMetricsRepository.js";
 import { DrizzleSupervisionAssignmentRepository } from "./infra/persistence/supervision/DrizzleSupervisionAssignmentRepository.js";
 import { DrizzleSupervisionReportRepository } from "./infra/persistence/supervision/DrizzleSupervisionReportRepository.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
@@ -475,6 +483,16 @@ export interface AppUseCases {
       close: CloseRiskMonthUseCase;
       rules: GetRiskRulesUseCase;
       updateRules: UpdateRiskRulesUseCase;
+    };
+    /** The monthly metrics panel (OOC-175). */
+    metrics: {
+      month: GetMetricsMonthUseCase;
+      supervisor: ListSupervisorSupervisionsUseCase;
+      mine: GetMyMetricsUseCase;
+      analysis: GetMonthAnalysisUseCase;
+      updateAnalysis: UpdateMonthAnalysisUseCase;
+      settings: GetMetricsSettingsUseCase;
+      updateSettings: UpdateMetricsSettingsUseCase;
     };
     /** The monthly teacher reports and their topics (OOC-174). */
     reports: {
@@ -1361,6 +1379,18 @@ function buildContainer(): AppContainer {
               close: new CloseRiskMonthUseCase(risk),
               rules: new GetRiskRulesUseCase(risk),
               updateRules: new UpdateRiskRulesUseCase(risk),
+            };
+          })(),
+          metrics: (() => {
+            const metrics = new DrizzleSupervisionMetricsRepository(db);
+            return {
+              month: new GetMetricsMonthUseCase(metrics),
+              supervisor: new ListSupervisorSupervisionsUseCase(metrics),
+              mine: new GetMyMetricsUseCase(metrics),
+              analysis: new GetMonthAnalysisUseCase(metrics),
+              updateAnalysis: new UpdateMonthAnalysisUseCase(metrics),
+              settings: new GetMetricsSettingsUseCase(metrics),
+              updateSettings: new UpdateMetricsSettingsUseCase(metrics),
             };
           })(),
           reports: (() => {

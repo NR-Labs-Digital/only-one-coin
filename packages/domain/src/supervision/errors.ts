@@ -269,3 +269,26 @@ export class SupervisionReportTopicLastError extends ConflictError {
     super({ reason: "supervision_report_topic.last", message: "At least one report topic must stay.", ...params });
   }
 }
+
+// Supervision metrics (OOC-175) -----------------------------------------------
+
+/** The month is not `YYYY-MM`, or is after the current one in Lima. */
+export class SupervisionMetricsMonthInvalidError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision.metrics_month_invalid", message: "The month is invalid.", path: "month", ...params });
+  }
+}
+
+/** A metrics setting out of its range; `path` names it. */
+export class SupervisionMetricsSettingsInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision.metrics_settings_invalid", message: `Invalid value for ${params.path}.`, ...params });
+  }
+}
+
+/** A field of the month's analysis is not text or is longer than 5000 characters; `path` names it. */
+export class SupervisionMetricsAnalysisInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision.metrics_analysis_invalid", message: `Invalid value for ${params.path}.`, ...params });
+  }
+}

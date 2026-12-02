@@ -600,15 +600,18 @@ export interface RankedItem {
 export function RankedBars({
   items,
   emptyLabel,
+  max: scaleMax,
 }: {
   items: RankedItem[]
   emptyLabel: string
+  /** The value a full bar stands for (5 on a 1–5 average); the largest item when absent. */
+  max?: number
 }) {
   if (items.length === 0) {
     return <p className="py-6 text-center text-sm text-muted-foreground">{emptyLabel}</p>
   }
 
-  const max = Math.max(...items.map((item) => item.value))
+  const max = scaleMax ?? Math.max(...items.map((item) => item.value))
 
   return (
     <ul className="flex flex-col gap-2.5">
@@ -627,7 +630,7 @@ export function RankedBars({
             <span
               className="block h-full rounded-full"
               style={{
-                width: `${(item.value / max) * 100}%`,
+                width: `${max > 0 ? Math.min(100, (item.value / max) * 100) : 0}%`,
                 backgroundColor: SERIES_COLOR,
               }}
             />
