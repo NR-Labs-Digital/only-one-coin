@@ -562,6 +562,19 @@ A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
   | `POST /supervision/report-topics` · `PUT`/`DELETE …/:id` | `supervision.configure` |
 
   - **Bitácora** (ids, mês e versão; nunca o texto): `supervision.report.generated` (uma por reporte criado, alvo = a versão), `.regenerated`, `.downloaded`; `supervision.report_topic.created`/`.updated` `{fields}`/`.retired`.
+- **Painel de métricas (OOC-175, `0092`):** a regra está na raiz (§1, "Painel de métricas de supervisão"); o mecanismo.
+  - **Domínio** (`packages/domain/src/supervision/metrics.ts`, puro): `computeMetricsMonth` faz os totais (média como `scoreSum`/`scoreCount` — a tela divide), os grupos A–E com rótulos e ordem da versão de formulário mais nova do mês (critério só de versão antiga entra no fim do grupo), módulos, supervisoras, pontos fracos (nota ≤ `risk_score_threshold`) e fortes (todas 5); `isInstitutional` compara `100 × docentes ≥ percent × supervisionados` em inteiro; `computeTrend` dá os 12 meses que terminam no escolhido (`monthsEnding`); o feedback escrito é o `hasWrittenFeedback` da OOC-174. Os casos de uso (`SupervisionMetricsUseCases.ts`) validam o mês (não depois do atual em Lima; padrão o anterior) e normalizam a análise (aparar, vazio vira nulo, até 5000).
+  - **Dados:** `platform_settings.supervision_institutional_percent` (1–100, padrão 10) e `supervision_month_analyses` (um por mês, cinco textos nulos, quem editou por último; editada no lugar, sem `deleted_at`). Leitura só de supervisões vivas, do mês da aula, de docente não demo (`DrizzleSupervisionMetricsRepository`). A pirâmide do painel é a rota da OOC-214 (`GET /supervision/risk`), lida pela tela.
+
+  | Rota | Permissão |
+  | --- | --- |
+  | `GET /supervision/metrics?month=` | `supervision.metrics` |
+  | `GET /supervision/metrics/supervisors/:userId/supervisions?month=` | `supervision.metrics` |
+  | `GET /supervision/metrics/mine?month=` | `supervision.record_own` (a conta da sessão; nunca nota) |
+  | `GET /supervision/metrics/analysis?month=` · `PUT …/analysis/:month` | `supervision.metrics` · `supervision.edit_all` |
+  | `GET /supervision/metrics/settings` · `PUT` | `supervision.metrics` · `supervision.configure` |
+
+  - **Erros (422):** `supervision.metrics_month_invalid`, `supervision.metrics_settings_invalid` e `supervision.metrics_analysis_invalid`, com `path`. **Bitácora** (só nomes): `supervision.month_analysis_updated` `{month, fields}`, só quando algo mudou; `supervision.metrics_settings_updated` `{fields}`.
 
 ## Restaurar backup (OOC-153, 27/11/2026)
 
