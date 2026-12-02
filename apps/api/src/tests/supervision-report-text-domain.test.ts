@@ -61,4 +61,18 @@ describe("parseSupervisionNotes (OOC-174)", () => {
     const r = parseSupervisionNotes(null, "Debe subir la grabación al Classroom el mismo día.");
     expect(r.improvements).toEqual([{ topic: null, text: "Debe subir la grabación al Classroom el mismo día." }]);
   });
+
+  it("keeps the feedback after a greeting opening on the same line", () => {
+    const r = parseSupervisionNotes(
+      "Gracias por tu energía, los alumnos participaron mucho.",
+      "Hola Ana, te recomiendo usar más ejemplos.",
+    );
+    expect(r.positives).toEqual([{ topic: null, text: "Los alumnos participaron mucho." }]);
+    expect(r.improvements).toEqual([{ topic: null, text: "Te recomiendo usar más ejemplos." }]);
+  });
+
+  it("still drops a greeting-only line, even with a second greeting after the comma", () => {
+    const r = parseSupervisionNotes("Hola Ana, buenas noches.\nHemos supervisado tu clase del 18 de noviembre.", null);
+    expect(r.positives).toEqual([]);
+  });
 });

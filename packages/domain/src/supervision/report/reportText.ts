@@ -101,6 +101,22 @@ function joinLooseTopics(list: RawPoint[]): RawPoint[] {
   return out;
 }
 
+/**
+ * A line that opens with a greeting ("Hola Ana, …", "Gracias por tu energía,
+ * …"): the text after the greeting's first clause, or null when nothing but
+ * greetings is left. The script dropped the whole line, which in a box without
+ * titles took real feedback with it.
+ */
+function afterGreeting(line: string): string | null {
+  let rest = line;
+  while (GREETING.test(normalizeForMatch(rest))) {
+    const cut = rest.search(/[,.!:;]\s/);
+    if (cut < 0) return null;
+    rest = rest.slice(cut + 1).trim();
+  }
+  return rest.split(/\s+/).length >= 3 ? rest : rest === line ? rest : null;
+}
+
 function readBox(text: string | null, initial: Section, out: Record<Section, RawPoint[]>): void {
   if (!text) return;
   let section = initial;
@@ -133,10 +149,15 @@ function readBox(text: string | null, initial: Section, out: Record<Section, Raw
       if (rest) out[section].push(pointOf(rest, true));
       continue;
     }
+    // Before any title, a greeting is the letter's opening, not feedback —
+    // but only the greeting goes: what follows it on the line stays.
+    if (!sawTitle) {
+      const after = afterGreeting(line);
+      if (after === null) continue;
+      line = after;
+    }
     const point = pointOf(line, !!bullet);
     if (CONFIRM_RECEIPT.test(normalizeForMatch(point.text))) continue;
-    // Before any title, a greeting is the letter's opening, not feedback.
-    if (!sawTitle && GREETING.test(normalizeForMatch((point.topic ? point.topic + " " : "") + point.text))) continue;
     out[section].push(point);
   }
 }
