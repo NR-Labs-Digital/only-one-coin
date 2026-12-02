@@ -211,3 +211,12 @@ export class SupervisionRiskFieldInvalidError extends UnableToProcessEntryError 
     super({ reason: "supervision.risk_field_invalid", message: `Invalid value for ${params.path}.`, ...params });
   }
 }
+
+// Teacher reports (OOC-174)
+
+/** A report topic field is out of its rules (name, keywords, position). */
+export class SupervisionReportTopicFieldInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision_report_topic.field_invalid", message: `Invalid value for ${params.path}.`, ...params });
+  }
+}

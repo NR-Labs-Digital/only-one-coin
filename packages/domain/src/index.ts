@@ -1533,6 +1533,7 @@ export {
   SupervisionModuleRunNotSupervisableError,
   SupervisionNotFoundError,
   SupervisionRiskFieldInvalidError,
+  SupervisionReportTopicFieldInvalidError,
   SupervisionRiskMonthClosedError,
   SupervisionRiskMonthInvalidError,
   SupervisionRiskMonthNotClosableError,
@@ -1544,3 +1545,28 @@ export {
 } from "./supervision/errors.js";
 // Teacher reports of the supervision (OOC-174)
 export { normalizeForMatch, parseSupervisionNotes, type ParsedNotes, type ReportPoint } from "./supervision/report/reportText.js";
+export {
+  MAX_REPORT_TOPIC_KEYWORDS,
+  MAX_REPORT_TOPIC_KEYWORD_LENGTH,
+  MAX_REPORT_TOPIC_NAME_LENGTH,
+  MAX_REPORT_TOPIC_POSITION,
+  REPORT_SUMMARY_TOPICS,
+  keywordMatches,
+  normalizeReportTopicFields,
+  topTopics,
+  topicOf,
+  type ReportTopic,
+  type ReportTopicFields,
+} from "./supervision/report/reportTopics.js";
+export {
+  SupervisionReportDataSchema,
+  buildSupervisionReport,
+  moduleLabelOf,
+  qualifySupervisions,
+  reportInputKey,
+  scheduleForDay,
+  type ModuleLabels,
+  type QualifiedSupervision,
+  type ReportCard,
+  type SupervisionReportData,
+} from "./supervision/report/SupervisionReport.js";
