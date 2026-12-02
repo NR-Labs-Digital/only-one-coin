@@ -108,7 +108,7 @@ export default async function SupervisionPyramidPage({
 
       {view === null ? (
         <Card className="p-4">
-          <EmptyState icon="alert" title={t('supervision.pyramid.load_error')} body={t('class_groups.load_error_body')} />
+          <EmptyState icon="alert" title={t('supervision.pyramid.load_error')} body={t('supervision.pyramid.load_error_body')} />
         </Card>
       ) : (
         <>

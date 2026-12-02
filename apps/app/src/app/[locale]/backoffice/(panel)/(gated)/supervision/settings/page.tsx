@@ -4,10 +4,12 @@ import { getStaffSession } from '@/lib/backoffice/session'
 import { canConfigureSupervision } from '@/lib/backoffice/permissions'
 import { getSupervisionBlocks } from '@/lib/backoffice/supervision'
 import { listIncidentTypes } from '@/lib/backoffice/supervision-incidents'
+import { getRiskRules } from '@/lib/backoffice/supervision-risk'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { SupervisionTabs } from '../supervision-tabs'
 import { BlocksEditor } from './blocks-editor'
 import { IncidentTypesEditor } from './incident-types-editor'
+import { RiskRulesEditor } from './risk-rules-editor'
 
 /**
  * The supervision settings, for who holds `supervision.configure`: the time
@@ -20,7 +22,7 @@ export default async function SupervisionSettingsPage({ params }: { params: Prom
   const staff = await getStaffSession()
   if (!canConfigureSupervision(staff)) notFound()
 
-  const [blocks, types] = await Promise.all([getSupervisionBlocks(), listIncidentTypes()])
+  const [blocks, types, risk] = await Promise.all([getSupervisionBlocks(), listIncidentTypes(), getRiskRules()])
 
   return (
     <div className="flex flex-col gap-5">
@@ -39,6 +41,13 @@ export default async function SupervisionSettingsPage({ params }: { params: Prom
         </Card>
       ) : (
         <IncidentTypesEditor initial={types} />
+      )}
+      {risk === null ? (
+        <Card className="p-4">
+          <EmptyState icon="alert" title={t('supervision.risk_rules.load_error')} body={t('supervision.pyramid.load_error_body')} />
+        </Card>
+      ) : (
+        <RiskRulesEditor initial={risk.rules} criteria={risk.criteria} />
       )}
     </div>
   )
