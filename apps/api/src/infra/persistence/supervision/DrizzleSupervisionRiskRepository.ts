@@ -12,7 +12,6 @@ import {
   type SupervisionFormGroupJson,
 } from "@ooc/db";
 import {
-  DEFAULT_RISK_RULES,
   SupervisionRiskMonthClosedError,
   riskRank,
   type ISupervisionRiskRepository,
@@ -138,7 +137,9 @@ const isUniqueViolation = (error: unknown): boolean => {
 
 async function readRules(db: Executor): Promise<RiskRules> {
   const [row] = await db.select(rulesColumns).from(platformSettings).limit(1);
-  return row ?? DEFAULT_RISK_RULES;
+  // No fallback that looks real (CLAUDE.md §5): the row is seeded by 0014, and a close must never freeze a constant.
+  if (!row) throw new Error("platform_settings row is missing: the risk rules cannot be read.");
+  return row;
 }
 
 async function readSnapshot(db: Executor, month: string): Promise<RiskMonthSnapshot> {
