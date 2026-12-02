@@ -3058,6 +3058,11 @@ export interface SupervisionRiskRulesJson {
   standoutMinAverage: number;
 }
 
+/** A teacher's most repeated failure, as `RiskFailure` — the late one's label comes from the locale. */
+export type SupervisionRiskFailureJson =
+  | { kind: "criterion"; key: string; label: string; count: number }
+  | { kind: "late"; count: number };
+
 // The close of a month (OOC-214): one row per month, with the rules it was
 // computed under. Append-only (0090) — a closed month is never rewritten.
 export const supervisionRiskMonths = pgTable(
@@ -3102,7 +3107,7 @@ export const supervisionRiskResults = pgTable(
     adjustedLevel: text("adjusted_level"),
     adjustmentReason: text("adjustment_reason"),
     finalLevel: text("final_level").notNull(),
-    topFailures: jsonb("top_failures").$type<{ label: string; count: number }[]>().notNull(),
+    topFailures: jsonb("top_failures").$type<SupervisionRiskFailureJson[]>().notNull(),
     createdAt: createdAt(),
   },
   (table) => [

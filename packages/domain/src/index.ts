@@ -1432,6 +1432,7 @@ export {
   type IncidentTypeFields,
 } from "./supervision/Incident.js";
 export type { ISupervisionIncidentRepository } from "./supervision/ports/ISupervisionIncidentRepository.js";
+export type { ISupervisionRiskRepository, RiskClosedMonth } from "./supervision/ports/ISupervisionRiskRepository.js";
 export {
   CorrectIncidentUseCase,
   CreateIncidentTypeUseCase,

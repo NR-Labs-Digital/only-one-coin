@@ -424,7 +424,10 @@
         "supervision_incident_retired": "Teacher incident deleted",
         "supervision_incident_type_created": "Incident type created",
         "supervision_incident_type_updated": "Incident type changed",
-        "supervision_incident_type_retired": "Incident type retired"
+        "supervision_incident_type_retired": "Incident type retired",
+        "supervision_risk_adjusted": "Teacher risk level adjusted",
+        "supervision_risk_month_closed": "Risk pyramid month closed",
+        "supervision_risk_rules_updated": "Risk pyramid rules changed"
       },
       "field": {
         "first_name": "First name",

@@ -424,7 +424,10 @@
         "supervision_incident_retired": "Incidência de docente eliminada",
         "supervision_incident_type_created": "Tipo de incidência criado",
         "supervision_incident_type_updated": "Tipo de incidência alterado",
-        "supervision_incident_type_retired": "Tipo de incidência retirado"
+        "supervision_incident_type_retired": "Tipo de incidência retirado",
+        "supervision_risk_adjusted": "Nível de risco de docente ajustado",
+        "supervision_risk_month_closed": "Mês da pirâmide de risco fechado",
+        "supervision_risk_rules_updated": "Regras da pirâmide de risco alteradas"
       },
       "field": {
         "first_name": "Nome",
