@@ -427,7 +427,13 @@
         "supervision_incident_type_retired": "Tipo de incidência retirado",
         "supervision_risk_adjusted": "Nível de risco de docente ajustado",
         "supervision_risk_month_closed": "Mês da pirâmide de risco fechado",
-        "supervision_risk_rules_updated": "Regras da pirâmide de risco alteradas"
+        "supervision_risk_rules_updated": "Regras da pirâmide de risco alteradas",
+        "supervision_report_generated": "Reportes de supervisão gerados",
+        "supervision_report_regenerated": "Reporte de supervisão refeito",
+        "supervision_report_downloaded": "Reporte de supervisão baixado",
+        "supervision_report_topic_created": "Tema do reporte criado",
+        "supervision_report_topic_updated": "Tema do reporte editado",
+        "supervision_report_topic_retired": "Tema do reporte retirado"
       },
       "field": {
         "first_name": "Nome",

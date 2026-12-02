@@ -331,6 +331,19 @@ export class DrizzleSupervisionRepository implements ISupervisionRepository {
       .orderBy(asc(teacherName));
   }
 
+  /**
+   * Every live supervision whose class day falls in the month, of a teacher
+   * not marked demo — what the monthly teacher report reads (OOC-174).
+   */
+  async monthRecords(month: string): Promise<SupervisionRecord[]> {
+    const [from, to] = monthRange(month);
+    return this.records(
+      and(isNull(supervisions.deletedAt), gte(supervisions.sessionDate, from), lt(supervisions.sessionDate, to), eq(teachers.isDemo, false))!,
+      100_000,
+      0,
+    );
+  }
+
   private async records(where: SQL, limit: number, offset: number): Promise<SupervisionRecord[]> {
     const rows = await this.db
       .select({

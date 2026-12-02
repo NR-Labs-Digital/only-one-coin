@@ -299,6 +299,12 @@ export const AUDIT_ACTIONS = {
   "supervision.risk_adjusted": { key: "supervision_risk_adjusted", entity: "platform", subject: "none" },
   "supervision.risk_month_closed": { key: "supervision_risk_month_closed", entity: "platform", subject: "none" },
   "supervision.risk_rules_updated": { key: "supervision_risk_rules_updated", entity: "platform", subject: "none" },
+  "supervision.report.generated": { key: "supervision_report_generated", entity: "platform", subject: "none" },
+  "supervision.report.regenerated": { key: "supervision_report_regenerated", entity: "platform", subject: "none" },
+  "supervision.report.downloaded": { key: "supervision_report_downloaded", entity: "platform", subject: "none" },
+  "supervision.report_topic.created": { key: "supervision_report_topic_created", entity: "platform", subject: "none" },
+  "supervision.report_topic.updated": { key: "supervision_report_topic_updated", entity: "platform", subject: "none" },
+  "supervision.report_topic.retired": { key: "supervision_report_topic_retired", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;

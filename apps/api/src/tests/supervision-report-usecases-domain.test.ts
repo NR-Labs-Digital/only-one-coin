@@ -14,6 +14,7 @@ import {
   UpdateReportTopicUseCase,
   type ISupervisionReportRepository,
   type ReportTopic,
+  type ReportTopicFields,
   type StoredReport,
   type SupervisionRecord,
 } from "@ooc/domain";
@@ -64,7 +65,7 @@ class FakeRepo implements ISupervisionReportRepository {
   topicNameTaken = (nameKey: string, exceptId?: string) =>
     Promise.resolve(this.topicRows.some((t) => t.id !== exceptId && t.name.toLowerCase() === nameKey));
   liveTopicCount = () => Promise.resolve(this.topicRows.length);
-  createTopic = (input: { fields: ReportTopic }) => {
+  createTopic = (input: { fields: ReportTopicFields }) => {
     this.topicRows.push({ ...input.fields, id: `tp${this.topicRows.length + 1}` });
     return Promise.resolve({ id: "new" });
   };
