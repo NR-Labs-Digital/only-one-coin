@@ -3,6 +3,7 @@ import {
   riskErrorOf,
   type RiskAdjustment,
   type RiskErrorKey,
+  type RiskIncident,
   type RiskLevel,
   type RiskRules,
 } from './supervision-risk-shared'
@@ -49,6 +50,19 @@ export async function fetchRiskAdjustments(month: string, teacherId: string): Pr
     )
     if (!response.ok) return null
     return ((await response.json()) as { items: RiskAdjustment[] }).items
+  } catch {
+    return null
+  }
+}
+
+/** A teacher's incidents in a month, newest day first; null when the read failed. */
+export async function fetchRiskIncidents(month: string, teacherId: string): Promise<RiskIncident[] | null> {
+  try {
+    const response = await fetch(
+      `/api/v1/supervision/risk/${encodeURIComponent(month)}/teachers/${encodeURIComponent(teacherId)}/incidents`,
+    )
+    if (!response.ok) return null
+    return ((await response.json()) as { items: RiskIncident[] }).items
   } catch {
     return null
   }

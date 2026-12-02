@@ -17,6 +17,7 @@ import {
   normalizeRiskRules,
   previousMonth,
   type RiskAdjustment,
+  type RiskMonthIncident,
   type RiskLevel,
   type RiskRow,
   type RiskRules,
@@ -134,6 +135,21 @@ export class ListRiskAdjustmentsUseCase extends BaseUseCase<{ month: string; tea
   async run(input: { month: string; teacherId: string }): Promise<RiskAdjustment[]> {
     assertMonth(input.month, this.now());
     return this.risk.adjustmentHistory(input.month, input.teacherId);
+  }
+}
+
+/** A teacher's incidents in a month, for the pyramid's row detail (OOC-214). */
+export class ListRiskIncidentsUseCase extends BaseUseCase<{ month: string; teacherId: string }, RiskMonthIncident[]> {
+  constructor(
+    private readonly risk: ISupervisionRiskRepository,
+    private readonly now: Clock = () => new Date(),
+  ) {
+    super();
+  }
+
+  async run(input: { month: string; teacherId: string }): Promise<RiskMonthIncident[]> {
+    assertMonth(input.month, this.now());
+    return this.risk.monthIncidents(input.month, input.teacherId);
   }
 }
 

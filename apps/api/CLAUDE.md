@@ -537,6 +537,7 @@ A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
     | `GET /supervision/risk?month=` | `supervision.metrics` |
     | `POST /supervision/risk/:month/teachers/:teacherId/adjustment` | `supervision.edit_all` |
     | `GET /supervision/risk/:month/teachers/:teacherId/adjustments` | `supervision.metrics` |
+    | `GET /supervision/risk/:month/teachers/:teacherId/incidents` | `supervision.metrics` (incidências vivas do docente no mês, do dia mais novo: dia, tipo, pontos e GRAVE — nunca a descrição nem quem registrou) |
     | `POST /supervision/risk/:month/close` | `supervision.edit_all` |
     | `GET /supervision/risk/rules` | `supervision.metrics` (devolve também os critérios da versão vigente, para o seletor) |
     | `PUT /supervision/risk/rules` | `supervision.configure` |

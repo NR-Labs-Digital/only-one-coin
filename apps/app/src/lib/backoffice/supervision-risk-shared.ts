@@ -65,6 +65,15 @@ export interface RiskMonthView {
   rows: RiskRowView[]
 }
 
+/** One incident of a teacher's month, as the row detail lists it — never the description or the recorder. */
+export interface RiskIncident {
+  /** `YYYY-MM-DD`, a calendar day. */
+  incidentDate: string
+  typeName: string
+  points: number
+  grave: boolean
+}
+
 /** The longest adjustment reason the API takes (the domain's `MAX_RISK_REASON_LENGTH`). */
 export const MAX_RISK_REASON_LENGTH = 1000
 

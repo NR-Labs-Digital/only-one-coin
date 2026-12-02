@@ -6,6 +6,7 @@ import {
   GetRiskMonthUseCase,
   GetRiskRulesUseCase,
   ListRiskAdjustmentsUseCase,
+  ListRiskIncidentsUseCase,
   SupervisionRiskFieldInvalidError,
   SupervisionRiskMonthClosedError,
   SupervisionRiskMonthInvalidError,
@@ -18,6 +19,7 @@ import {
   type RiskAdjustment,
   type RiskClosedMonth,
   type RiskLevel,
+  type RiskMonthIncident,
   type RiskMonthSnapshot,
   type RiskRow,
   type RiskRules,
@@ -66,6 +68,8 @@ class FakeRiskRepository implements ISupervisionRiskRepository {
   closed = new Map<string, RiskClosedMonth>();
   late = 0;
   history: RiskAdjustment[] = [];
+  incidentList: RiskMonthIncident[] = [];
+  incidentReads: { month: string; teacherId: string }[] = [];
   updates: { actorId: string; rules: RiskRules; changed: string[] }[] = [];
   adjustments: { actorId: string; month: string; teacherId: string; level: RiskLevel | null; reason: string }[] = [];
   closes: { actorId: string; month: string; compute: unknown }[] = [];
@@ -89,6 +93,10 @@ class FakeRiskRepository implements ISupervisionRiskRepository {
   }
   async adjustmentHistory(_month: string, _teacherId: string) {
     return this.history;
+  }
+  async monthIncidents(month: string, teacherId: string) {
+    this.incidentReads.push({ month, teacherId });
+    return this.incidentList;
   }
   async adjust(input: { actorId: string; month: string; teacherId: string; level: RiskLevel | null; reason: string }) {
     if (this.closed.has(input.month)) throw new SupervisionRiskMonthClosedError();
@@ -341,6 +349,27 @@ describe("ListRiskAdjustmentsUseCase", () => {
     const uc = new ListRiskAdjustmentsUseCase(repo, () => NOW);
     expect(await uc.run({ month: "2026-11", teacherId: ANA })).toEqual(repo.history);
     await expect(uc.run({ month: "2027-02", teacherId: ANA })).rejects.toBeInstanceOf(SupervisionRiskMonthInvalidError);
+  });
+});
+
+describe("ListRiskIncidentsUseCase", () => {
+  it("returns the teacher's incidents of the month from the repository", async () => {
+    const repo = new FakeRiskRepository();
+    repo.incidentList = [
+      { incidentDate: "2026-11-20", typeName: "Otro", points: 2, grave: false },
+      { incidentDate: "2026-11-05", typeName: "Falta de respeto", points: 0, grave: true },
+    ];
+    const uc = new ListRiskIncidentsUseCase(repo, () => NOW);
+    expect(await uc.run({ month: "2026-11", teacherId: ANA })).toEqual(repo.incidentList);
+    expect(repo.incidentReads).toEqual([{ month: "2026-11", teacherId: ANA }]);
+  });
+
+  it("refuses a malformed or future month without reading", async () => {
+    const repo = new FakeRiskRepository();
+    const uc = new ListRiskIncidentsUseCase(repo, () => NOW);
+    await expect(uc.run({ month: "2026-13", teacherId: ANA })).rejects.toBeInstanceOf(SupervisionRiskMonthInvalidError);
+    await expect(uc.run({ month: "2027-02", teacherId: ANA })).rejects.toBeInstanceOf(SupervisionRiskMonthInvalidError);
+    expect(repo.incidentReads).toEqual([]);
   });
 });
 

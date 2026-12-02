@@ -2,6 +2,7 @@ import {
   auditLog,
   platformSettings,
   supervisionForms,
+  supervisionIncidentTypes,
   supervisionIncidents,
   supervisionRiskAdjustments,
   supervisionRiskMonths,
@@ -19,6 +20,7 @@ import {
   type RiskCalcNote,
   type RiskClosedMonth,
   type RiskLevel,
+  type RiskMonthIncident,
   type RiskMonthSnapshot,
   type RiskRow,
   type RiskRules,
@@ -336,6 +338,30 @@ export class DrizzleSupervisionRiskRepository implements ISupervisionRiskReposit
       .where(and(eq(supervisionRiskAdjustments.month, month), eq(supervisionRiskAdjustments.teacherId, teacherId)))
       .orderBy(desc(supervisionRiskAdjustments.createdAt), desc(supervisionRiskAdjustments.id));
     return rows.map(toAdjustment);
+  }
+
+  async monthIncidents(month: string, teacherId: string): Promise<RiskMonthIncident[]> {
+    const [from, to] = monthRange(month);
+    // The type's name as it reads today (a retired type keeps its name); the
+    // points and GRAVE are the incident's frozen ones.
+    return this.db
+      .select({
+        incidentDate: supervisionIncidents.incidentDate,
+        typeName: supervisionIncidentTypes.name,
+        points: supervisionIncidents.points,
+        grave: supervisionIncidents.grave,
+      })
+      .from(supervisionIncidents)
+      .innerJoin(supervisionIncidentTypes, eq(supervisionIncidentTypes.id, supervisionIncidents.typeId))
+      .where(
+        and(
+          eq(supervisionIncidents.teacherId, teacherId),
+          isNull(supervisionIncidents.deletedAt),
+          gte(supervisionIncidents.incidentDate, from),
+          lt(supervisionIncidents.incidentDate, to),
+        ),
+      )
+      .orderBy(desc(supervisionIncidents.incidentDate), desc(supervisionIncidents.createdAt), desc(supervisionIncidents.id));
   }
 
   async adjust(input: {

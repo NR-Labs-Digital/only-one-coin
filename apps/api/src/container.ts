@@ -17,6 +17,7 @@ import {
   ListIncidentTypesUseCase,
   ListIncidentsUseCase,
   ListRiskAdjustmentsUseCase,
+  ListRiskIncidentsUseCase,
   RecordIncidentUseCase,
   RetireIncidentTypeUseCase,
   RetireIncidentUseCase,
@@ -458,6 +459,7 @@ export interface AppUseCases {
       month: GetRiskMonthUseCase;
       adjust: AdjustRiskLevelUseCase;
       adjustments: ListRiskAdjustmentsUseCase;
+      incidents: ListRiskIncidentsUseCase;
       close: CloseRiskMonthUseCase;
       rules: GetRiskRulesUseCase;
       updateRules: UpdateRiskRulesUseCase;
@@ -1329,6 +1331,7 @@ function buildContainer(): AppContainer {
               month: new GetRiskMonthUseCase(risk),
               adjust: new AdjustRiskLevelUseCase(risk),
               adjustments: new ListRiskAdjustmentsUseCase(risk),
+              incidents: new ListRiskIncidentsUseCase(risk),
               close: new CloseRiskMonthUseCase(risk),
               rules: new GetRiskRulesUseCase(risk),
               updateRules: new UpdateRiskRulesUseCase(risk),

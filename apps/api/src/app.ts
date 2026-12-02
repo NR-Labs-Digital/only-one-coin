@@ -126,6 +126,7 @@ import {
   getRiskMonthRoute,
   getRiskRulesRoute,
   listRiskAdjustmentsRoute,
+  listRiskIncidentsRoute,
   updateRiskRulesRoute,
 } from "@/http/supervision/SupervisionRiskRoutes.js";
 import {
@@ -437,6 +438,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(getRiskMonthRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(adjustRiskLevelRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listRiskAdjustmentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listRiskIncidentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(closeRiskMonthRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getRiskRulesRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateRiskRulesRoute);

@@ -308,6 +308,26 @@ describe("DrizzleSupervisionRiskRepository", () => {
     });
   });
 
+  it("lists a teacher's incidents of the month, newest day first: only that teacher, that month, live", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const [type] = await tx.select({ name: supervisionIncidentTypes.name }).from(supervisionIncidentTypes).limit(1);
+      await incident(tx, { teacherId: BETO, incidentDate: "2026-11-03", points: 3, grave: false });
+      await incident(tx, { teacherId: BETO, incidentDate: "2026-11-30", points: 0, grave: true });
+      await incident(tx, { teacherId: BETO, incidentDate: "2026-11-10", points: 5, grave: false, deletedAt: new Date() });
+      await incident(tx, { teacherId: BETO, incidentDate: "2026-10-31", points: 4, grave: false });
+      await incident(tx, { teacherId: BETO, incidentDate: "2026-12-01", points: 4, grave: false });
+      await incident(tx, { teacherId: ANA, incidentDate: "2026-11-15", points: 2, grave: false });
+
+      const repo = new DrizzleSupervisionRiskRepository(tx);
+      expect(await repo.monthIncidents(MONTH, BETO)).toEqual([
+        { incidentDate: "2026-11-30", typeName: type!.name, points: 0, grave: true },
+        { incidentDate: "2026-11-03", typeName: type!.name, points: 3, grave: false },
+      ]);
+      expect(await repo.monthIncidents("2026-09", BETO)).toEqual([]);
+    });
+  });
+
   it("hands over only the newest adjustment per teacher, and the history newest first", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);

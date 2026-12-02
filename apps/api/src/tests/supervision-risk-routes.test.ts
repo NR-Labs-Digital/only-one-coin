@@ -57,6 +57,7 @@ const READ = [
   { method: "GET" as const, url: "/api/v1/supervision/risk?month=2026-11" },
   { method: "GET" as const, url: `/api/v1/supervision/risk/2026-11/teachers/${TEACHER}/adjustments` },
   { method: "GET" as const, url: "/api/v1/supervision/risk/rules" },
+  { method: "GET" as const, url: `/api/v1/supervision/risk/2026-11/teachers/${TEACHER}/incidents` },
 ];
 const EDIT = [
   { method: "POST" as const, url: `/api/v1/supervision/risk/2026-11/teachers/${TEACHER}/adjustment`, payload: ADJUST },
@@ -96,6 +97,9 @@ describe("the supervision risk routes", () => {
       adjust: vi.spyOn(uc.adjust, "run").mockResolvedValue(),
       adjustments: vi.spyOn(uc.adjustments, "run").mockResolvedValue([
         { teacherId: TEACHER, level: "high", reason: "Reincidencia.", createdAt: new Date("2026-12-01T14:00:00.000Z"), createdByName: "Rosa" },
+      ]),
+      incidents: vi.spyOn(uc.incidents, "run").mockResolvedValue([
+        { incidentDate: "2026-11-20", typeName: "Otro", points: 2, grave: false },
       ]),
       close: vi.spyOn(uc.close, "run").mockResolvedValue({ teachers: 12 }),
       rules: vi.spyOn(uc.rules, "run").mockResolvedValue({ rules: DEFAULT_RISK_RULES, criteria: [{ key: "E3", label: "Trato respetuoso" }] }),
@@ -156,6 +160,15 @@ describe("the supervision risk routes", () => {
     expect((await app.inject({ method: "POST", url: "/api/v1/supervision/risk/nope/close", cookies })).statusCode).toBe(400);
     expect(spies.month).not.toHaveBeenCalled();
     expect(spies.close).not.toHaveBeenCalled();
+  });
+
+  it("lists the teacher's incidents of the month with only day, type, points and GRAVE", async () => {
+    signIn("academic_supervisor");
+    const spies = stub();
+    const response = await send(READ[4]!);
+    expect(response.statusCode).toBe(200);
+    expect(spies.incidents).toHaveBeenCalledWith({ month: "2026-11", teacherId: TEACHER });
+    expect(response.json()).toEqual({ items: [{ incidentDate: "2026-11-20", typeName: "Otro", points: 2, grave: false }] });
   });
 
   it("lists the adjustment history with ISO dates", async () => {

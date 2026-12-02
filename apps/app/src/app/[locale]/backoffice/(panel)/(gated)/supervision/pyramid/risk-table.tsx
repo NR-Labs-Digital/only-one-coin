@@ -3,15 +3,16 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
-import { fetchRiskAdjustments } from '@/lib/backoffice/supervision-risk-client'
+import { fetchRiskAdjustments, fetchRiskIncidents } from '@/lib/backoffice/supervision-risk-client'
 import {
   RISK_LEVEL_TONE,
   type RiskAdjustment,
+  type RiskIncident,
   type RiskLevel,
   type RiskRowView,
   type RiskTrend,
 } from '@/lib/backoffice/supervision-risk-shared'
-import { formatDateTime, intlLocale, type Locale } from '@/lib/format'
+import { formatDate, formatDateTime, intlLocale, type Locale } from '@/lib/format'
 import { Card, StatusBadge, TableShell, tdClass, thClass, type Tone } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpHint } from '@/components/backoffice/help-hint'
@@ -258,6 +259,10 @@ function RiskRowDetail({
         )}
       </AutoGrid>
 
+      <DetailBlock title={t('supervision.pyramid.section_incidents')} help={t('help.supervision_pyramid_incident_points_what')}>
+        <MonthIncidents month={month} teacherId={row.teacherId} />
+      </DetailBlock>
+
       <DetailBlock title={t('supervision.pyramid.section_history')}>
         <AdjustmentHistory key={version} month={month} teacherId={row.teacherId} />
       </DetailBlock>
@@ -305,20 +310,56 @@ function DetailBlock({ title, help, children }: { title: string; help?: string; 
   )
 }
 
-function AdjustmentHistory({ month, teacherId }: { month: string; teacherId: string }) {
-  const t = useTranslations('bo')
-  const locale = useLocale() as Locale
-  const [items, setItems] = useState<RiskAdjustment[] | null | undefined>(undefined)
-
+/** A read made when the row opens: undefined while loading, null when it failed. */
+function useRowRead<T>(load: () => Promise<T | null>, deps: readonly unknown[]): T | null | undefined {
+  const [value, setValue] = useState<T | null | undefined>(undefined)
   useEffect(() => {
     let live = true
-    void fetchRiskAdjustments(month, teacherId).then((result) => {
-      if (live) setItems(result)
+    void load().then((result) => {
+      if (live) setValue(result)
     })
     return () => {
       live = false
     }
-  }, [month, teacherId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller names what the read depends on
+  }, deps)
+  return value
+}
+
+function MonthIncidents({ month, teacherId }: { month: string; teacherId: string }) {
+  const t = useTranslations('bo')
+  const locale = useLocale() as Locale
+  const items = useRowRead<RiskIncident[]>(() => fetchRiskIncidents(month, teacherId), [month, teacherId])
+
+  if (items === undefined) return <p className="text-sm text-muted-foreground">{t('supervision.pyramid.incidents_loading')}</p>
+  if (items === null)
+    return (
+      <p role="alert" className="text-sm font-semibold text-danger">
+        {t('supervision.pyramid.incidents_error')}
+      </p>
+    )
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">{t('supervision.pyramid.incidents_empty')}</p>
+  return (
+    <ul className="flex flex-col gap-1.5 text-sm">
+      {items.map((item, index) => (
+        <li key={`${item.incidentDate}-${index}`} className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">{formatDate(item.incidentDate, locale)}</span>
+          <span className="min-w-0 break-words text-ink">{item.typeName}</span>
+          {item.grave ? (
+            <StatusBadge tone="danger" label={t('supervision.incidents.grave')} />
+          ) : (
+            <span className="text-muted-foreground">{t('supervision.incidents.points_n', { points: item.points })}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function AdjustmentHistory({ month, teacherId }: { month: string; teacherId: string }) {
+  const t = useTranslations('bo')
+  const locale = useLocale() as Locale
+  const items = useRowRead<RiskAdjustment[]>(() => fetchRiskAdjustments(month, teacherId), [month, teacherId])
 
   if (items === undefined) return <p className="text-sm text-muted-foreground">{t('supervision.pyramid.history_loading')}</p>
   if (items === null)

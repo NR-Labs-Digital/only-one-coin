@@ -130,6 +130,18 @@ export interface RiskTeacher {
 /** A criterion's label is the client's data; the late one comes from the locale. */
 export type RiskFailure = { kind: "criterion"; key: string; label: string; count: number } | { kind: "late"; count: number };
 
+/**
+ * One incident of a teacher's month as the pyramid shows it — the frozen
+ * points and GRAVE, never the description or who recorded it.
+ */
+export interface RiskMonthIncident {
+  /** `YYYY-MM-DD`, the day it happened. */
+  incidentDate: string;
+  typeName: string;
+  points: number;
+  grave: boolean;
+}
+
 export interface RiskAdjustment {
   teacherId: string;
   /** Null = back to the automatic level. */

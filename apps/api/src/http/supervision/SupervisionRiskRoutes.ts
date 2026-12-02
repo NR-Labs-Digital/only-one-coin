@@ -106,6 +106,14 @@ const AdjustmentSchema = z.object({
   createdByName: z.string().nullable(),
 });
 
+const IncidentSchema = z.object({
+  /** `YYYY-MM-DD`, the day it happened. */
+  incidentDate: z.string(),
+  typeName: z.string(),
+  points: z.number().int(),
+  grave: z.boolean(),
+});
+
 const CriteriaSchema = z.array(z.object({ key: z.string(), label: z.string() }));
 
 function serializeMonth(view: RiskMonthView): z.infer<typeof MonthViewSchema> {
@@ -173,6 +181,23 @@ export const listRiskAdjustmentsRoute = RouteBuilder.get("/supervision/risk/:mon
       teacherId: request.params.teacherId,
     });
     reply.status(200).send({ items: items.map(serializeAdjustment) });
+  });
+
+export const listRiskIncidentsRoute = RouteBuilder.get("/supervision/risk/:month/teachers/:teacherId/incidents")
+  .docs({
+    tags: ["Supervision"],
+    summary: "A teacher's live incidents in a month, newest day first: day, type, points and GRAVE — never the description or the recorder",
+  })
+  .can("supervision.metrics")
+  .params(TeacherMonthParamsSchema)
+  .response(200, z.object({ items: z.array(IncidentSchema) }))
+  .response(422, ErrorResponseSchema)
+  .handler(async (request, reply) => {
+    const items = await container.useCases.supervision.risk.incidents.run({
+      month: request.params.month,
+      teacherId: request.params.teacherId,
+    });
+    reply.status(200).send({ items });
   });
 
 export const closeRiskMonthRoute = RouteBuilder.post("/supervision/risk/:month/close")
