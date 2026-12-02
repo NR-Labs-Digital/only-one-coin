@@ -130,6 +130,15 @@ import {
   updateRiskRulesRoute,
 } from "@/http/supervision/SupervisionRiskRoutes.js";
 import {
+  getMetricsMonthRoute,
+  getMetricsSettingsRoute,
+  getMonthAnalysisRoute,
+  getMyMetricsRoute,
+  listSupervisorSupervisionsRoute,
+  updateMetricsSettingsRoute,
+  updateMonthAnalysisRoute,
+} from "@/http/supervision/SupervisionMetricsRoutes.js";
+import {
   createReportTopicRoute,
   downloadSupervisionReportRoute,
   generateSupervisionReportsRoute,
@@ -452,6 +461,14 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(closeRiskMonthRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getRiskRulesRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateRiskRulesRoute);
+        // Supervision metrics panel (OOC-175).
+        instance.withTypeProvider<ZodTypeProvider>().route(getMetricsMonthRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listSupervisorSupervisionsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getMyMetricsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getMonthAnalysisRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateMonthAnalysisRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getMetricsSettingsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateMetricsSettingsRoute);
         // Monthly teacher reports (OOC-174).
         instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionReportsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(generateSupervisionReportsRoute);
