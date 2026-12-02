@@ -2306,6 +2306,11 @@ export const platformSettings = pgTable(
     riskLowerIfImproved: boolean("risk_lower_if_improved").notNull().default(true),
     riskStandoutMinSupervisions: integer("risk_standout_min_supervisions").notNull().default(2),
     riskStandoutMinAverage: integer("risk_standout_min_average").notNull().default(485),
+    // OOC-175: a weak point of the month is an institutional problem when at
+    // least this percentage of the supervised teachers has it. Compared in
+    // integers (100 × teachers ≥ percent × supervised). Read and written by
+    // the supervision metrics repository, outside the PlatformSettings screen.
+    supervisionInstitutionalPercent: integer("supervision_institutional_percent").notNull().default(10),
     updatedBy: text("updated_by"),
     ...timestamps(),
   },
@@ -2409,6 +2414,10 @@ export const platformSettings = pgTable(
     check(
       "platform_settings_risk_respect_criterion_key_check",
       sql`length(${table.riskRespectCriterionKey}) between 1 and 20`,
+    ),
+    check(
+      "platform_settings_supervision_institutional_percent_check",
+      sql`${table.supervisionInstitutionalPercent} between 1 and 100`,
     ),
     check(
       "platform_settings_risk_points_order_check",
@@ -3171,5 +3180,34 @@ export const supervisionReports = pgTable(
     check("supervision_reports_version_check", sql`${table.version} >= 1`),
     uniqueIndex("supervision_reports_teacher_month_version_uidx").on(table.teacherId, table.month, table.version),
     index("supervision_reports_month_idx").on(table.month),
+  ],
+);
+
+// The coordination's analysis of a month of supervision (OOC-175), next to the
+// metrics: five free texts, one row per month, edited in place — working text,
+// not a legal record (the audit log keeps only the names of the fields that
+// changed). Emptying the fields is the delete; no deleted_at.
+// `updated_by_user_id` points to Better Auth's "user" — the FK is written by
+// hand in 0092.
+export const supervisionMonthAnalyses = pgTable(
+  "supervision_month_analyses",
+  {
+    id: uuidPk(),
+    month: text("month").notNull(),
+    mainMessage: text("main_message"),
+    conclusions: text("conclusions"),
+    problems: text("problems"),
+    actions: text("actions"),
+    decisions: text("decisions"),
+    updatedByUserId: text("updated_by_user_id").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    check("supervision_month_analyses_month_check", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check(
+      "supervision_month_analyses_texts_check",
+      sql`(${table.mainMessage} is null or length(${table.mainMessage}) between 1 and 5000) and (${table.conclusions} is null or length(${table.conclusions}) between 1 and 5000) and (${table.problems} is null or length(${table.problems}) between 1 and 5000) and (${table.actions} is null or length(${table.actions}) between 1 and 5000) and (${table.decisions} is null or length(${table.decisions}) between 1 and 5000)`,
+    ),
+    uniqueIndex("supervision_month_analyses_month_uidx").on(table.month),
   ],
 );
