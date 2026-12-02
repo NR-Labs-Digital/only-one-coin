@@ -3122,3 +3122,54 @@ export const supervisionRiskResults = pgTable(
     uniqueIndex("supervision_risk_results_month_teacher_uidx").on(table.monthId, table.teacherId),
   ],
 );
+
+// The themes of the teacher report's "En resumen" (OOC-174): a name and plain
+// keywords (`puntual*` matches a word start, `tarde` the whole word), in
+// order — the first theme that matches wins. Edited by the supervision
+// coordination (`supervision.configure`), retired by `deleted_at`.
+export const supervisionReportTopics = pgTable(
+  "supervision_report_topics",
+  {
+    id: uuidPk(),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    keywords: text("keywords").array().notNull(),
+    position: integer("position").notNull().default(0),
+    ...softDeletable(),
+  },
+  (table) => [
+    check("supervision_report_topics_name_check", sql`length(${table.name}) between 1 and 200`),
+    check("supervision_report_topics_keywords_check", sql`cardinality(${table.keywords}) between 1 and 50`),
+    check("supervision_report_topics_position_check", sql`${table.position} between 0 and 1000`),
+    uniqueIndex("supervision_report_topics_name_live_uidx")
+      .on(table.nameKey)
+      .where(sql`${table.deletedAt} is null`),
+  ],
+);
+
+// A teacher's monthly supervision report (OOC-174), one row per version:
+// `data` is the frozen content the PDF is built from on every download
+// (SupervisionReportData), `input_key` what it was built from — the list
+// compares it with today's supervisions to flag the report as outdated.
+// Append-only: remaking a report inserts the next version.
+export const supervisionReports = pgTable(
+  "supervision_reports",
+  {
+    id: uuidPk(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    month: text("month").notNull(),
+    version: integer("version").notNull(),
+    data: jsonb("data").notNull(),
+    inputKey: text("input_key").notNull(),
+    createdByUserId: text("created_by_user_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("supervision_reports_month_check", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check("supervision_reports_version_check", sql`${table.version} >= 1`),
+    uniqueIndex("supervision_reports_teacher_month_version_uidx").on(table.teacherId, table.month, table.version),
+    index("supervision_reports_month_idx").on(table.month),
+  ],
+);
