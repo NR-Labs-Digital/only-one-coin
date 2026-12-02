@@ -4723,6 +4723,7 @@
         "errors": {
           "month_invalid": "That month is not valid: pick a month up to the current one.",
           "settings_invalid": "Type a whole number from 1 to 100.",
+          "analysis_invalid": "Each field takes up to 5000 characters.",
           "failed": "Could not save. Try again."
         },
         "mine_title": "My numbers",

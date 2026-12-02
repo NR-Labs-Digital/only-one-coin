@@ -4723,6 +4723,7 @@
         "errors": {
           "month_invalid": "Ese mes no es válido: elige un mes hasta el actual.",
           "settings_invalid": "Escribe un número entero de 1 a 100.",
+          "analysis_invalid": "Cada campo admite hasta 5000 caracteres.",
           "failed": "No se pudo guardar. Intenta de nuevo."
         },
         "mine_title": "Mis números",

@@ -184,7 +184,7 @@ export function trendOf(
   return { totals, withFeedback }
 }
 
-export type MetricsErrorKey = 'month_invalid' | 'settings_invalid' | 'failed'
+export type MetricsErrorKey = 'month_invalid' | 'settings_invalid' | 'analysis_invalid' | 'failed'
 
 export function metricsErrorOf(reason: string | undefined): MetricsErrorKey {
   switch (reason) {
@@ -192,6 +192,8 @@ export function metricsErrorOf(reason: string | undefined): MetricsErrorKey {
       return 'month_invalid'
     case 'supervision.metrics_settings_invalid':
       return 'settings_invalid'
+    case 'supervision.metrics_analysis_invalid':
+      return 'analysis_invalid'
     default:
       return 'failed'
   }

@@ -57,6 +57,7 @@ describe('the supervision metrics helpers (OOC-175)', () => {
   it('maps the API reasons', () => {
     expect(metricsErrorOf('supervision.metrics_month_invalid')).toBe('month_invalid')
     expect(metricsErrorOf('supervision.metrics_settings_invalid')).toBe('settings_invalid')
+    expect(metricsErrorOf('supervision.metrics_analysis_invalid')).toBe('analysis_invalid')
     expect(metricsErrorOf(undefined)).toBe('failed')
   })
 })
