@@ -1,6 +1,6 @@
 # Reportes de supervisão a docentes (OOC-174) — design
 
-Data: 02/12/2026 · Ticket: [OOC-174](https://nr-hub.fly.dev/w/software-house/issues/OOC-174) · Fase: Módulo de Supervisión
+Data: 02/12/2026 · Estado: construído (API, PDF e telas), em PR · Ticket: [OOC-174](https://nr-hub.fly.dev/w/software-house/issues/OOC-174) · Fase: Módulo de Supervisión
 
 Constrói sobre o formulário de supervisão (OOC-168, `2026-12-01-supervision-form-design.md`), a agenda e o histórico (OOC-172) e a pirâmide (OOC-214, `2026-12-01-supervision-risk-pyramid-design.md`), todos atrás da flag `backoffice.supervision`, desligada em produção.
 
