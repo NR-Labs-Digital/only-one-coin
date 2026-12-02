@@ -142,11 +142,13 @@ export function RiskTable({
 function RiskRow({ row, expanded, onToggle }: { row: RiskRowView; expanded: boolean; onToggle: () => void }) {
   const t = useTranslations('bo')
   const locale = useLocale() as Locale
+  // Truncated, never rounded: 4.8476 must read 4,84, not 4,85 across the Destacado limit. Scores are integers,
+  // so the floor of the integer division is exact.
   const average =
     row.scoreCount === 0
       ? '—'
       : new Intl.NumberFormat(intlLocale[locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-          row.scoreSum / row.scoreCount,
+          Math.floor((100 * row.scoreSum) / row.scoreCount) / 100,
         )
   return (
     <tr>
