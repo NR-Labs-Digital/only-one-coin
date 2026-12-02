@@ -1570,3 +1570,25 @@ export {
   type ReportCard,
   type SupervisionReportData,
 } from "./supervision/report/SupervisionReport.js";
+export type { ISupervisionReportRepository, ReportTeacher, StoredReport } from "./supervision/ports/ISupervisionReportRepository.js";
+export {
+  CreateReportTopicUseCase,
+  GenerateSupervisionReportsUseCase,
+  GetSupervisionReportUseCase,
+  ListReportTopicsUseCase,
+  ListSupervisionReportsUseCase,
+  RegenerateSupervisionReportUseCase,
+  RetireReportTopicUseCase,
+  UpdateReportTopicUseCase,
+  type SupervisionReportMonthView,
+  type SupervisionReportRow,
+} from "./supervision/SupervisionReportUseCases.js";
+export {
+  SupervisionReportEmptyError,
+  SupervisionReportMonthInvalidError,
+  SupervisionReportMonthOpenError,
+  SupervisionReportNotFoundError,
+  SupervisionReportTopicLastError,
+  SupervisionReportTopicNameTakenError,
+  SupervisionReportTopicNotFoundError,
+} from "./supervision/errors.js";
