@@ -28,6 +28,7 @@ import {
 } from "@ooc/domain";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
+import { isUniqueViolation } from "@/infra/db/isUniqueViolation.js";
 import { monthRange } from "./monthRange.js";
 
 /**
@@ -117,6 +118,10 @@ const adjustmentColumns = {
   createdByName: adjustedByName,
 };
 
+// The close transaction deliberately stays READ COMMITTED. Under REPEATABLE READ the snapshot is taken at the
+// first statement — this lock call, before it waits — so a close queued behind an in-flight adjustment would
+// not see that adjustment once the lock is granted. READ COMMITTED takes a fresh snapshot per statement, so
+// every read after the lock sees what the previous holder committed.
 async function lockMonth(tx: Tx, month: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`supervision_risk:${month}`}))`);
 }
@@ -130,12 +135,7 @@ async function isClosed(tx: Executor, month: string): Promise<boolean> {
   return row !== undefined;
 }
 
-const isUniqueViolation = (error: unknown): boolean => {
-  for (let e: unknown = error; e; e = (e as { cause?: unknown }).cause) {
-    if ((e as { code?: unknown }).code === "23505") return true;
-  }
-  return false;
-};
+const MONTH_UNIQUE_INDEX = "supervision_risk_months_month_uidx";
 
 async function readRules(db: Executor): Promise<RiskRules> {
   const [row] = await db.select(rulesColumns).from(platformSettings).limit(1);
@@ -446,7 +446,7 @@ export class DrizzleSupervisionRiskRepository implements ISupervisionRiskReposit
       });
     } catch (error) {
       // The lock already serialises closes; the unique index is the last word.
-      if (!(error instanceof SupervisionRiskMonthClosedError) && isUniqueViolation(error)) {
+      if (!(error instanceof SupervisionRiskMonthClosedError) && isUniqueViolation(error, MONTH_UNIQUE_INDEX)) {
         throw new SupervisionRiskMonthClosedError({ cause: error });
       }
       throw error;
