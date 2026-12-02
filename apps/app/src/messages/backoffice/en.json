@@ -3725,8 +3725,9 @@
           "view_all": "See every supervisor's supervisions",
           "edit_all": "Correct any supervision",
           "assign": "Assign supervisors the classes they supervise",
-          "configure": "Edit the supervision time blocks, incident types and risk pyramid rules",
-          "metrics": "View the risk pyramid"
+          "configure": "Edit the supervision time blocks, incident types, risk pyramid rules and report themes",
+          "metrics": "View the risk pyramid",
+          "reports": "Generate, remake and download the monthly supervision reports to teachers"
         }
       },
       "new_profile": "New role",

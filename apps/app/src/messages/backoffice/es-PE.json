@@ -3725,8 +3725,9 @@
           "view_all": "Ver las supervisiones de todas las supervisoras",
           "edit_all": "Corregir cualquier supervisión",
           "assign": "Asignar a las supervisoras las aulas que supervisan",
-          "configure": "Editar los bloques de horario, los tipos de incidencia y las reglas de la pirámide de riesgo de la supervisión",
-          "metrics": "Ver la pirámide de riesgo"
+          "configure": "Editar los bloques de horario, los tipos de incidencia, las reglas de la pirámide de riesgo y los temas del reporte de la supervisión",
+          "metrics": "Ver la pirámide de riesgo",
+          "reports": "Generar, rehacer y descargar los reportes mensuales de supervisión a docentes"
         }
       },
       "new_profile": "Nuevo cargo",
