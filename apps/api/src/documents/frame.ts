@@ -74,7 +74,7 @@ function verifyPageOf(url: string): string {
   return url.replace(/^https?:\/\//, "").replace(/\/[^/]*$/, "");
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
 
