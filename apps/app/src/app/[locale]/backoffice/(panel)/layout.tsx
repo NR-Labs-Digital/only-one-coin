@@ -23,6 +23,7 @@ import {
   canRecordSupervision,
   canViewAllSupervisions,
   canViewSupervisionMetrics,
+  canManageSupervisionReports,
 } from '@/lib/backoffice/permissions'
 import { getReviewQueueHead } from '@/lib/backoffice/dashboard'
 import { getComplaintSummary } from '@/lib/backoffice/complaints'
@@ -193,7 +194,8 @@ export default async function BackofficePanelLayout({
         (canRecordSupervision(staff) ||
           canViewAllSupervisions(staff) ||
           canAssignSupervision(staff) ||
-          canViewSupervisionMetrics(staff))
+          canViewSupervisionMetrics(staff) ||
+          canManageSupervisionReports(staff))
           ? [
               {
                 key: 'supervision' as const,

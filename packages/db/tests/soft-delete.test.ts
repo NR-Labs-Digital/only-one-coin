@@ -45,6 +45,7 @@ const SOFT_DELETABLE = [
   "supervision_assignments",
   "supervision_incident_types",
   "supervision_incidents",
+  "supervision_report_topics",
   "supervisions",
   "teachers",
 ];

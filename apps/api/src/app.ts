@@ -130,6 +130,16 @@ import {
   updateRiskRulesRoute,
 } from "@/http/supervision/SupervisionRiskRoutes.js";
 import {
+  createReportTopicRoute,
+  downloadSupervisionReportRoute,
+  generateSupervisionReportsRoute,
+  listReportTopicsRoute,
+  listSupervisionReportsRoute,
+  regenerateSupervisionReportRoute,
+  retireReportTopicRoute,
+  updateReportTopicRoute,
+} from "@/http/supervision/SupervisionReportRoutes.js";
+import {
   changeSupervisionAssignmentsRoute,
   listSupervisionAssignmentsRoute,
   listSupervisorsRoute,
@@ -442,6 +452,15 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(closeRiskMonthRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getRiskRulesRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateRiskRulesRoute);
+        // Monthly teacher reports (OOC-174).
+        instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionReportsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(generateSupervisionReportsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(regenerateSupervisionReportRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(downloadSupervisionReportRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listReportTopicsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(createReportTopicRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateReportTopicRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(retireReportTopicRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listPortalIssuedDocumentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadPortalIssuedDocumentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(openTeacherContractRoute);

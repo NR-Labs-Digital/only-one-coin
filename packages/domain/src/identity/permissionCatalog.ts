@@ -179,7 +179,10 @@ export const PERMISSION_CATALOG = [
   // The monthly risk pyramid and its parameters, read-only (OOC-214); adjusting and
   // closing are `edit_all`, editing the parameters is `configure`.
   { key: "supervision.metrics", area: "supervision", access: "view", defaultRoles: ["master", "admin", "academic_supervisor", "analyst"] },
-  // Supervision settings: time blocks (OOC-172), incident types (OOC-173) and the risk pyramid rules (OOC-214).
+  // The monthly teacher reports (OOC-174): generate, remake and download. Feedback text,
+  // not metrics, so the analyst stays out. Their themes are edited with `configure`.
+  { key: "supervision.reports", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  // Supervision settings: time blocks (OOC-172), incident types (OOC-173) the risk pyramid rules (OOC-214) and the report themes (OOC-174).
   { key: "supervision.configure", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
 
   // Dashboard, reports and the audit log.

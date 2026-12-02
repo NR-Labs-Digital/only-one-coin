@@ -4,6 +4,7 @@ import { Link, redirect } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
 import {
   canAssignSupervision,
+  canManageSupervisionReports,
   canRecordSupervision,
   canViewAllSupervisions,
   canViewSupervisionMetrics,
@@ -56,6 +57,8 @@ export default async function SupervisionTodayPage({
     if (canAssignSupervision(staff)) redirect({ href: '/backoffice/supervision/assignments', locale })
     // One who only reads the metrics (the analyst, OOC-214) lands on the pyramid.
     if (canViewSupervisionMetrics(staff)) redirect({ href: '/backoffice/supervision/pyramid', locale })
+    // One who only makes the teacher reports (OOC-174) lands on them.
+    if (canManageSupervisionReports(staff)) redirect({ href: '/backoffice/supervision/reports', locale })
     notFound()
   }
 

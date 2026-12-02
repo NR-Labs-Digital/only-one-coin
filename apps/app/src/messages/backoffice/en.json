@@ -427,7 +427,13 @@
         "supervision_incident_type_retired": "Incident type retired",
         "supervision_risk_adjusted": "Teacher risk level adjusted",
         "supervision_risk_month_closed": "Risk pyramid month closed",
-        "supervision_risk_rules_updated": "Risk pyramid rules changed"
+        "supervision_risk_rules_updated": "Risk pyramid rules changed",
+        "supervision_report_generated": "Supervision reports generated",
+        "supervision_report_regenerated": "Supervision report remade",
+        "supervision_report_downloaded": "Supervision report downloaded",
+        "supervision_report_topic_created": "Report topic created",
+        "supervision_report_topic_updated": "Report topic edited",
+        "supervision_report_topic_retired": "Report topic retired"
       },
       "field": {
         "first_name": "First name",
@@ -2723,6 +2729,18 @@
       "col_actions": "Actions"
     },
     "help": {
+        "supervision_reports_what": "Each teacher’s monthly report: a PDF with the written feedback of the classes supervised in the month, one card per supervision and a summary of strengths and areas to work on.",
+        "supervision_reports_how": "The month is the class’s month. The PDF is in Spanish and the platform does not send it: you download it and send it to the teacher.",
+        "supervision_reports_month_open_what": "Reports cover a closed month of classes: the button to generate them shows up once the month ends, Lima time.",
+        "supervision_reports_generate_what": "Saves version 1 of the report of every teacher of the month who has none yet. Those who already have a report stay as they are.",
+        "supervision_reports_generate_how": "The report is frozen: correcting a supervision afterwards does not change it by itself. That is what Remake is for.",
+        "supervision_reports_supervisions_what": "The month’s supervisions with written feedback that would go into the report today, one card each.",
+        "supervision_reports_supervisions_how": "A supervision whose text is only greetings or sign-offs does not count. A teacher with none has no report.",
+        "supervision_reports_state_what": "Not generated: the teacher has no report this month yet. Generated: the report matches today’s supervisions. Out of date: a supervision was corrected, added or removed after it was generated.",
+        "supervision_reports_state_how": "Download always prints the current version. Remake saves a new version with today’s content; earlier ones are kept. Changing the topics does not make a report out of date.",
+        "supervision_report_topics_what": "The topics the report’s summary groups the supervisor’s points into: each point takes the first topic, in order, whose keyword appears in it.",
+        "supervision_report_topics_how": "A change applies to reports generated or remade from now on: those already generated do not change.",
+        "supervision_report_keywords_what": "Comma-separated, ignoring case and accents. With * at the end, it matches any word starting that way (puntual* finds puntual and puntualidad); without *, only the whole word or phrase.",
       "open": "Show help",
       "module_what": "Which part of the course this class group teaches: one module, or the full course if it goes through all of them.",
       "module_how": "It decides the material the teacher opens: on a full course they see every module's. If you do not know yet, leave it unset.",
@@ -3719,8 +3737,9 @@
           "view_all": "See every supervisor's supervisions",
           "edit_all": "Correct any supervision",
           "assign": "Assign supervisors the classes they supervise",
-          "configure": "Edit the supervision time blocks, incident types and risk pyramid rules",
-          "metrics": "View the risk pyramid"
+          "configure": "Edit the supervision time blocks, incident types, risk pyramid rules and report themes",
+          "metrics": "View the risk pyramid",
+          "reports": "Generate, remake and download the monthly supervision reports to teachers"
         }
       },
       "new_profile": "New role",
@@ -4539,6 +4558,56 @@
           "failed": "It could not be saved. Try again."
         }
       },
+        "reports": {
+          "tab": "Reports",
+          "title": "Teacher reports",
+          "generate": "{count, plural, one {Generate # report for the month} other {Generate # reports for the month}}",
+          "month_open": "The month has not ended yet: reports are generated once it is over.",
+          "load_error": "The month’s reports could not be loaded.",
+          "empty_title": "No reports this month",
+          "empty_body": "No teacher has a supervision with written feedback in this month.",
+          "col_teacher": "Teacher",
+          "col_supervisions": "Supervisions",
+          "col_state": "Report",
+          "col_actions": "Actions",
+          "state": {
+            "missing": "Not generated",
+            "generated": "Generated",
+            "stale": "Out of date"
+          },
+          "version": "Version {version} · {date}",
+          "version_by": "Version {version} · {date} · {name}",
+          "download": "Download",
+          "regenerate": "Remake",
+          "regenerate_title": "Remake {name}’s report?",
+          "regenerate_body": "Version {version} will be saved with today’s supervisions and will be the one downloaded. The previous version is kept.",
+          "regenerate_confirm": "Remake",
+          "regenerating": "Remaking…",
+          "cancel": "Cancel",
+          "errors": {
+            "month_invalid": "That month is not valid.",
+            "month_open": "Reports are generated once the month is over.",
+            "not_found": "This teacher has no report for this month.",
+            "empty": "No supervision with written feedback is left for this report; the current report stays.",
+            "topic_not_found": "This topic no longer exists. Reload the page.",
+            "name_taken": "A topic with that name already exists.",
+            "last_topic": "At least one topic must stay.",
+            "field_invalid": "Check the name, the keywords and the order.",
+            "unavailable": "The PDF generator is unavailable right now. Try again in a few minutes.",
+            "failed": "This could not be completed. Try again."
+          }
+        },
+        "report_topics": {
+          "title": "Report topics",
+          "add_title": "Add topic",
+          "field_name": "Name",
+          "field_keywords": "Keywords",
+          "field_position": "Order",
+          "add": "Add",
+          "save": "Save",
+          "retire": "Retire",
+          "load_error": "The report topics could not be loaded."
+        },
       "incident_types": {
         "title": "Incident types",
         "add_title": "Add type",

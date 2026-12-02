@@ -211,3 +211,61 @@ export class SupervisionRiskFieldInvalidError extends UnableToProcessEntryError 
     super({ reason: "supervision.risk_field_invalid", message: `Invalid value for ${params.path}.`, ...params });
   }
 }
+
+// Teacher reports (OOC-174)
+
+/** A report topic field is out of its rules (name, keywords, position). */
+export class SupervisionReportTopicFieldInvalidError extends UnableToProcessEntryError {
+  constructor(params: { path: string; cause?: unknown }) {
+    super({ reason: "supervision_report_topic.field_invalid", message: `Invalid value for ${params.path}.`, ...params });
+  }
+}
+
+/** The month is not `YYYY-MM`, or is after the current one in Lima. */
+export class SupervisionReportMonthInvalidError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report.month_invalid", message: "The month is invalid.", path: "month", ...params });
+  }
+}
+
+/** Reports are generated for a month that has ended in Lima; the current one is still being supervised. */
+export class SupervisionReportMonthOpenError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report.month_open", message: "Reports are generated for a month that has ended.", path: "month", ...params });
+  }
+}
+
+/** The teacher has no report that month. */
+export class SupervisionReportNotFoundError extends NotFoundError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report.not_found", message: "The report does not exist.", ...params });
+  }
+}
+
+/** Remaking would print nothing: no supervision of the month has written feedback left. */
+export class SupervisionReportEmptyError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report.empty", message: "No supervision with written feedback is left for this report.", ...params });
+  }
+}
+
+/** No such live report topic. */
+export class SupervisionReportTopicNotFoundError extends NotFoundError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report_topic.not_found", message: "The report topic does not exist.", path: "id", ...params });
+  }
+}
+
+/** Another live topic has the same name, ignoring case, accents and spaces. */
+export class SupervisionReportTopicNameTakenError extends ConflictError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report_topic.name_taken", message: "Another report topic has this name.", path: "name", ...params });
+  }
+}
+
+/** The last live topic cannot be retired: the summary would have no theme. */
+export class SupervisionReportTopicLastError extends ConflictError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report_topic.last", message: "At least one report topic must stay.", ...params });
+  }
+}

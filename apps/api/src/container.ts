@@ -13,6 +13,15 @@ import {
   CreateIncidentTypeUseCase,
   GetIncidentUseCase,
   GetRiskMonthUseCase,
+  ListSupervisionReportsUseCase,
+  GenerateSupervisionReportsUseCase,
+  RegenerateSupervisionReportUseCase,
+  GetSupervisionReportUseCase,
+  ListReportTopicsUseCase,
+  CreateReportTopicUseCase,
+  UpdateReportTopicUseCase,
+  RetireReportTopicUseCase,
+  type ModuleLabels,
   GetRiskRulesUseCase,
   ListIncidentTypesUseCase,
   ListIncidentsUseCase,
@@ -276,6 +285,8 @@ import { DocumentTemplateCompiler } from "./documents/documentKinds.js";
 import { DocumentPreviewService } from "./documents/DocumentPreviewService.js";
 import { TeacherContractDocumentService } from "./documents/TeacherContractDocumentService.js";
 import { WeasyPrintRenderer } from "./infra/pdf/WeasyPrintRenderer.js";
+import { SupervisionReportPdf } from "./documents/supervisionReport/SupervisionReportPdf.js";
+import documentCopy from "./documents/locales/es-PE.json" with { type: "json" };
 import { DrizzleDocumentTemplateRepository } from "./infra/persistence/document/DrizzleDocumentTemplateRepository.js";
 import { TigrisTeacherContractStorage } from "./infra/storage/TigrisTeacherContractStorage.js";
 import { TigrisAttachmentStorage } from "./infra/storage/TigrisAttachmentStorage.js";
@@ -359,6 +370,7 @@ import { DrizzleSupervisionRepository } from "./infra/persistence/supervision/Dr
 import { DrizzleSupervisionIncidentRepository } from "./infra/persistence/supervision/DrizzleSupervisionIncidentRepository.js";
 import { DrizzleSupervisionRiskRepository } from "./infra/persistence/supervision/DrizzleSupervisionRiskRepository.js";
 import { DrizzleSupervisionAssignmentRepository } from "./infra/persistence/supervision/DrizzleSupervisionAssignmentRepository.js";
+import { DrizzleSupervisionReportRepository } from "./infra/persistence/supervision/DrizzleSupervisionReportRepository.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
 import { GradeRegisterRecordService } from "./documents/GradeRegisterRecordService.js";
 import { DrizzleGradeRegisterRecordRepository } from "./infra/persistence/teaching/DrizzleGradeRegisterRecordRepository.js";
@@ -463,6 +475,17 @@ export interface AppUseCases {
       close: CloseRiskMonthUseCase;
       rules: GetRiskRulesUseCase;
       updateRules: UpdateRiskRulesUseCase;
+    };
+    /** The monthly teacher reports and their topics (OOC-174). */
+    reports: {
+      list: ListSupervisionReportsUseCase;
+      generate: GenerateSupervisionReportsUseCase;
+      regenerate: RegenerateSupervisionReportUseCase;
+      get: GetSupervisionReportUseCase;
+      topics: ListReportTopicsUseCase;
+      createTopic: CreateReportTopicUseCase;
+      updateTopic: UpdateReportTopicUseCase;
+      retireTopic: RetireReportTopicUseCase;
     };
     /** Who supervises which module run (OOC-169). */
     assignments: {
@@ -762,6 +785,8 @@ export interface AppDocuments {
   issued: IssuedDocumentService;
   /** The teacher's acta de notas of an official grade register (OOC-176). */
   gradeRegisterRecords: GradeRegisterRecordService;
+  /** The monthly teacher report's PDF (OOC-174), from its frozen data. */
+  supervisionReports: SupervisionReportPdf;
 }
 
 /** The public-route protection (OOC-24): what stands between a burst of
@@ -1266,6 +1291,7 @@ function buildContainer(): AppContainer {
         platformSettingsRepository,
         auditLogRepository,
       ),
+      supervisionReports: new SupervisionReportPdf(new WeasyPrintRenderer()),
     },
     repositories: {
       issuedDocuments: issuedDocumentRepository,
@@ -1335,6 +1361,23 @@ function buildContainer(): AppContainer {
               close: new CloseRiskMonthUseCase(risk),
               rules: new GetRiskRulesUseCase(risk),
               updateRules: new UpdateRiskRulesUseCase(risk),
+            };
+          })(),
+          reports: (() => {
+            const reports = new DrizzleSupervisionReportRepository(db);
+            const labels: ModuleLabels = {
+              module: (n) => documentCopy.supervisionReport.module.replace("{n}", String(n)),
+              fullCourse: documentCopy.supervisionReport.fullCourse,
+            };
+            return {
+              list: new ListSupervisionReportsUseCase(reports),
+              generate: new GenerateSupervisionReportsUseCase(reports, labels),
+              regenerate: new RegenerateSupervisionReportUseCase(reports, labels),
+              get: new GetSupervisionReportUseCase(reports),
+              topics: new ListReportTopicsUseCase(reports),
+              createTopic: new CreateReportTopicUseCase(reports),
+              updateTopic: new UpdateReportTopicUseCase(reports),
+              retireTopic: new RetireReportTopicUseCase(reports),
             };
           })(),
           assignments: (() => {

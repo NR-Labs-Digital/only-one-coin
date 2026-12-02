@@ -4,6 +4,7 @@ import { getStaffSession } from '@/lib/backoffice/session'
 import {
   canAssignSupervision,
   canConfigureSupervision,
+  canManageSupervisionReports,
   canRecordSupervision,
   canViewAllSupervisions,
   canViewSupervisionMetrics,
@@ -11,7 +12,7 @@ import {
 
 /**
  * The supervision section's tabs: *Hoy* (the day, OOC-172), *Historial*,
- * *Incidencias* (OOC-173), the risk pyramid (OOC-214), the
+ * *Incidencias* (OOC-173), the risk pyramid (OOC-214), the teacher reports (OOC-174), the
  * assignment board (OOC-169) and the time blocks (OOC-172), each for who may
  * open it — the pyramid by `supervision.metrics` alone. With a single tab the strip is left out.
  */
@@ -29,6 +30,9 @@ export async function SupervisionTabs() {
       : []),
     ...(canViewSupervisionMetrics(staff)
       ? [{ href: '/backoffice/supervision/pyramid', label: t('supervision.pyramid.tab') }]
+      : []),
+    ...(canManageSupervisionReports(staff)
+      ? [{ href: '/backoffice/supervision/reports', label: t('supervision.reports.tab') }]
       : []),
     ...(canAssignSupervision(staff)
       ? [{ href: '/backoffice/supervision/assignments', label: t('supervision.assign.tab') }]

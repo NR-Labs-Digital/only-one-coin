@@ -427,7 +427,13 @@
         "supervision_incident_type_retired": "Tipo de incidencia retirado",
         "supervision_risk_adjusted": "Nivel de riesgo de docente ajustado",
         "supervision_risk_month_closed": "Mes de la pirámide de riesgo cerrado",
-        "supervision_risk_rules_updated": "Reglas de la pirámide de riesgo cambiadas"
+        "supervision_risk_rules_updated": "Reglas de la pirámide de riesgo cambiadas",
+        "supervision_report_generated": "Reportes de supervisión generados",
+        "supervision_report_regenerated": "Reporte de supervisión rehecho",
+        "supervision_report_downloaded": "Reporte de supervisión descargado",
+        "supervision_report_topic_created": "Tema del reporte creado",
+        "supervision_report_topic_updated": "Tema del reporte editado",
+        "supervision_report_topic_retired": "Tema del reporte retirado"
       },
       "field": {
         "first_name": "Nombre",
@@ -2723,6 +2729,18 @@
       "col_actions": "Acciones"
     },
     "help": {
+        "supervision_reports_what": "El reporte mensual de cada docente: un PDF con el feedback escrito de las clases supervisadas en el mes, una tarjeta por supervisión y un resumen de fortalezas y aspectos a trabajar.",
+        "supervision_reports_how": "El mes es el de la clase. El PDF sale en español y la plataforma no lo envía: lo descargas y se lo mandas al docente.",
+        "supervision_reports_month_open_what": "Los reportes son del mes de clases ya cerrado: el botón para generarlos aparece cuando el mes termina en hora de Lima.",
+        "supervision_reports_generate_what": "Guarda la versión 1 del reporte de cada docente del mes que todavía no tiene uno. Los que ya tienen reporte quedan como están.",
+        "supervision_reports_generate_how": "El reporte queda congelado: corregir una supervisión después no lo cambia solo. Para eso está Rehacer.",
+        "supervision_reports_supervisions_what": "Las supervisiones del mes con feedback escrito que hoy entrarían al reporte, cada una una tarjeta.",
+        "supervision_reports_supervisions_how": "Una supervisión cuyo texto solo tiene saludos o despedidas no cuenta. Un docente sin ninguna no tiene reporte.",
+        "supervision_reports_state_what": "Sin generar: el docente aún no tiene reporte este mes. Generado: el reporte coincide con las supervisiones de hoy. Desactualizado: después de generarlo se corrigió, agregó o eliminó una supervisión.",
+        "supervision_reports_state_how": "Descargar imprime siempre la versión actual. Rehacer guarda una versión nueva con lo de hoy; las anteriores se conservan. Cambiar los temas no desactualiza un reporte.",
+        "supervision_report_topics_what": "Los temas con los que el resumen del reporte agrupa lo que escribió la supervisora: cada punto toma el primer tema, en orden, cuya palabra clave aparece en él.",
+        "supervision_report_topics_how": "Un cambio vale para los reportes que se generen o rehagan desde ahora: los ya generados no cambian.",
+        "supervision_report_keywords_what": "Separadas por comas, sin importar mayúsculas ni tildes. Con * al final, la palabra coincide con cualquier palabra que empiece así (puntual* encuentra puntual y puntualidad); sin *, solo con la palabra o frase entera.",
       "open": "Ver ayuda",
       "module_what": "Qué parte del curso dicta esta aula: un módulo, o el curso completo si recorre todos.",
       "module_how": "Define el material que abre el docente: en curso completo ve el de todos los módulos. Si aún no lo sabes, déjalo sin definir.",
@@ -3719,8 +3737,9 @@
           "view_all": "Ver las supervisiones de todas las supervisoras",
           "edit_all": "Corregir cualquier supervisión",
           "assign": "Asignar a las supervisoras las aulas que supervisan",
-          "configure": "Editar los bloques de horario, los tipos de incidencia y las reglas de la pirámide de riesgo de la supervisión",
-          "metrics": "Ver la pirámide de riesgo"
+          "configure": "Editar los bloques de horario, los tipos de incidencia, las reglas de la pirámide de riesgo y los temas del reporte de la supervisión",
+          "metrics": "Ver la pirámide de riesgo",
+          "reports": "Generar, rehacer y descargar los reportes mensuales de supervisión a docentes"
         }
       },
       "new_profile": "Nuevo cargo",
@@ -4539,6 +4558,56 @@
           "failed": "No se pudo guardar. Inténtalo de nuevo."
         }
       },
+        "reports": {
+          "tab": "Reportes",
+          "title": "Reportes a docentes",
+          "generate": "{count, plural, one {Generar # reporte del mes} other {Generar # reportes del mes}}",
+          "month_open": "El mes todavía no termina: los reportes se generan cuando acaba.",
+          "load_error": "No se pudieron cargar los reportes del mes.",
+          "empty_title": "Sin reportes este mes",
+          "empty_body": "Ningún docente tiene una supervisión con feedback escrito en este mes.",
+          "col_teacher": "Docente",
+          "col_supervisions": "Supervisiones",
+          "col_state": "Reporte",
+          "col_actions": "Acciones",
+          "state": {
+            "missing": "Sin generar",
+            "generated": "Generado",
+            "stale": "Desactualizado"
+          },
+          "version": "Versión {version} · {date}",
+          "version_by": "Versión {version} · {date} · {name}",
+          "download": "Descargar",
+          "regenerate": "Rehacer",
+          "regenerate_title": "¿Rehacer el reporte de {name}?",
+          "regenerate_body": "Se guardará la versión {version} con las supervisiones de hoy, y será la que se descargue. La versión anterior se conserva.",
+          "regenerate_confirm": "Rehacer",
+          "regenerating": "Rehaciendo…",
+          "cancel": "Cancelar",
+          "errors": {
+            "month_invalid": "Ese mes no es válido.",
+            "month_open": "Los reportes se generan cuando el mes termina.",
+            "not_found": "Este docente no tiene reporte en este mes.",
+            "empty": "Ya no queda ninguna supervisión con feedback escrito para este reporte; el reporte actual se mantiene.",
+            "topic_not_found": "Este tema ya no existe. Recarga la página.",
+            "name_taken": "Ya existe un tema con ese nombre.",
+            "last_topic": "Debe quedar al menos un tema.",
+            "field_invalid": "Revisa el nombre, las palabras clave y el orden.",
+            "unavailable": "El generador de PDF no está disponible ahora. Intenta de nuevo en unos minutos.",
+            "failed": "No se pudo completar. Intenta de nuevo."
+          }
+        },
+        "report_topics": {
+          "title": "Temas del reporte",
+          "add_title": "Agregar tema",
+          "field_name": "Nombre",
+          "field_keywords": "Palabras clave",
+          "field_position": "Orden",
+          "add": "Agregar",
+          "save": "Guardar",
+          "retire": "Retirar",
+          "load_error": "No se pudieron cargar los temas del reporte."
+        },
       "incident_types": {
         "title": "Tipos de incidencia",
         "add_title": "Agregar tipo",
