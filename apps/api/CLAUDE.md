@@ -527,6 +527,25 @@ A regra está na raiz (§1, "Formulário de supervisão"); o mecanismo:
   - **Lista:** filtros `month`, `teacherId`, `typeId` (e `recordedByUserId` em todas), 50 por página, data mais nova primeiro; `summary` = total, soma dos pontos congelados, quantas GRAVE, e agrupado por docente e por tipo — **sobre o filtro inteiro**, não a página. O `monthRange` é o mesmo das supervisões (`infra/persistence/supervision/monthRange.ts`).
   - **Bitácora:** `supervision.incident.recorded` `{incidentId, teacherId}`, `.updated` `{incidentId, fields}`, `.retired` `{incidentId}`; `supervision.incident_type.created` `{typeId}`, `.updated` `{typeId, fields}`, `.retired` `{typeId}`. Nunca o texto.
   - A agenda (`AgendaRun`) passou a trazer o `teacherId` da sub-turma, para o *Incidencia* de cada aula abrir com o docente.
+- **Pirâmide de risco (OOC-214, `0090`):** a regra está na raiz (§1, "Pirâmide de risco mensal"); o mecanismo.
+  - **Domínio** (`packages/domain/src/supervision/riskPyramid.ts`, `SupervisionRiskUseCases.ts`): `computeRiskMonth` é **pura** — recebe o `RiskMonthSnapshot` (supervisões vivas do mês com as notas, incidências vivas com `points`/`grave` congelados, as regras) e devolve uma `RiskRow` por docente, já ordenada (nível final do mais alto ao mais baixo, depois total, depois nome). Fatores e média do Destacado ficam em centésimos (`60`, `167`, `485`) e as comparações são de inteiros (`100 × soma ≥ 485 × qtd`), nunca float. `DEFAULT_RISK_RULES` e `RISK_RULE_BOUNDS` só existem para a migration e os testes e têm de bater com os defaults e CHECKs do schema; o runtime lê sempre `platform_settings`. `normalizeRiskRules` confere faixa e `low < medium < high` (422 `supervision.risk_rules_invalid`, com o `path` do campo) e a chave do critério contra a **versão vigente** do formulário; `changedRiskRules` dá os nomes mudados.
+  - **Mês:** `YYYY-MM` em Lima (`limaMonth`/`previousMonth`); sem `month`, a leitura é o mês anterior ao atual; mês depois do atual é 422 `supervision.risk_month_invalid`. Mês **fechado** é lido do que foi gravado (`closedMonth`), nunca recalculado; **aberto** é calculado na hora (`snapshot`). O nível do mês anterior sai do mesmo `monthRows` do mês anterior — `previousProvisional` quando ele ainda está aberto, e `null` (a tela mostra "—") sem linha dele. `lateRecords` conta as supervisões e incidências cuja data cai no mês e cujo `created_at`, `updated_at` ou `deleted_at` é posterior ao `closed_at` (docente demo fora) — aviso, não auditoria: registro tirado do mês por correção de data não entra.
+  - **Rotas** (`http/supervision/SupervisionRiskRoutes.ts`):
+
+    | Rota | Permissão |
+    | --- | --- |
+    | `GET /supervision/risk?month=` | `supervision.metrics` |
+    | `POST /supervision/risk/:month/teachers/:teacherId/adjustment` | `supervision.edit_all` |
+    | `GET /supervision/risk/:month/teachers/:teacherId/adjustments` | `supervision.metrics` |
+    | `POST /supervision/risk/:month/close` | `supervision.edit_all` |
+    | `GET /supervision/risk/rules` | `supervision.metrics` (devolve também os critérios da versão vigente, para o seletor) |
+    | `PUT /supervision/risk/rules` | `supervision.configure` |
+
+    Nenhuma rota de `/teaching/*` leva nível, pontos ou tendência.
+  - **Ajuste:** `{level, reason}` (`level` nulo tira o ajuste); `reason` com trim, 1–1000, obrigatório também com `level: null` (tirar) — 422 `supervision.risk_field_invalid` com `path`. Mês fechado é 409 `supervision.risk_month_closed` **antes** de docente fora do mês ser 404 `supervision.risk_teacher_not_in_month`; o repositório relê o fechamento sob o lock. Vale em qualquer mês aberto, inclusive o atual.
+  - **Lock e fechamento:** ajuste e fechamento tomam o mesmo `pg_advisory_xact_lock(hashtext('supervision_risk:<mês>'))` dentro da transação, então um ajuste não escapa de um fechamento simultâneo. Fechar relê o mês ao vivo **dentro** da transação, grava `supervision_risk_months` (com o jsonb das 15 regras usadas), uma `supervision_risk_results` por docente (com o ajuste vigente) e o `audit_log` — tudo ou nada. A segunda chamada ao mesmo tempo é recusada pelo índice único em `month` (409). Mês sem nenhuma linha também fecha, com zero resultados. Só mês que já terminou em Lima fecha (422 `supervision.risk_month_not_closable` para o atual); os meses não precisam fechar em ordem. Fechar **não se desfaz** e não tem rota de reabrir.
+  - **Regras:** `PUT` grava as 15 colunas `risk_*` de `platform_settings` (lidas e gravadas só pelo repositório de supervisão, como `supervision_blocks`, fora do tipo `PlatformSettings`); sem campo mudado não grava nada.
+  - **Bitácora** (ids e nomes de campos; nunca nível, motivo ou valor): `supervision.risk_adjusted` `{month, teacherId}`, `supervision.risk_month_closed` `{month, teachers}` (quantos) e `supervision.risk_rules_updated` `{fields}`, alvo `supervision_risk_rules` (a linha de settings não tem id). As três estão em `auditCatalog.ts` com `entity: "platform"`. `supervision.metrics` é a permissão nova (`access: "view"`); nenhuma das três entra em `MFA_SENSITIVE_PERMISSIONS`.
 
 ## Restaurar backup (OOC-153, 27/11/2026)
 

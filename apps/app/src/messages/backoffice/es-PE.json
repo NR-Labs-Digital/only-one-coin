@@ -3663,7 +3663,7 @@
           "view_all": "Ver las supervisiones de todas las supervisoras",
           "edit_all": "Corregir cualquier supervisión",
           "assign": "Asignar a las supervisoras las aulas que supervisan",
-          "configure": "Editar los bloques de horario de la supervisión",
+          "configure": "Editar los bloques de horario, los tipos de incidencia y las reglas de la pirámide de riesgo de la supervisión",
           "metrics": "Ver la pirámide de riesgo"
         }
       },
