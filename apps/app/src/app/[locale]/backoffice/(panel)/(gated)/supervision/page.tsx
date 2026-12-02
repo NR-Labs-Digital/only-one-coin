@@ -2,7 +2,12 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Link, redirect } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canAssignSupervision, canRecordSupervision, canViewAllSupervisions } from '@/lib/backoffice/permissions'
+import {
+  canAssignSupervision,
+  canRecordSupervision,
+  canViewAllSupervisions,
+  canViewSupervisionMetrics,
+} from '@/lib/backoffice/permissions'
 import { getSupervisionAgenda, type AgendaEntry } from '@/lib/backoffice/supervision'
 import { limaDayOf, parseDayParam, shiftDay } from '@/lib/backoffice/supervision-form'
 import { slotsLabel } from '@/lib/backoffice/schedule'
@@ -49,6 +54,8 @@ export default async function SupervisionTodayPage({
   if (!records && !readsAll) {
     // A cargo that only assigns (OOC-169) lands on the assignment board.
     if (canAssignSupervision(staff)) redirect({ href: '/backoffice/supervision/assignments', locale })
+    // One who only reads the metrics (the analyst, OOC-214) lands on the pyramid.
+    if (canViewSupervisionMetrics(staff)) redirect({ href: '/backoffice/supervision/pyramid', locale })
     notFound()
   }
 

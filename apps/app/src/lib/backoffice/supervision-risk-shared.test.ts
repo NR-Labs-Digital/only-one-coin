@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formToRules, riskErrorOf, rulesToForm, type RiskRules } from './supervision-risk-shared'
+import { formToRules, riskErrorOf, rulesToForm, shiftRiskMonth, type RiskRules } from './supervision-risk-shared'
 
 const DEFAULT: RiskRules = {
   scoreThreshold: 3,
@@ -95,5 +95,14 @@ describe('the risk error keys', () => {
     expect(riskErrorOf('supervision.risk_month_invalid')).toBe('failed')
     expect(riskErrorOf('something_else')).toBe('failed')
     expect(riskErrorOf(undefined)).toBe('failed')
+  })
+})
+
+describe('shiftRiskMonth', () => {
+  it('moves across a year boundary both ways', () => {
+    expect(shiftRiskMonth('2026-01', -1)).toBe('2025-12')
+    expect(shiftRiskMonth('2025-12', 1)).toBe('2026-01')
+    expect(shiftRiskMonth('2026-11', 1)).toBe('2026-12')
+    expect(shiftRiskMonth('2026-11', -13)).toBe('2025-10')
   })
 })

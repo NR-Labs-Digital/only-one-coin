@@ -1,5 +1,11 @@
 // Client-safe: the same-origin `/api/v1` proxy, never the database (CLAUDE.md §8).
-import { riskErrorOf, type RiskErrorKey, type RiskLevel, type RiskRules } from './supervision-risk-shared'
+import {
+  riskErrorOf,
+  type RiskAdjustment,
+  type RiskErrorKey,
+  type RiskLevel,
+  type RiskRules,
+} from './supervision-risk-shared'
 
 /** The writes of the risk pyramid (OOC-214). */
 async function send<T>(
@@ -33,6 +39,19 @@ export function adjustRiskLevel(
     body,
     async () => ({}),
   )
+}
+
+/** A teacher's adjustment history in a month, newest first; null when the read failed. */
+export async function fetchRiskAdjustments(month: string, teacherId: string): Promise<RiskAdjustment[] | null> {
+  try {
+    const response = await fetch(
+      `/api/v1/supervision/risk/${encodeURIComponent(month)}/teachers/${encodeURIComponent(teacherId)}/adjustments`,
+    )
+    if (!response.ok) return null
+    return ((await response.json()) as { items: RiskAdjustment[] }).items
+  } catch {
+    return null
+  }
 }
 
 /** Freeze the month's levels; cannot be undone. */

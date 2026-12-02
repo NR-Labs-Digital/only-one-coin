@@ -11,6 +11,25 @@ export type RiskLevel = (typeof RISK_LEVELS)[number]
 export type RiskTrend = 'insufficient' | 'improved' | 'stable' | 'worsened'
 export type RiskCalcNote = 'grave' | 'lowered'
 
+/**
+ * The badge tone of each level. The tone is never the only signal: the badge
+ * always carries the level's name (CLAUDE.md §4).
+ */
+export const RISK_LEVEL_TONE: Record<RiskLevel, 'success' | 'warning' | 'danger' | 'neutral' | 'info'> = {
+  standout: 'info',
+  none: 'success',
+  low: 'warning',
+  medium: 'warning',
+  high: 'danger',
+}
+
+/** A `YYYY-MM` month moved by whole months (`2026-01`, -1 → `2025-12`). */
+export function shiftRiskMonth(month: string, delta: number): string {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const index = year! * 12 + (monthNumber! - 1) + delta
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
+}
+
 /** The criteria a teacher failed most; the late arrival's label comes from the locale. */
 export type RiskFailure = { kind: 'criterion'; key: string; label: string; count: number } | { kind: 'late'; count: number }
 
@@ -45,6 +64,9 @@ export interface RiskMonthView {
   levelCounts: Record<RiskLevel, number>
   rows: RiskRowView[]
 }
+
+/** The longest adjustment reason the API takes (the domain's `MAX_RISK_REASON_LENGTH`). */
+export const MAX_RISK_REASON_LENGTH = 1000
 
 export interface RiskAdjustment {
   teacherId: string
