@@ -207,6 +207,8 @@ function layoutLines(chart: Extract<ChartImage, { kind: 'lines' }>, measure: Mea
     values.forEach((value, index) => {
       const [x, y] = points[index]!
       ops.push({ op: 'circle', x, y, r: 4, color: series.color })
+      // A zero sits on the baseline, where its caption would cover the month under it; the axis already reads 0.
+      if (value === 0) return
       // The first series reads above its points, the second under them, so two lines at the same value stay legible.
       const caption = chart.captions?.[seriesIndex]?.[index] ?? String(value)
       const below = seriesIndex % 2 === 1
