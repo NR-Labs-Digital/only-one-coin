@@ -1432,6 +1432,7 @@ export {
   type IncidentTypeFields,
 } from "./supervision/Incident.js";
 export type { ISupervisionIncidentRepository } from "./supervision/ports/ISupervisionIncidentRepository.js";
+export type { ISupervisionRiskRepository, RiskClosedMonth } from "./supervision/ports/ISupervisionRiskRepository.js";
 export {
   CorrectIncidentUseCase,
   CreateIncidentTypeUseCase,
@@ -1443,6 +1444,45 @@ export {
   RetireIncidentUseCase,
   UpdateIncidentTypeUseCase,
 } from "./supervision/SupervisionIncidentUseCases.js";
+// Risk pyramid (OOC-214)
+export {
+  AdjustRiskLevelUseCase,
+  CloseRiskMonthUseCase,
+  GetRiskMonthUseCase,
+  GetRiskRulesUseCase,
+  ListRiskAdjustmentsUseCase,
+  ListRiskIncidentsUseCase,
+  UpdateRiskRulesUseCase,
+  type RiskMonthView,
+  type RiskRowView,
+} from "./supervision/SupervisionRiskUseCases.js";
+export {
+  DEFAULT_RISK_RULES,
+  MAX_RISK_REASON_LENGTH,
+  RISK_LEVELS,
+  RISK_MONTH,
+  RISK_RULE_BOUNDS,
+  RISK_TRENDS,
+  changedRiskRules,
+  computeRiskMonth,
+  limaMonth,
+  normalizeRiskRules,
+  previousMonth,
+  riskRank,
+  supervisionRiskPoints,
+  type RiskAdjustment,
+  type RiskCalcNote,
+  type RiskFailure,
+  type RiskIncidentInput,
+  type RiskLevel,
+  type RiskMonthIncident,
+  type RiskMonthSnapshot,
+  type RiskRow,
+  type RiskRules,
+  type RiskSupervisionInput,
+  type RiskTeacher,
+  type RiskTrend,
+} from "./supervision/riskPyramid.js";
 // The supervisor's day (OOC-172)
 export {
   blocksOfSlot,
@@ -1492,6 +1532,12 @@ export {
   SupervisionModuleRunNotAssignableError,
   SupervisionModuleRunNotSupervisableError,
   SupervisionNotFoundError,
+  SupervisionRiskFieldInvalidError,
+  SupervisionRiskMonthClosedError,
+  SupervisionRiskMonthInvalidError,
+  SupervisionRiskMonthNotClosableError,
+  SupervisionRiskRulesInvalidError,
+  SupervisionRiskTeacherNotInMonthError,
   SupervisionScoresMismatchError,
   SupervisionSessionDateInFutureError,
   SupervisionSupervisorNotEligibleError,

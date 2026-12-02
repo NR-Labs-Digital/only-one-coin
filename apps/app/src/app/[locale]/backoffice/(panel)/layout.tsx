@@ -22,6 +22,7 @@ import {
   canAssignSupervision,
   canRecordSupervision,
   canViewAllSupervisions,
+  canViewSupervisionMetrics,
 } from '@/lib/backoffice/permissions'
 import { getReviewQueueHead } from '@/lib/backoffice/dashboard'
 import { getComplaintSummary } from '@/lib/backoffice/complaints'
@@ -189,7 +190,10 @@ export default async function BackofficePanelLayout({
            Académico — a Supervisora sees this entry and nothing else of the
            section. */
         ...(flags['backoffice.supervision'] &&
-        (canRecordSupervision(staff) || canViewAllSupervisions(staff) || canAssignSupervision(staff))
+        (canRecordSupervision(staff) ||
+          canViewAllSupervisions(staff) ||
+          canAssignSupervision(staff) ||
+          canViewSupervisionMetrics(staff))
           ? [
               {
                 key: 'supervision' as const,

@@ -228,6 +228,16 @@ export function canViewAllSupervisions(staff: StaffAccess): boolean {
   return has(staff, 'supervision.view_all')
 }
 
+/** Who reads the monthly risk pyramid (OOC-214, `supervision.metrics`). */
+export function canViewSupervisionMetrics(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.metrics')
+}
+
+/** Who corrects any supervision, adjusts a risk level and closes the month (`supervision.edit_all`). */
+export function canEditAllSupervisions(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.edit_all')
+}
+
 /** Who takes and answers a sheet — the readers minus the analyst (`complaints.answer`). */
 export function canAnswerComplaints(staff: StaffAccess): boolean {
   return has(staff, 'complaints.answer')

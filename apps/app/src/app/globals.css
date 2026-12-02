@@ -434,6 +434,8 @@
   table.table-stack > tbody > tr > td:nth-child(8) { --stack-col: var(--stack-col-8, ''); }
   table.table-stack > tbody > tr > td:nth-child(9) { --stack-col: var(--stack-col-9, ''); }
   table.table-stack > tbody > tr > td:nth-child(10) { --stack-col: var(--stack-col-10, ''); }
+  table.table-stack > tbody > tr > td:nth-child(11) { --stack-col: var(--stack-col-11, ''); }
+  table.table-stack > tbody > tr > td:nth-child(12) { --stack-col: var(--stack-col-12, ''); }
 
   /* Uma célula que ocupa a linha inteira na tabela (aviso, subtotal, estado
      vazio) continua ocupando o item inteiro na lista. */

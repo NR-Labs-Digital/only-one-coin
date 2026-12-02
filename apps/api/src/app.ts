@@ -121,6 +121,15 @@ import {
   updateIncidentTypeRoute,
 } from "@/http/supervision/SupervisionIncidentRoutes.js";
 import {
+  adjustRiskLevelRoute,
+  closeRiskMonthRoute,
+  getRiskMonthRoute,
+  getRiskRulesRoute,
+  listRiskAdjustmentsRoute,
+  listRiskIncidentsRoute,
+  updateRiskRulesRoute,
+} from "@/http/supervision/SupervisionRiskRoutes.js";
+import {
   changeSupervisionAssignmentsRoute,
   listSupervisionAssignmentsRoute,
   listSupervisorsRoute,
@@ -425,6 +434,14 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(getIncidentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(correctIncidentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(retireIncidentRoute);
+        // Supervision risk pyramid (OOC-214).
+        instance.withTypeProvider<ZodTypeProvider>().route(getRiskMonthRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(adjustRiskLevelRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listRiskAdjustmentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listRiskIncidentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(closeRiskMonthRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getRiskRulesRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateRiskRulesRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listPortalIssuedDocumentsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadPortalIssuedDocumentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(openTeacherContractRoute);

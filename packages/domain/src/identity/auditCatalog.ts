@@ -295,6 +295,10 @@ export const AUDIT_ACTIONS = {
   "supervision.incident_type.created": { key: "supervision_incident_type_created", entity: "platform", subject: "none" },
   "supervision.incident_type.updated": { key: "supervision_incident_type_updated", entity: "platform", subject: "none" },
   "supervision.incident_type.retired": { key: "supervision_incident_type_retired", entity: "platform", subject: "none" },
+  // Risk pyramid (OOC-214): ids and field names, never the level or the reason.
+  "supervision.risk_adjusted": { key: "supervision_risk_adjusted", entity: "platform", subject: "none" },
+  "supervision.risk_month_closed": { key: "supervision_risk_month_closed", entity: "platform", subject: "none" },
+  "supervision.risk_rules_updated": { key: "supervision_risk_rules_updated", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;

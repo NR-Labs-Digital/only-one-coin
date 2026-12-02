@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   bigint,
   boolean,
+  char,
   check,
   date,
   foreignKey,
@@ -2284,6 +2285,27 @@ export const platformSettings = pgTable(
     // OOC-196: how many teachers may share one Classroom account at a time.
     // 7 is the client's number (high season, 3–7 per account).
     classroomAccountMaxTeachers: integer("classroom_account_max_teachers").notNull().default(7),
+    // OOC-214: the risk pyramid's rules — the supervision coordination edits
+    // them (`supervision.configure`), the supervision repository reads and
+    // writes them, so they are not part of the PlatformSettings screen. The
+    // defaults and ranges mirror DEFAULT_RISK_RULES / RISK_RULE_BOUNDS in
+    // packages/domain/src/supervision/riskPyramid.ts. Factors and the
+    // standout average are hundredths (60 = 0.60, 485 = 4.85).
+    riskScoreThreshold: integer("risk_score_threshold").notNull().default(3),
+    riskLateModeratePoints: integer("risk_late_moderate_points").notNull().default(1),
+    riskLateMajorPoints: integer("risk_late_major_points").notNull().default(2),
+    riskFollowUpPoints: integer("risk_follow_up_points").notNull().default(2),
+    riskLowPoints: integer("risk_low_points").notNull().default(5),
+    riskMediumPoints: integer("risk_medium_points").notNull().default(10),
+    riskHighPoints: integer("risk_high_points").notNull().default(20),
+    riskRespectCriterionKey: text("risk_respect_criterion_key").notNull().default("E3"),
+    riskRespectGraveScore: integer("risk_respect_grave_score").notNull().default(2),
+    riskTrendMinSupervisions: integer("risk_trend_min_supervisions").notNull().default(4),
+    riskTrendImprovedFactor: integer("risk_trend_improved_factor").notNull().default(60),
+    riskTrendWorsenedFactor: integer("risk_trend_worsened_factor").notNull().default(167),
+    riskLowerIfImproved: boolean("risk_lower_if_improved").notNull().default(true),
+    riskStandoutMinSupervisions: integer("risk_standout_min_supervisions").notNull().default(2),
+    riskStandoutMinAverage: integer("risk_standout_min_average").notNull().default(485),
     updatedBy: text("updated_by"),
     ...timestamps(),
   },
@@ -2331,6 +2353,66 @@ export const platformSettings = pgTable(
     check(
       "platform_settings_classroom_account_max_teachers_check",
       sql`${table.classroomAccountMaxTeachers} between 1 and 50`,
+    ),
+    check(
+      "platform_settings_risk_score_threshold_check",
+      sql`${table.riskScoreThreshold} between 1 and 4`,
+    ),
+    check(
+      "platform_settings_risk_late_moderate_points_check",
+      sql`${table.riskLateModeratePoints} between 0 and 100`,
+    ),
+    check(
+      "platform_settings_risk_late_major_points_check",
+      sql`${table.riskLateMajorPoints} between 0 and 100`,
+    ),
+    check(
+      "platform_settings_risk_follow_up_points_check",
+      sql`${table.riskFollowUpPoints} between 0 and 100`,
+    ),
+    check(
+      "platform_settings_risk_low_points_check",
+      sql`${table.riskLowPoints} between 1 and 1000`,
+    ),
+    check(
+      "platform_settings_risk_medium_points_check",
+      sql`${table.riskMediumPoints} between 1 and 1000`,
+    ),
+    check(
+      "platform_settings_risk_high_points_check",
+      sql`${table.riskHighPoints} between 1 and 1000`,
+    ),
+    check(
+      "platform_settings_risk_respect_grave_score_check",
+      sql`${table.riskRespectGraveScore} between 1 and 5`,
+    ),
+    check(
+      "platform_settings_risk_trend_min_supervisions_check",
+      sql`${table.riskTrendMinSupervisions} between 2 and 100`,
+    ),
+    check(
+      "platform_settings_risk_trend_improved_factor_check",
+      sql`${table.riskTrendImprovedFactor} between 1 and 100`,
+    ),
+    check(
+      "platform_settings_risk_trend_worsened_factor_check",
+      sql`${table.riskTrendWorsenedFactor} between 100 and 1000`,
+    ),
+    check(
+      "platform_settings_risk_standout_min_supervisions_check",
+      sql`${table.riskStandoutMinSupervisions} between 1 and 100`,
+    ),
+    check(
+      "platform_settings_risk_standout_min_average_check",
+      sql`${table.riskStandoutMinAverage} between 100 and 500`,
+    ),
+    check(
+      "platform_settings_risk_respect_criterion_key_check",
+      sql`length(${table.riskRespectCriterionKey}) between 1 and 20`,
+    ),
+    check(
+      "platform_settings_risk_points_order_check",
+      sql`${table.riskLowPoints} < ${table.riskMediumPoints} and ${table.riskMediumPoints} < ${table.riskHighPoints}`,
     ),
   ],
 );
@@ -2920,5 +3002,123 @@ export const supervisionIncidents = pgTable(
     index("supervision_incidents_teacher_day_idx").on(table.teacherId, table.incidentDate),
     index("supervision_incidents_recorder_day_idx").on(table.recordedByUserId, table.incidentDate),
     index("supervision_incidents_day_idx").on(table.incidentDate),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Risk pyramid (OOC-214)
+// ---------------------------------------------------------------------------
+
+const RISK_LEVELS_SQL = sql`'standout', 'none', 'low', 'medium', 'high'`;
+
+// A manual change of a teacher's level in a month (OOC-214). Append-only
+// (0090): the newest row per (month, teacher) is the one in force, and a null
+// `level` takes the adjustment off. `created_by_user_id` points to Better
+// Auth's "user", outside this file — the FK is written by hand in 0090.
+export const supervisionRiskAdjustments = pgTable(
+  "supervision_risk_adjustments",
+  {
+    id: uuidPk(),
+    month: char("month", { length: 7 }).notNull(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    level: text("level"),
+    reason: text("reason").notNull(),
+    createdByUserId: text("created_by_user_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("supervision_risk_adjustments_month_check", sql`${table.month} ~ '^\\d{4}-(0[1-9]|1[0-2])$'`),
+    check(
+      "supervision_risk_adjustments_level_check",
+      sql`${table.level} is null or ${table.level} in (${RISK_LEVELS_SQL})`,
+    ),
+    check("supervision_risk_adjustments_reason_check", sql`length(${table.reason}) between 1 and 1000`),
+    index("supervision_risk_adjustments_month_teacher_idx").on(table.month, table.teacherId, table.createdAt),
+  ],
+);
+
+/** The rules a closed month was computed with, as `RiskRules` (hundredths for factors and average). */
+export interface SupervisionRiskRulesJson {
+  scoreThreshold: number;
+  lateModeratePoints: number;
+  lateMajorPoints: number;
+  followUpPoints: number;
+  lowPoints: number;
+  mediumPoints: number;
+  highPoints: number;
+  respectCriterionKey: string;
+  respectGraveScore: number;
+  trendMinSupervisions: number;
+  trendImprovedFactor: number;
+  trendWorsenedFactor: number;
+  lowerIfImproved: boolean;
+  standoutMinSupervisions: number;
+  standoutMinAverage: number;
+}
+
+/** A teacher's most repeated failure, as `RiskFailure` — the late one's label comes from the locale. */
+export type SupervisionRiskFailureJson =
+  | { kind: "criterion"; key: string; label: string; count: number }
+  | { kind: "late"; count: number };
+
+// The close of a month (OOC-214): one row per month, with the rules it was
+// computed under. Append-only (0090) — a closed month is never rewritten.
+export const supervisionRiskMonths = pgTable(
+  "supervision_risk_months",
+  {
+    id: uuidPk(),
+    month: char("month", { length: 7 }).notNull(),
+    rules: jsonb("rules").$type<SupervisionRiskRulesJson>().notNull(),
+    closedByUserId: text("closed_by_user_id").notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("supervision_risk_months_month_check", sql`${table.month} ~ '^\\d{4}-(0[1-9]|1[0-2])$'`),
+    uniqueIndex("supervision_risk_months_month_uidx").on(table.month),
+  ],
+);
+
+// One teacher's frozen result in a closed month (OOC-214). The name is copied
+// at the close; `score_sum`/`score_count` keep the average exact.
+// Append-only (0090).
+export const supervisionRiskResults = pgTable(
+  "supervision_risk_results",
+  {
+    id: uuidPk(),
+    monthId: uuid("month_id")
+      .notNull()
+      .references(() => supervisionRiskMonths.id, { onDelete: "restrict" }),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    teacherName: text("teacher_name").notNull(),
+    supervisionCount: integer("supervision_count").notNull(),
+    scoreSum: integer("score_sum").notNull(),
+    scoreCount: integer("score_count").notNull(),
+    supervisionPoints: integer("supervision_points").notNull(),
+    incidentPoints: integer("incident_points").notNull(),
+    totalPoints: integer("total_points").notNull(),
+    grave: boolean("grave").notNull(),
+    trend: text("trend").notNull(),
+    calcNote: text("calc_note"),
+    autoLevel: text("auto_level").notNull(),
+    adjustedLevel: text("adjusted_level"),
+    adjustmentReason: text("adjustment_reason"),
+    finalLevel: text("final_level").notNull(),
+    topFailures: jsonb("top_failures").$type<SupervisionRiskFailureJson[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("supervision_risk_results_trend_check", sql`${table.trend} in ('insufficient', 'improved', 'stable', 'worsened')`),
+    check("supervision_risk_results_calc_note_check", sql`${table.calcNote} is null or ${table.calcNote} in ('grave', 'lowered')`),
+    check("supervision_risk_results_auto_level_check", sql`${table.autoLevel} in (${RISK_LEVELS_SQL})`),
+    check(
+      "supervision_risk_results_adjusted_level_check",
+      sql`${table.adjustedLevel} is null or ${table.adjustedLevel} in (${RISK_LEVELS_SQL})`,
+    ),
+    check("supervision_risk_results_final_level_check", sql`${table.finalLevel} in (${RISK_LEVELS_SQL})`),
+    uniqueIndex("supervision_risk_results_month_teacher_uidx").on(table.monthId, table.teacherId),
   ],
 );
