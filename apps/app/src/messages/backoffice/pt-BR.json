@@ -431,6 +431,8 @@
         "supervision_report_generated": "Reportes de supervisão gerados",
         "supervision_report_regenerated": "Reporte de supervisão refeito",
         "supervision_report_downloaded": "Reporte de supervisão baixado",
+        "supervision_report_sent": "Relatório de supervisão enviado ao docente",
+        "supervision_report_proof_sent": "Prova de relatórios de supervisão enviada",
         "supervision_report_topic_created": "Tema do reporte criado",
         "supervision_report_topic_updated": "Tema do reporte editado",
         "supervision_report_topic_retired": "Tema do reporte retirado",

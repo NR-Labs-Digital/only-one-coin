@@ -3,7 +3,7 @@ import type { NotificationProvider } from "@ooc/notifications";
 import { SEND_EMAIL_ATTEMPTS, SEND_EMAIL_QUEUE, SendEmailPayloadSchema, type SendEmailPayload, QUEUE_PREFIX } from "@ooc/queue";
 import type { FastifyBaseLogger } from "fastify";
 import type { IOutboxStore } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
-import { deliverOutboxEmail, type PublishedEmailWording } from "./deliverOutboxEmail.js";
+import { deliverOutboxEmail, type OutboxAttachmentResolver, type PublishedEmailWording } from "./deliverOutboxEmail.js";
 
 /**
  * Delivers one outbox row per job (the relay enqueues them). Logs carry the
@@ -12,7 +12,7 @@ import { deliverOutboxEmail, type PublishedEmailWording } from "./deliverOutboxE
 export function startSendEmailWorker(
   connection: ConnectionOptions,
   logger: FastifyBaseLogger,
-  deps: { store: IOutboxStore; provider: NotificationProvider; wording: PublishedEmailWording },
+  deps: { store: IOutboxStore; provider: NotificationProvider; wording: PublishedEmailWording; attachments: OutboxAttachmentResolver },
 ): Worker<SendEmailPayload> {
   return new Worker<SendEmailPayload>(
     SEND_EMAIL_QUEUE,

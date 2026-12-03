@@ -431,6 +431,8 @@
         "supervision_report_generated": "Supervision reports generated",
         "supervision_report_regenerated": "Supervision report remade",
         "supervision_report_downloaded": "Supervision report downloaded",
+        "supervision_report_sent": "Supervision report sent to the teacher",
+        "supervision_report_proof_sent": "Supervision report proof sent",
         "supervision_report_topic_created": "Report topic created",
         "supervision_report_topic_updated": "Report topic edited",
         "supervision_report_topic_retired": "Report topic retired",

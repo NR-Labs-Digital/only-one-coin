@@ -1,5 +1,5 @@
 import { DrizzleEmailTemplateRepository } from "@/infra/persistence/notification/DrizzleEmailTemplateRepository.js";
-import type { PublishedEmailWording } from "@/workers/deliverOutboxEmail.js";
+import type { OutboxAttachmentResolver, PublishedEmailWording } from "@/workers/deliverOutboxEmail.js";
 import { emailTemplateChecker } from "@/http/email/emailTemplateChecker.js";
 import type { FastifyBaseLogger } from "fastify";
 import {
@@ -23,6 +23,9 @@ import {
   ListSupervisionReportsUseCase,
   GenerateSupervisionReportsUseCase,
   RegenerateSupervisionReportUseCase,
+  SendSupervisionReportProofUseCase,
+  SendSupervisionReportUseCase,
+  SendSupervisionReportsUseCase,
   GetSupervisionReportUseCase,
   ListReportTopicsUseCase,
   CreateReportTopicUseCase,
@@ -292,6 +295,7 @@ import { DocumentTemplateCompiler } from "./documents/documentKinds.js";
 import { DocumentPreviewService } from "./documents/DocumentPreviewService.js";
 import { TeacherContractDocumentService } from "./documents/TeacherContractDocumentService.js";
 import { WeasyPrintRenderer } from "./infra/pdf/WeasyPrintRenderer.js";
+import { SupervisionReportAttachmentResolver } from "./documents/supervisionReport/SupervisionReportAttachmentResolver.js";
 import { SupervisionReportPdf } from "./documents/supervisionReport/SupervisionReportPdf.js";
 import documentCopy from "./documents/locales/es-PE.json" with { type: "json" };
 import { DrizzleDocumentTemplateRepository } from "./infra/persistence/document/DrizzleDocumentTemplateRepository.js";
@@ -500,6 +504,10 @@ export interface AppUseCases {
       generate: GenerateSupervisionReportsUseCase;
       regenerate: RegenerateSupervisionReportUseCase;
       get: GetSupervisionReportUseCase;
+      /** Sending them by e-mail (OOC-177). */
+      send: SendSupervisionReportsUseCase;
+      sendOne: SendSupervisionReportUseCase;
+      sendProof: SendSupervisionReportProofUseCase;
       topics: ListReportTopicsUseCase;
       createTopic: CreateReportTopicUseCase;
       updateTopic: UpdateReportTopicUseCase;
@@ -768,6 +776,8 @@ export interface AppNotifications {
   outbox: IOutboxStore;
   /** The wording published in the backoffice (OOC-60), read by the send-email worker. */
   wording: PublishedEmailWording;
+  /** Builds the file an outbox row refers to (OOC-177), read by the send-email worker. */
+  attachments: OutboxAttachmentResolver;
   provider: NotificationProvider;
   delivery: IEmailDeliveryRecorder;
   /**
@@ -1269,6 +1279,10 @@ function buildContainer(): AppContainer {
     notifications: {
       outbox: outboxRepository,
       wording: emailTemplateRepository,
+      attachments: new SupervisionReportAttachmentResolver(
+        new DrizzleSupervisionReportRepository(db),
+        new SupervisionReportPdf(new WeasyPrintRenderer()),
+      ),
       provider: notificationProvider,
       delivery: new DrizzleEmailDeliveryRepository(db),
       push: {
@@ -1404,6 +1418,9 @@ function buildContainer(): AppContainer {
               generate: new GenerateSupervisionReportsUseCase(reports, labels),
               regenerate: new RegenerateSupervisionReportUseCase(reports, labels),
               get: new GetSupervisionReportUseCase(reports),
+              send: new SendSupervisionReportsUseCase(reports),
+              sendOne: new SendSupervisionReportUseCase(reports),
+              sendProof: new SendSupervisionReportProofUseCase(reports),
               topics: new ListReportTopicsUseCase(reports),
               createTopic: new CreateReportTopicUseCase(reports),
               updateTopic: new UpdateReportTopicUseCase(reports),

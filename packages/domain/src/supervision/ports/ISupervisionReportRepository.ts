@@ -1,5 +1,6 @@
 import type { SupervisionReportData } from "../report/SupervisionReport.js";
 import type { ReportTopic, ReportTopicFields } from "../report/reportTopics.js";
+import type { ReportSendRecord } from "../report/reportSends.js";
 import type { SupervisionRecord } from "../Supervision.js";
 
 /** One version of a teacher's monthly report (OOC-174). */
@@ -20,6 +21,16 @@ export interface ReportTeacher {
   teacherName: string;
   teacherFirstName: string;
 }
+
+/** How the report reaches the teacher (OOC-177): the personal e-mail of the file, and whether they are on the board. */
+export interface ReportTeacherContact {
+  teacherId: string;
+  personalEmail: string | null;
+  active: boolean;
+}
+
+/** One attempt of sending a report version (OOC-177), with its teacher. */
+export type MonthReportSend = ReportSendRecord & { teacherId: string };
 
 /** Where the teacher reports (OOC-174) live. Every write carries its audit entry in the same transaction. */
 export interface ISupervisionReportRepository {
@@ -58,6 +69,25 @@ export interface ISupervisionReportRepository {
     data: SupervisionReportData;
     inputKey: string;
   }): Promise<StoredReport>;
+  /** One version by id (the e-mail's attachment, OOC-177). */
+  reportById(id: string): Promise<StoredReport | null>;
+  teacherContacts(ids: string[]): Promise<ReportTeacherContact[]>;
+  /** Every send attempt of the month's reports, with what became of each e-mail. */
+  monthSends(month: string): Promise<MonthReportSend[]>;
+  /**
+   * One transaction: per attempt, the outbox row (the PDF as a reference) and
+   * the send record — the record only when the outbox row was new, so an
+   * attempt raced by another click writes nothing. One
+   * `supervision.report.sent` per attempt written. How many were written.
+   */
+  recordSends(input: {
+    actorId: string;
+    month: string;
+    sends: { report: StoredReport; recipient: string; attempt: number }[];
+    lot: boolean;
+  }): Promise<number>;
+  /** Proof rows in the outbox (`is_proof`), no send record; audits `supervision.report.proof_sent`. */
+  recordProof(input: { actorId: string; month: string; to: string; reports: StoredReport[] }): Promise<number>;
   /** Audits `supervision_report.downloaded`. */
   auditDownload(input: { actorId: string; report: StoredReport }): Promise<void>;
 }

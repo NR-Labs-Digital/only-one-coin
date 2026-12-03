@@ -3187,6 +3187,39 @@ export const supervisionReports = pgTable(
   ],
 );
 
+// Each attempt at sending a teacher's report by e-mail (OOC-177): which
+// version, to which address, which attempt, and the outbox row that carries it
+// (the e-mail's fate is read from there). Append-only (0094): a retry is the
+// next attempt, never an update. Unique per (version, address, attempt) — two
+// clicks write one. `sent_by_user_id` points to Better Auth's "user", the FK
+// written by hand in the migration as in 0091.
+export const supervisionReportSends = pgTable(
+  "supervision_report_sends",
+  {
+    id: uuidPk(),
+    reportId: uuid("report_id")
+      .notNull()
+      .references(() => supervisionReports.id, { onDelete: "restrict" }),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    month: text("month").notNull(),
+    recipient: text("recipient").notNull(),
+    attempt: integer("attempt").notNull(),
+    outboxId: uuid("outbox_id")
+      .notNull()
+      .references(() => outbox.id, { onDelete: "restrict" }),
+    sentByUserId: text("sent_by_user_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("supervision_report_sends_month_check", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check("supervision_report_sends_attempt_check", sql`${table.attempt} >= 1`),
+    uniqueIndex("supervision_report_sends_report_recipient_attempt_uidx").on(table.reportId, sql`lower(${table.recipient})`, table.attempt),
+    index("supervision_report_sends_month_idx").on(table.month),
+  ],
+);
+
 // The coordination's analysis of a month of supervision (OOC-175), next to the
 // metrics: five free texts, one row per month, edited in place — working text,
 // not a legal record (the audit log keeps only the names of the fields that

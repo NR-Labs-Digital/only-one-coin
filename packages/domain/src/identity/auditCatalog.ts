@@ -302,6 +302,8 @@ export const AUDIT_ACTIONS = {
   "supervision.report.generated": { key: "supervision_report_generated", entity: "platform", subject: "none" },
   "supervision.report.regenerated": { key: "supervision_report_regenerated", entity: "platform", subject: "none" },
   "supervision.report.downloaded": { key: "supervision_report_downloaded", entity: "platform", subject: "none" },
+  "supervision.report.sent": { key: "supervision_report_sent", entity: "platform", subject: "none" },
+  "supervision.report.proof_sent": { key: "supervision_report_proof_sent", entity: "platform", subject: "none" },
   "supervision.report_topic.created": { key: "supervision_report_topic_created", entity: "platform", subject: "none" },
   "supervision.report_topic.updated": { key: "supervision_report_topic_updated", entity: "platform", subject: "none" },
   "supervision.report_topic.retired": { key: "supervision_report_topic_retired", entity: "platform", subject: "none" },

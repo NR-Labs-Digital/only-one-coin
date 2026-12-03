@@ -292,3 +292,17 @@ export class SupervisionMetricsAnalysisInvalidError extends UnableToProcessEntry
     super({ reason: "supervision.metrics_analysis_invalid", message: `Invalid value for ${params.path}.`, ...params });
   }
 }
+
+/** That version already went to that address, and did not bounce (OOC-177). */
+export class SupervisionReportAlreadySentError extends ConflictError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report.already_sent", message: "This report was already sent to this address.", ...params });
+  }
+}
+
+/** The teacher's file has no personal e-mail to send the report to (OOC-177). */
+export class SupervisionReportTeacherWithoutEmailError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({ reason: "supervision_report.teacher_without_email", message: "The teacher has no personal e-mail.", ...params });
+  }
+}
