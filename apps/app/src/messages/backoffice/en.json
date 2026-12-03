@@ -2737,7 +2737,7 @@
     },
     "help": {
         "supervision_reports_what": "Each teacher’s monthly report: a PDF with the written feedback of the classes supervised in the month, one card per supervision and a summary of strengths and areas to work on.",
-        "supervision_reports_how": "The month is the class’s month. The PDF is in Spanish and the platform does not send it: you download it and send it to the teacher.",
+        "supervision_reports_how": "The month is the class's. The PDF is in Spanish. Download it or e-mail it to each teacher from here.",
         "supervision_reports_month_open_what": "Reports cover a closed month of classes: the button to generate them shows up once the month ends, Lima time.",
         "supervision_reports_generate_what": "Saves version 1 of the report of every teacher of the month who has none yet. Those who already have a report stay as they are.",
         "supervision_reports_generate_how": "The report is frozen: correcting a supervision afterwards does not change it by itself. That is what Remake is for.",
@@ -2745,6 +2745,13 @@
         "supervision_reports_supervisions_how": "A supervision whose text is only greetings or sign-offs does not count. A teacher with none has no report.",
         "supervision_reports_state_what": "Not generated: the teacher has no report this month yet. Generated: the report matches today’s supervisions. Out of date: a supervision was corrected, added or removed after it was generated.",
         "supervision_reports_state_how": "Download always prints the current version. Remake saves a new version with today’s content; earlier ones are kept. Changing the topics does not make a report out of date.",
+        "supervision_reports_send_state_what": "Whether the report reached the teacher's personal e-mail. Not sent: it has not gone out yet. New version or E-mail changed: the report was remade or the address corrected after sending, and it can go out again. No personal e-mail: complete it on the file.",
+        "supervision_reports_send_state_how": "After sending you see what the provider said: Queued, Sent, Delivered, Bounced, Blocked or Not sent. If it bounced, was blocked or did not go out, Resend appears.",
+        "supervision_reports_off_board_what": "The teacher has left the board, but taught the classes in the report: they still get it.",
+        "supervision_reports_proof_what": "Sends the month's first three reports to your own e-mail, with the PDF attached and the subject marked as a proof, to check them before they go to the teachers.",
+        "supervision_reports_proof_how": "A proof is not a send: the teachers get nothing.",
+        "supervision_reports_send_lot_what": "Sends each teacher their report of the month, with the PDF attached, to the personal e-mail on their file.",
+        "supervision_reports_send_lot_how": "Only what never went to that address in that version goes out: remaking the report or correcting the address lets it go again. A bounced e-mail is resent one by one, with Resend. Sending cannot be undone.",
         "supervision_report_topics_what": "The topics the report’s summary groups the supervisor’s points into: each point takes the first topic, in order, whose keyword appears in it.",
         "supervision_report_topics_how": "A change applies to reports generated or remade from now on: those already generated do not change.",
         "supervision_report_keywords_what": "Comma-separated, ignoring case and accents. With * at the end, it matches any word starting that way (puntual* finds puntual and puntualidad); without *, only the whole word or phrase.",
@@ -4618,6 +4625,37 @@
           "regenerate_title": "Remake {name}’s report?",
           "regenerate_body": "Version {version} will be saved with today’s supervisions and will be the one downloaded. The previous version is kept.",
           "regenerate_confirm": "Remake",
+          "col_send": "Sending",
+          "off_board": "Off the board",
+          "send": "Send",
+          "resend": "Resend",
+          "send_state": {
+            "unsent": "Not sent",
+            "new_version": "New version not sent",
+            "email_changed": "E-mail changed, not sent",
+            "without_email": "No personal e-mail"
+          },
+          "delivery": {
+            "queued": "Queued",
+            "sent": "Sent",
+            "delivered": "Delivered",
+            "bounced": "Bounced",
+            "blocked": "Blocked",
+            "failed": "Not sent"
+          },
+          "sent_at": "Version {version} · attempt {attempt} · {date}",
+          "regenerate_already_sent": "This report was already sent to the teacher: the new version stays unsent until you send it.",
+          "proof": "Send me a proof",
+          "proof_result": "{count, plural, one {We sent you # proof report.} other {We sent you # proof reports.}}",
+          "send_lot": "{count, plural, one {Send # report of the month} other {Send # reports of the month}}",
+          "send_lot_title": "{count, plural, one {Send # report by e-mail?} other {Send # reports by e-mail?}}",
+          "send_lot_body": "Each teacher gets their report, with the PDF attached, at the personal e-mail on their file. What was already sent does not go out again.",
+          "send_lot_without_email": "{count, plural, one {# teacher has no personal e-mail and is left out.} other {# teachers have no personal e-mail and are left out.}}",
+          "send_lot_stale": "{count, plural, one {# report is out of date and goes as it is. Remake it first if you want.} other {# reports are out of date and go as they are. Remake them first if you want.}}",
+          "send_lot_off_board": "{count, plural, one {# teacher has left the board and still gets it.} other {# teachers have left the board and still get it.}}",
+          "send_lot_confirm": "Send",
+          "sending": "Sending…",
+          "sent_result": "{count, plural, =0 {There were no reports to send.} one {# report sent.} other {# reports sent.}}",
           "regenerating": "Remaking…",
           "cancel": "Cancel",
           "errors": {
@@ -4630,7 +4668,9 @@
             "last_topic": "At least one topic must stay.",
             "field_invalid": "Check the name, the keywords and the order.",
             "unavailable": "The PDF generator is unavailable right now. Try again in a few minutes.",
-            "failed": "This could not be completed. Try again."
+            "failed": "This could not be completed. Try again.",
+            "already_sent": "This report was already sent to this address. It can only be resent if the e-mail bounced or did not go out.",
+            "teacher_without_email": "The teacher has no personal e-mail on file."
           }
         },
         "report_topics": {

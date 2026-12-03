@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canManageSupervisionReports } from '@/lib/backoffice/permissions'
+import { canManageSupervisionReports, canManageTeachers } from '@/lib/backoffice/permissions'
 import { getSupervisionReports } from '@/lib/backoffice/supervision-reports'
 import { shiftRiskMonth } from '@/lib/backoffice/supervision-risk-shared'
 import { limaDayOf } from '@/lib/backoffice/supervision-form'
@@ -11,7 +11,7 @@ import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { SupervisionTabs } from '../supervision-tabs'
-import { GenerateReportsButton, ReportsTable } from './reports-table'
+import { GenerateReportsButton, ReportsTable, SendReportsControls } from './reports-table'
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const BASE = '/backoffice/supervision/reports'
@@ -78,7 +78,10 @@ export default async function SupervisionReportsPage({
         </nav>
         {view &&
           (view.canGenerate ? (
-            missing > 0 && <GenerateReportsButton month={month} missing={missing} />
+            <span className="flex flex-wrap items-start justify-end gap-2">
+              {missing > 0 && <GenerateReportsButton month={month} missing={missing} />}
+              {view.canSend && <SendReportsControls month={month} rows={view.rows} />}
+            </span>
           ) : (
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
               {t('supervision.reports.month_open')}
@@ -96,7 +99,7 @@ export default async function SupervisionReportsPage({
           <EmptyState icon="check" title={t('supervision.reports.empty_title')} body={t('supervision.reports.empty_body')} />
         </Card>
       ) : (
-        <ReportsTable month={month} rows={view.rows} />
+        <ReportsTable month={month} rows={view.rows} canSend={view.canSend && view.canGenerate} canOpenTeacher={canManageTeachers(staff)} />
       )}
     </div>
   )
