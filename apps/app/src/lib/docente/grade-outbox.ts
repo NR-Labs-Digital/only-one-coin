@@ -1,3 +1,6 @@
+import type { GradeExams } from '@ooc/domain/assessment'
+import type { ExamDraft } from '@/lib/exam-scores'
+
 /**
  * The grade sheet's own outbox (OOC-38): grades the teacher confirmed that
  * the API has not acknowledged yet. They are kept on the device, so a phone
@@ -14,21 +17,49 @@
  * survive a reload.
  */
 
-/** What one confirmed cell posts: the final exam's grade, or `'da'`. */
+/**
+ * What one confirmed cell posts: the final exam's grade, or `'da'`. On a
+ * course graded by exam (OOC-181) it carries the exams too: those are what is
+ * sent — the API computes the grade again — and `grade` is the one computed
+ * here, for the sheet to show while it waits.
+ */
 export interface PendingGrade {
   enrollmentId: string
   grade: number | 'da'
+  exams?: GradeExams
 }
 
 const pendingKey = (classGroupId: string) => `ooc:grades:pending:${classGroupId}`
 const draftKey = (classGroupId: string) => `ooc:grades:draft:${classGroupId}`
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((item) => typeof item === 'string')
+  )
+}
+
+function isGradeExams(value: unknown): value is GradeExams {
+  if (typeof value !== 'object' || value === null) return false
+  const exams = value as Record<string, unknown>
+  return (
+    typeof exams.schemeId === 'string' &&
+    typeof exams.intensive === 'boolean' &&
+    typeof exams.scores === 'object' &&
+    exams.scores !== null &&
+    Object.values(exams.scores).every((score) => score === 'not_sat' || (typeof score === 'number' && Number.isInteger(score)))
+  )
+}
 
 function isPendingGrade(value: unknown): value is PendingGrade {
   if (typeof value !== 'object' || value === null) return false
   const entry = value as Record<string, unknown>
   return (
     typeof entry.enrollmentId === 'string' &&
-    (entry.grade === 'da' || (typeof entry.grade === 'number' && Number.isFinite(entry.grade)))
+    (entry.grade === 'da' || (typeof entry.grade === 'number' && Number.isFinite(entry.grade))) &&
+    (entry.exams === undefined || isGradeExams(entry.exams))
   )
 }
 
@@ -73,6 +104,8 @@ export function mergePendingGrades(current: PendingGrade[], added: PendingGrade[
 export interface GradeDraftRow {
   grade: string
   da: boolean
+  /** Each exam's cell, on a course graded by exam (OOC-181). */
+  exams?: ExamDraft
 }
 
 export function readGradeDraft(classGroupId: string): Record<string, GradeDraftRow> {
@@ -81,14 +114,19 @@ export function readGradeDraft(classGroupId: string): Record<string, GradeDraftR
   const rows: Record<string, GradeDraftRow> = {}
   for (const [id, row] of Object.entries(value as Record<string, unknown>)) {
     if (typeof row !== 'object' || row === null) continue
-    const { grade, da } = row as Record<string, unknown>
-    if (typeof grade === 'string' && typeof da === 'boolean') rows[id] = { grade, da }
+    const { grade, da, exams } = row as Record<string, unknown>
+    if (typeof grade === 'string' && typeof da === 'boolean') {
+      rows[id] = isStringRecord(exams) ? { grade, da, exams } : { grade, da }
+    }
   }
   return rows
 }
 
 export function writeGradeDraft(classGroupId: string, rows: Record<string, GradeDraftRow>): void {
-  const filled = Object.entries(rows).filter(([, row]) => row.da || row.grade.trim() !== '')
+  const filled = Object.entries(rows).filter(
+    ([, row]) =>
+      row.da || row.grade.trim() !== '' || Object.values(row.exams ?? {}).some((cell) => cell.trim() !== ''),
+  )
   write(draftKey(classGroupId), filled.length === 0 ? null : Object.fromEntries(filled))
 }
 
@@ -113,7 +151,14 @@ export async function postGrades(
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ entries }),
+        // By exam, the exams go and the API computes the grade (OOC-181).
+        body: JSON.stringify({
+          entries: entries.map((entry) =>
+            entry.exams
+              ? { enrollmentId: entry.enrollmentId, exams: entry.exams.scores }
+              : { enrollmentId: entry.enrollmentId, grade: entry.grade },
+          ),
+        }),
       },
     )
     if (response.ok) {

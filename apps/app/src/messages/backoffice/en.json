@@ -1,5 +1,25 @@
 {
   "bo": {
+    "exam_grades": {
+      "reason_none_sat": "No exam sat: the grade is 0.",
+      "reason_final_missed": "Missed {count, plural, one {a final exam} other {# final exams}}: DA.",
+      "reason_regular_missed": "Missed {count} participation exams: DA.",
+      "reason_computed": "Sum of each exam's points.",
+      "reason_computed_missed": "Sum of each exam's points; {count, plural, one {the exam not sat counts 0} other {the # exams not sat count 0}}.",
+      "not_sat": "Did not sit",
+      "not_sat_short": "Not sat",
+      "range": "0–{max}",
+      "section_regular": "Participation (P)",
+      "section_final": "Final exams",
+      "participation": "P",
+      "final": "Final grade",
+      "did_not_sit": "DA",
+      "intensive_note": "Intensive group: nobody gets DA; each exam not sat counts 0.",
+      "incomplete": "Fill in each exam with its score or “Did not sit” to see the grade.",
+      "batch_incomplete": "Some rows are half filled or have a score out of range: complete every exam of the row, or leave it empty.",
+      "sheet_scheme": "Graded by exam — {scheme} scheme.",
+      "sheet_scheme_intensive": "Graded by exam — {scheme} scheme, intensive group."
+    },
     "brand": {
       "panel_label": "Admin panel"
     },
@@ -1779,6 +1799,12 @@
       "per_module": "per module"
     },
     "course_options": {
+      "assessment": "Assessment",
+      "assessment_scheme": "Assessment scheme",
+      "assessment_none": "No scheme — final grade",
+      "assessment_exams": "Exams: {exams}",
+      "intensive": "Intensive group (no DA)",
+      "assessment_locked": "The course already has grades posted by exam: its scheme and intensive flag are fixed.",
       "applies_forward": "What you change here applies to class groups opened afterwards. Running ones keep the rule the student enrolled under.",
       "min_age": "Minimum age",
       "modules": "Modules",
@@ -2365,6 +2391,8 @@
       "back": "Back to the panel"
     },
     "catalog_errors": {
+      "assessment_scheme_not_found": "That assessment scheme does not exist. Reload the page and pick another.",
+      "course_assessment_locked": "The course already has grades posted by exam: its scheme and intensive flag cannot change.",
       "generic": "Couldn't save. Try again.",
       "course_not_found": "That course is no longer in the catalog.",
       "plan_not_found": "That plan is no longer available.",
@@ -2738,6 +2766,16 @@
       "col_actions": "Actions"
     },
     "help": {
+        "exam_section_regular_what": "The participation exams; their sum is P. In a regular group, missing two or more is DA; missing just one makes it 0.",
+        "exam_section_final_what": "The final exams. In a regular group, missing either is DA; in an intensive one, it counts 0.",
+        "exam_scores_what": "This course is graded by exam: you post each exam's score — the Forms score or the direct grade — or “Did not sit”, and the platform turns it into points and adds up the final grade.",
+        "exam_scores_how": "Sitting no exam is 0. In a regular group, missing a final exam or two or more participation exams is DA; an intensive group never gets DA. The grade is computed again on save.",
+        "exam_participation_what": "P: the sum of the participation exams' points.",
+        "teach_exam_grade_what": "The module's grade, computed from the exams: from 0 to 20, passing at {grade} or more. DA: missed a final exam, or two or more participation exams.",
+        "assessment_scheme_what": "How the module's grade is made. With a scheme, the teacher posts each exam's score (or “Did not sit”) and the platform computes P, the final grade and DA. Without one, the teacher posts a single final grade.",
+        "assessment_scheme_how": "Applies to grades posted from now on; those already posted stay as they are. Once a grade is posted by exam, the scheme can no longer change.",
+        "intensive_what": "In an intensive group nobody gets DA: each exam not sat counts 0 and the grade is the sum. In a regular group, missing a final exam or two or more regular exams is DA. In both, sitting no exam at all is 0.",
+        "intensive_how": "Only counts on a course with an assessment scheme. Like the scheme, it is fixed once a grade is posted by exam.",
         "supervision_reports_what": "Each teacher’s monthly report: a PDF with the written feedback of the classes supervised in the month, one card per supervision and a summary of strengths and areas to work on.",
         "supervision_reports_how": "The month is the class's. The PDF is in Spanish. Download it or e-mail it to each teacher from here.",
         "supervision_reports_month_open_what": "Reports cover a closed month of classes: the button to generate them shows up once the month ends, Lima time.",
@@ -3260,6 +3298,7 @@
       "empty": "No class group with a teacher assigned and dates to show on the calendar."
     },
     "class_group_grades": {
+      "invalid_exams": "Fill in each exam with a whole score within its range, or mark “Did not sit”.",
       "title": "Grades",
       "intro": "The final exam grade of each student with a confirmed seat. Passing from {min}.",
       "load_error": "The grades could not be loaded. Reload the page.",
@@ -3301,6 +3340,10 @@
       "reason_required": "Write the reason for the correction (up to 500 characters).",
       "read_only": "Read only: your role sees the grades but does not post or correct them.",
       "errors": {
+        "grade_exams_mismatch": "Exams are missing or extra: reload the page and fill in each exam.",
+        "grade_exam_out_of_range": "A score is outside its exam's range. Each score is a whole number.",
+        "grade_exams_required": "This course is now graded by exam. Reload the page to post the exams.",
+        "grade_exams_not_expected": "This course is no longer graded by exam. Reload the page to post the final grade.",
         "grading_closed": "This class group is not open for grades.",
         "grade_already_recorded": "This grade was already posted with another value. Reload the page and, if it is wrong, correct it.",
         "grade_not_recorded": "This student has no posted grade yet. Post the grade instead of correcting it.",

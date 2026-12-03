@@ -681,6 +681,15 @@ export interface CourseRow {
   /** "Traspaso de matrícula" — handing the enrollment to another person (OOC-105). */
   allowsEnrollmentTransfer: boolean
   /**
+   * The assessment scheme the module's grade is computed from (OOC-181);
+   * null = the teacher posts a single final grade.
+   */
+  assessmentSchemeId: string | null
+  /** Intensive groups never get DA: each exam not sat counts 0 (OOC-181). */
+  intensive: boolean
+  /** A grade was posted by exam on the course: scheme and intensive flag are fixed. */
+  assessmentLocked: boolean
+  /**
    * The landing page whose enroll button opens the checkout on this course
    * (OOC-117). Null: no landing page links here.
    */
@@ -715,6 +724,8 @@ export type CourseOptions = Pick<
   | 'allowsFreeze'
   | 'allowsTransfer'
   | 'allowsEnrollmentTransfer'
+  | 'assessmentSchemeId'
+  | 'intensive'
   | 'active'
 >
 
@@ -738,6 +749,8 @@ export type CatalogErrorKey =
   | 'period_already_duplicated'
   | 'duplicate_same_period'
   | 'copy_name_unchanged'
+  | 'assessment_scheme_not_found'
+  | 'course_assessment_locked'
   | 'class_group_not_full'
   | 'waitlist_already_joined'
   | 'waitlist_already_enrolled'

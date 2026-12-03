@@ -3,6 +3,8 @@ import { apiFetch } from '@/lib/backoffice/api-client'
 import { toLanguage } from '@/lib/backoffice/teachers'
 import type { ClassGroupStatus, CourseLanguage, WeeklySlotItem } from '@/lib/backoffice/types'
 import type { ClassroomLink } from '@/lib/backoffice/class-links'
+import type { GradeExams } from '@ooc/domain/assessment'
+import type { AssessmentSheet } from '@/lib/exam-scores'
 
 /**
  * The docente portal's reads (OOC-82), `apps/api` `/teaching/*`. Every one is
@@ -129,6 +131,13 @@ export interface TeachingGrade {
   changedBy: 'teacher' | 'supervision' | null
   /** Coordination confirmed its register (OOC-180), or it predates registers. */
   official: boolean
+  /** The exams the grade was computed from, with the scheme frozen on it (OOC-181); null = a single final grade. */
+  exams: GradeExams | null
+}
+
+/** The grade sheet's read (OOC-181): the grades, and how the course grades today. */
+export interface TeachingGradeSheet extends AssessmentSheet {
+  grades: TeachingGrade[]
 }
 
 // The register's types and rule live in a module with no server import, so
@@ -157,14 +166,16 @@ export const getOwnGradeRegister = cache(async (id: string): Promise<GradeRegist
 
 /** The grades posted in one of the teacher's class groups; null when the read failed. */
 export const listOwnClassGroupGrades = cache(
-  async (id: string): Promise<TeachingGrade[] | null> => {
+  async (id: string): Promise<TeachingGradeSheet | null> => {
     try {
       const response = await apiFetch(
         `/api/v1/teaching/class-groups/${encodeURIComponent(id)}/grades`,
       )
       if (!response.ok) return null
-      const { items } = (await response.json()) as { items: TeachingGrade[] }
-      return items
+      const { items, assessment, schemes } = (await response.json()) as {
+        items: TeachingGrade[]
+      } & AssessmentSheet
+      return { grades: items, assessment, schemes }
     } catch {
       return null
     }

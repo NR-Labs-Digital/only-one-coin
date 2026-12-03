@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { getCatalogCourse, listCatalogCourses, listCatalogLanguages } from '@/lib/backoffice/catalog'
+import { getCatalogCourse, listAssessmentSchemes, listCatalogCourses, listCatalogLanguages } from '@/lib/backoffice/catalog'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { canCreateCourse } from '@/lib/backoffice/permissions'
 import { BoIcon } from '@/components/backoffice/icons'
@@ -24,10 +24,11 @@ export default async function DuplicateCoursePage({
   const staff = await getStaffSession()
   if (!canCreateCourse(staff)) notFound()
 
-  const [detail, courses, languages] = await Promise.all([
+  const [detail, courses, languages, schemes] = await Promise.all([
     getCatalogCourse(courseId),
     listCatalogCourses(),
     listCatalogLanguages(),
+    listAssessmentSchemes(),
   ])
   if (!detail) notFound()
 
@@ -40,7 +41,9 @@ export default async function DuplicateCoursePage({
         <BoIcon name="arrow-left" size={16} />
         {t('courses.duplicate_back', { name: detail.course.name })}
       </Link>
-      <DuplicateCourse source={detail} courses={courses ?? [detail.course]} languages={languages ?? []} />
+      <DuplicateCourse source={detail} courses={courses ?? [detail.course]} languages={languages ?? []}
+        schemes={schemes ?? []}
+      />
     </div>
   )
 }

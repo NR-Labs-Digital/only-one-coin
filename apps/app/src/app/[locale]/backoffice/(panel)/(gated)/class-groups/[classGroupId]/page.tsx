@@ -285,7 +285,7 @@ export default async function ClassGroupDetailPage({
           <GradesCard
             classGroupId={group.id}
             status={group.status}
-            seats={gradeSheet}
+            sheet={gradeSheet}
             // The pass mark is the backoffice's (OOC-41) — never a fallback number.
             passingGrade={settings?.passingGrade ?? null}
             canEdit={canEditGrades(staff)}

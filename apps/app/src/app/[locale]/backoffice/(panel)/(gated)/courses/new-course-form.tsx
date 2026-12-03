@@ -20,6 +20,7 @@ import { AutoGrid } from '@/components/layout/auto-grid'
 import { HelpField, HelpHint } from '@/components/backoffice/help-hint'
 import { formatMoney, type Locale } from '@/lib/format'
 import { LandingKeyField } from './landing-key-field'
+import type { AssessmentScheme } from '@ooc/domain/assessment'
 
 /** One plan of the source, as the copy will carry it (OOC-182). */
 interface PlanCopy {
@@ -68,6 +69,8 @@ function optionsOf(course: CourseRow): CourseOptions {
     allowsFreeze: course.allowsFreeze,
     allowsTransfer: course.allowsTransfer,
     allowsEnrollmentTransfer: course.allowsEnrollmentTransfer,
+    assessmentSchemeId: course.assessmentSchemeId,
+    intensive: course.intensive,
     active: true,
   }
 }
@@ -95,12 +98,15 @@ const fieldClass =
  */
 export function NewCourseForm({
   languages,
+  schemes,
   courses,
   source,
   onCancel,
   onCreated,
 }: {
   languages: CourseLanguage[]
+  /** The assessment schemes a course may grade by (OOC-181). */
+  schemes: AssessmentScheme[]
   /** The catalog — the landing page picker greys out the pages already linked. */
   courses: CourseRow[]
   /** The course being duplicated, with its plans (OOC-182). */
@@ -251,6 +257,7 @@ export function NewCourseForm({
         <CourseOptionFields
           value={draftOptions}
           onChange={setDraftOptions}
+          schemes={schemes}
           wide
           hideActive
         />
