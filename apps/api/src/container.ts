@@ -126,6 +126,7 @@ import {
   ListClassGroupGradesUseCase,
   RecordClassGroupGradesUseCase,
   CorrectClassGroupGradeUseCase,
+  ListAssessmentSchemesUseCase,
   SendEmailProofUseCase,
   JoinWaitlistUseCase,
   LeaveWaitlistUseCase,
@@ -359,6 +360,7 @@ import { ClassGroupRosterQuery } from "./infra/persistence/catalog/ClassGroupRos
 import { ClassGroupMonthlyQuery } from "./infra/persistence/catalog/ClassGroupMonthlyQuery.js";
 import { DrizzleTeachingReader } from "./infra/persistence/teaching/DrizzleTeachingReader.js";
 import { DrizzleGradeRepository } from "./infra/persistence/teaching/DrizzleGradeRepository.js";
+import { DrizzleAssessmentSchemeRepository } from "./infra/persistence/teaching/DrizzleAssessmentSchemeRepository.js";
 import { DrizzleGradeRegisterRepository } from "./infra/persistence/teaching/DrizzleGradeRegisterRepository.js";
 import { ListStaffQuery } from "./infra/persistence/identity/ListStaffQuery.js";
 import { ListStaffRoleChangesQuery } from "./infra/persistence/identity/ListStaffRoleChangesQuery.js";
@@ -558,6 +560,7 @@ export interface AppUseCases {
     listClassGroupGrades: ListClassGroupGradesUseCase;
     recordClassGroupGrades: RecordClassGroupGradesUseCase;
     correctClassGroupGrade: CorrectClassGroupGradeUseCase;
+    listAssessmentSchemes: ListAssessmentSchemesUseCase;
     previewProgression: PreviewProgressionUseCase;
     applyProgression: ApplyProgressionUseCase;
   };
@@ -896,6 +899,7 @@ function buildContainer(): AppContainer {
   const featureFlagOverrideRepository = new DrizzleFeatureFlagOverrideRepository(db);
   const catalogEntryRepository = new DrizzleCatalogEntryRepository(db);
   const courseRepository = new DrizzleCourseRepository(db);
+  const assessmentSchemeRepository = new DrizzleAssessmentSchemeRepository(db);
   const languageRepository = new DrizzleLanguageRepository(db);
   const planRepository = new DrizzlePlanRepository(db);
   const academicPeriodRepository = new DrizzleAcademicPeriodRepository(db);
@@ -1131,14 +1135,25 @@ function buildContainer(): AppContainer {
   const deleteClassGroups = new DeleteClassGroupsUseCase(new DrizzleClassGroupDeletionRepository(db));
   const restoreCatalogEntry = new RestoreCatalogEntryUseCase(catalogEntryRepository, auditLogRepository);
   const getCatalogEntryState = new GetCatalogEntryStateUseCase(catalogEntryRepository);
-  const createCourse = new CreateCourseUseCase(courseRepository, languageRepository, auditLogRepository);
+  const createCourse = new CreateCourseUseCase(
+    courseRepository,
+    languageRepository,
+    auditLogRepository,
+    assessmentSchemeRepository,
+  );
   const duplicateCourse = new DuplicateCourseUseCase(
     courseRepository,
     planRepository,
     languageRepository,
     auditLogRepository,
+    assessmentSchemeRepository,
   );
-  const updateCourse = new UpdateCourseUseCase(courseRepository, languageRepository, auditLogRepository);
+  const updateCourse = new UpdateCourseUseCase(
+    courseRepository,
+    languageRepository,
+    auditLogRepository,
+    assessmentSchemeRepository,
+  );
   const createLanguage = new CreateLanguageUseCase(languageRepository, auditLogRepository);
   const renameLanguage = new RenameLanguageUseCase(languageRepository, auditLogRepository);
   const retireLanguage = new RetireLanguageUseCase(languageRepository, auditLogRepository);
@@ -1470,18 +1485,25 @@ function buildContainer(): AppContainer {
         listOwnClassGroups,
         getOwnClassGroup,
         listOwnClassGroupStudents: new ListOwnClassGroupStudentsUseCase(getOwnClassGroup, teachingReader),
-        listOwnClassGroupGrades: new ListOwnClassGroupGradesUseCase(getOwnClassGroup, teachingReader, gradeRepository),
+        listOwnClassGroupGrades: new ListOwnClassGroupGradesUseCase(
+          getOwnClassGroup,
+          teachingReader,
+          gradeRepository,
+          assessmentSchemeRepository,
+        ),
         recordOwnClassGroupGrades: new RecordOwnClassGroupGradesUseCase(
           getOwnClassGroup,
           teachingReader,
           gradeRepository,
           platformSettingsRepository,
+          assessmentSchemeRepository,
         ),
         editOwnClassGroupGrade: new EditOwnClassGroupGradeUseCase(
           getOwnClassGroup,
           teachingReader,
           gradeRepository,
           platformSettingsRepository,
+          assessmentSchemeRepository,
         ),
         getOwnGradeRegister: new GetOwnGradeRegisterUseCase(
           getOwnClassGroup,
@@ -1509,17 +1531,20 @@ function buildContainer(): AppContainer {
         summary: new GetTeachingSummaryUseCase(listOwnClassGroups, teachingReader),
         previewProgression: new PreviewProgressionUseCase(teachingReader, progressionRepository, platformSettingsRepository),
         applyProgression: new ApplyProgressionUseCase(teachingReader, progressionRepository, platformSettingsRepository),
-        listClassGroupGrades: new ListClassGroupGradesUseCase(teachingReader, gradeRepository),
+        listClassGroupGrades: new ListClassGroupGradesUseCase(teachingReader, gradeRepository, assessmentSchemeRepository),
         recordClassGroupGrades: new RecordClassGroupGradesUseCase(
           teachingReader,
           gradeRepository,
           platformSettingsRepository,
+          assessmentSchemeRepository,
         ),
         correctClassGroupGrade: new CorrectClassGroupGradeUseCase(
           teachingReader,
           gradeRepository,
           platformSettingsRepository,
+          assessmentSchemeRepository,
         ),
+        listAssessmentSchemes: new ListAssessmentSchemesUseCase(assessmentSchemeRepository),
       },
       student: {
         register: registerStudent,

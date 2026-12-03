@@ -10,6 +10,7 @@ import {
   CourseNotFoundError,
 } from "@ooc/domain";
 import { beforeEach, describe, expect, it } from "vitest";
+import { FakeAssessmentSchemes } from "./fakes/assessment.js";
 import {
   FakeAuditLogRepository,
   FakeCourseRepository,
@@ -66,7 +67,7 @@ beforeEach(async () => {
   await plans.createWithPrice(monthlyPlan, PlanPrice.schedule({ planId: monthlyPlan.id, amountCents: 6000 }));
 });
 
-const useCase = () => new DuplicateCourseUseCase(courses, plans, languages, auditLog);
+const useCase = () => new DuplicateCourseUseCase(courses, plans, languages, auditLog, new FakeAssessmentSchemes());
 
 const copy = (extra: { name?: string } = {}) => ({
   name: extra.name ?? "Inglés Kids A2",

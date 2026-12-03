@@ -1,8 +1,6 @@
 import {
   GRADE_REGISTER_STATUSES,
-  MAX_GRADE,
   MAX_REGISTER_RETURN_NOTE_LENGTH,
-  MIN_GRADE,
   type GradeRegisterListRow,
   type GradeRegisterView,
 } from "@ooc/domain";
@@ -11,6 +9,7 @@ import { container } from "@/container.js";
 import { ClassGroupModuleParamsSchema, IdParamsSchema } from "@/http/catalog/CatalogSchemas.js";
 import { RouteBuilder } from "@/shared/http/RouteBuilder.js";
 import { ErrorResponseSchema } from "@/shared/http/ErrorResponseSchema.js";
+import { GradeValueBodySchema, toGradeInput } from "./OwnClassGroupGradesRoutes.js";
 
 /**
  * The grade register (OOC-180): the teacher changes grades while it is
@@ -118,7 +117,7 @@ export const editOwnClassGroupGradeRoute = RouteBuilder.put("/teaching/class-gro
   })
   .can("teaching.own_grades")
   .params(SeatParamsSchema)
-  .body(z.object({ grade: z.union([z.number().min(MIN_GRADE).max(MAX_GRADE), z.literal("da")]) }))
+  .body(GradeValueBodySchema)
   .response(200, z.object({ editId: z.string().uuid() }))
   .response(400, ErrorResponseSchema)
   .response(404, ErrorResponseSchema)
@@ -129,7 +128,7 @@ export const editOwnClassGroupGradeRoute = RouteBuilder.put("/teaching/class-gro
       userId: request.currentUser!.id,
       classGroupId: request.params.id,
       enrollmentId: request.params.enrollmentId,
-      value: request.body.grade === "da" ? { kind: "did_not_sit" } : { kind: "score", score: request.body.grade },
+      input: toGradeInput(request.body),
     });
     reply.status(200).send(result);
   });

@@ -472,6 +472,8 @@
         "allows_freeze": "Permite trancar",
         "allows_transfer": "Permite transferência",
         "allows_enrollment_transfer": "Permite traspasso",
+        "assessment_scheme": "Esquema de avaliação",
+        "intensive": "Grupo intensivo",
         "landing_key": "Página no site",
         "course": "Curso",
         "code": "Código",

@@ -19,6 +19,7 @@ import {
 } from "@ooc/domain";
 import { ZodError } from "zod";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ADULTS, FakeAssessmentSchemes, KIDS } from "./fakes/assessment.js";
 import { FakeAuditLogRepository, FakeCourseRepository, FakeLanguageRepository } from "./fakes/catalog.js";
 
 /**
@@ -68,7 +69,7 @@ const opening = (extra: Partial<CreateCourseDTO> = {}) => ({ ...A_COURSE, ...ext
 
 describe("CreateCourseUseCase", () => {
   it("creates the course and audits it", async () => {
-    const created = await new CreateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, course: opening() });
+    const created = await new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, course: opening() });
 
     expect(created.name).toBe("Inglés Básico");
     expect(created.deletedAt).toBeNull();
@@ -92,7 +93,7 @@ describe("UpdateCourseUseCase", () => {
   it("applies the patch and audits the changed fields only", async () => {
     const course = await courses.create(Course.create(A_COURSE));
 
-    const updated = await new UpdateCourseUseCase(courses, languages, auditLog).run({
+    const updated = await new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
       actorId: ACTOR,
       id: course.id,
       patch: { minAge: 15, modules: 4 },
@@ -111,14 +112,14 @@ describe("UpdateCourseUseCase", () => {
   it("writes nothing when nothing changed", async () => {
     const course = await courses.create(Course.create(A_COURSE));
 
-    await new UpdateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, id: course.id, patch: { modules: 4 } });
+    await new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, id: course.id, patch: { modules: 4 } });
 
     expect(auditLog.appended).toEqual([]);
   });
 
   it("answers 404 for a course not on file", async () => {
     await expect(
-      new UpdateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, id: "018f2b5c-0000-7000-8000-0000000000ff", patch: { minAge: 15 } }),
+      new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, id: "018f2b5c-0000-7000-8000-0000000000ff", patch: { minAge: 15 } }),
     ).rejects.toBeInstanceOf(CourseNotFoundError);
   });
 });
@@ -128,11 +129,57 @@ describe("UpdateCourseUseCase", () => {
  * Language's id and, as text, the Language's own name — never what somebody
  * typed, which is how "INGLES" ended up next to "Inglés".
  */
+describe("assessment scheme (OOC-181)", () => {
+  it("opens a course graded by a scheme, intensive or not", async () => {
+    const created = await new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
+      actorId: ACTOR,
+      course: { ...opening(), assessmentSchemeId: ADULTS.id, intensive: true },
+    });
+    expect(created).toMatchObject({ assessmentSchemeId: ADULTS.id, intensive: true });
+  });
+
+  it("refuses a scheme that does not exist", async () => {
+    await expect(
+      new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
+        actorId: ACTOR,
+        course: { ...opening(), assessmentSchemeId: "018f2b5c-1810-7000-8000-0000000000ff" },
+      }),
+    ).rejects.toMatchObject({ reason: "catalog.assessment_scheme_not_found" });
+  });
+
+  it("takes a scheme on a course whose grades are all single final grades, and audits the field", async () => {
+    const course = await courses.create(Course.create(A_COURSE));
+    const updated = await new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
+      actorId: ACTOR,
+      id: course.id,
+      patch: { assessmentSchemeId: KIDS.id },
+    });
+    expect(updated.assessmentSchemeId).toBe(KIDS.id);
+    expect(auditLog.appended.at(-1)).toMatchObject({ metadata: { fields: ["assessmentSchemeId"] } });
+  });
+
+  it("refuses moving the scheme or the intensive flag once a grade was posted by exam", async () => {
+    const course = await courses.create(Course.create({ ...A_COURSE, assessmentSchemeId: KIDS.id }));
+    courses.withExamGrades.add(course.id);
+    const update = new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes());
+
+    for (const patch of [{ assessmentSchemeId: ADULTS.id }, { assessmentSchemeId: null }, { intensive: true }]) {
+      await expect(update.run({ actorId: ACTOR, id: course.id, patch })).rejects.toMatchObject({
+        reason: "catalog.course_assessment_locked",
+      });
+    }
+    // Resending what it already is, or changing anything else, still goes through.
+    await expect(
+      update.run({ actorId: ACTOR, id: course.id, patch: { assessmentSchemeId: KIDS.id, intensive: false, minAge: 9 } }),
+    ).resolves.toMatchObject({ minAge: 9 });
+  });
+});
+
 describe("course language", () => {
   it("opens a course in the language picked, under its name", async () => {
     // A caller that still sends the text gets the record's name anyway.
     const typed = { ...opening(), language: " INGLES " };
-    const created = await new CreateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, course: typed });
+    const created = await new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, course: typed });
 
     expect(created.languageId).toBe(english.id);
     expect(created.language).toBe("Inglés");
@@ -145,7 +192,7 @@ describe("course language", () => {
 
     for (const languageId of [retired.id, "018f2b5c-0000-7000-8000-0000000000aa"]) {
       await expect(
-        new CreateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, course: { ...opening(), languageId } }),
+        new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, course: { ...opening(), languageId } }),
       ).rejects.toBeInstanceOf(LanguageNotFoundError);
     }
     expect(courses.rows.size).toBe(0);
@@ -156,7 +203,7 @@ describe("course language", () => {
     await languages.create(french);
     const course = await courses.create(Course.create({ ...A_COURSE, languageId: english.id }));
 
-    const updated = await new UpdateCourseUseCase(courses, languages, auditLog).run({
+    const updated = await new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
       actorId: ACTOR,
       id: course.id,
       patch: { languageId: french.id },
@@ -170,7 +217,7 @@ describe("course language", () => {
   it("ignores a language typed as text", async () => {
     const course = await courses.create(Course.create({ ...A_COURSE, languageId: english.id }));
 
-    await new UpdateCourseUseCase(courses, languages, auditLog).run({
+    await new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
       actorId: ACTOR,
       id: course.id,
       patch: { language: "INGLES" },
@@ -255,7 +302,7 @@ describe("module materials", () => {
   const legacy = () => courses.create(new Course({ ...Course.create(A_COURSE), moduleMaterials: [] }));
   const full = () => courses.create(Course.create(A_COURSE));
   const update = (id: string, patch: Parameters<UpdateCourseUseCase["run"]>[0]["patch"]) =>
-    new UpdateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, id, patch });
+    new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, id, patch });
 
   it("lets a course without materials change another option", async () => {
     const course = await legacy();
@@ -338,7 +385,7 @@ describe("landing key", () => {
     await courses.create(Course.create({ ...A_COURSE, landingKey: "english" }));
 
     await expect(
-      new CreateCourseUseCase(courses, languages, auditLog).run({
+      new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
         actorId: ACTOR,
         course: opening({ name: "Inglés Básico 2", landingKey: "english" }),
       }),
@@ -350,7 +397,7 @@ describe("landing key", () => {
     const retired = await courses.create(Course.create({ ...A_COURSE, landingKey: "english" }));
     retired.softDelete();
 
-    const created = await new CreateCourseUseCase(courses, languages, auditLog).run({
+    const created = await new CreateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({
       actorId: ACTOR,
       course: opening({ landingKey: "english" }),
     });
@@ -363,13 +410,13 @@ describe("landing key", () => {
     const other = await courses.create(Course.create({ ...A_COURSE, name: "Inglés Kids" }));
 
     await expect(
-      new UpdateCourseUseCase(courses, languages, auditLog).run({ actorId: ACTOR, id: other.id, patch: { landingKey: "english" } }),
+      new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes()).run({ actorId: ACTOR, id: other.id, patch: { landingKey: "english" } }),
     ).rejects.toBeInstanceOf(LandingKeyTakenError);
   });
 
   it("links, relinks and unlinks a course, auditing the field", async () => {
     const course = await courses.create(Course.create(A_COURSE));
-    const update = new UpdateCourseUseCase(courses, languages, auditLog);
+    const update = new UpdateCourseUseCase(courses, languages, auditLog, new FakeAssessmentSchemes());
 
     await update.run({ actorId: ACTOR, id: course.id, patch: { landingKey: "english-kids" } });
     // Saving the key the course already holds is not a conflict with itself.

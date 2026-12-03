@@ -7,8 +7,8 @@ import {
   type Plan,
   type PlanPrice,
 } from "@ooc/domain";
-import { courses, planPrices, plans } from "@ooc/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { classGroups, courses, grades, planPrices, plans } from "@ooc/db";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { isUniqueViolation } from "@/infra/db/isUniqueViolation.js";
 
@@ -38,6 +38,8 @@ export function courseFromRow(row: CourseRow): Course {
     allowsFreeze: row.allowsFreeze,
     allowsTransfer: row.allowsTransfer,
     allowsEnrollmentTransfer: row.allowsEnrollmentTransfer,
+    assessmentSchemeId: row.assessmentSchemeId,
+    intensive: row.intensive,
     landingKey: row.landingKey as LandingCourseKey | null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -61,6 +63,8 @@ function courseValues(course: Course): typeof courses.$inferInsert {
     allowsFreeze: course.allowsFreeze,
     allowsTransfer: course.allowsTransfer,
     allowsEnrollmentTransfer: course.allowsEnrollmentTransfer,
+    assessmentSchemeId: course.assessmentSchemeId,
+    intensive: course.intensive,
     landingKey: course.landingKey,
   };
 }
@@ -128,6 +132,8 @@ export class DrizzleCourseRepository implements ICourseRepository {
         allowsFreeze: course.allowsFreeze,
         allowsTransfer: course.allowsTransfer,
         allowsEnrollmentTransfer: course.allowsEnrollmentTransfer,
+        assessmentSchemeId: course.assessmentSchemeId,
+        intensive: course.intensive,
         landingKey: course.landingKey,
         updatedAt: course.updatedAt,
       })
@@ -136,5 +142,15 @@ export class DrizzleCourseRepository implements ICourseRepository {
       .catch(landingKeyRace);
     if (!row) throw new Error("Update of courses matched no row");
     return courseFromRow(row);
+  }
+
+  async hasExamGrades(courseId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: grades.id })
+      .from(grades)
+      .innerJoin(classGroups, eq(classGroups.id, grades.classGroupId))
+      .where(and(eq(classGroups.courseId, courseId), isNotNull(grades.assessmentSchemeId)))
+      .limit(1);
+    return row !== undefined;
   }
 }
