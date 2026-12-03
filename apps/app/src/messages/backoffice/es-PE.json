@@ -2778,6 +2778,8 @@
         "intensive_how": "Solo cuenta en un curso con esquema de evaluación. Queda fijo, como el esquema, desde la primera nota registrada por examen.",
         "supervision_reports_what": "El reporte mensual de cada docente: un PDF con el feedback escrito de las clases supervisadas en el mes, una tarjeta por supervisión y un resumen de fortalezas y aspectos a trabajar.",
         "supervision_reports_how": "El mes es el de la clase. El PDF sale en español. Lo descargas o lo envías por correo a cada docente desde aquí.",
+        "supervision_report_own_what": "El resumen mensual del feedback de las supervisiones de tus clases, uno por mes: el mismo PDF que la coordinación te envió por correo.",
+        "supervision_report_own_how": "Aparece cuando la coordinación envía el reporte del mes. Si lo rehace, aquí sigues viendo el que se te envió hasta que te envíen el nuevo.",
         "supervision_reports_month_open_what": "Los reportes son del mes de clases ya cerrado: el botón para generarlos aparece cuando el mes termina en hora de Lima.",
         "supervision_reports_generate_what": "Guarda la versión 1 del reporte de cada docente del mes que todavía no tiene uno. Los que ya tienen reporte quedan como están.",
         "supervision_reports_generate_how": "El reporte queda congelado: corregir una supervisión después no lo cambia solo. Para eso está Rehacer.",
@@ -3774,7 +3776,8 @@
           "own_class_groups": "Ver sus propias aulas y alumnos",
           "own_grades": "Lanzar y enviar las notas de sus aulas",
           "onboarding": "Completar su propia ficha al entrar",
-          "own_classroom_access": "Ver su propio acceso a Classroom"
+          "own_classroom_access": "Ver su propio acceso a Classroom",
+          "own_feedback": "Ver sus propios reportes de supervisión"
         },
         "teachers": {
           "view": "Ver el plantel docente",
@@ -3888,6 +3891,16 @@
       "access_partly": "en parte",
       "access_detail": "{count} de {total, plural, one {# acción} other {# acciones}} · detalle",
       "access_intro": "Cada área tiene dos interruptores: Ver y Editar."
+    },
+    "own_supervision_report": {
+      "title": "Mis reportes de supervisión",
+      "subtitle": "El reporte mensual de feedback de tus clases supervisadas, el mismo que se te envió por correo.",
+      "sent_on": "Enviado el {date}",
+      "download": "Descargar",
+      "downloading": "Preparando…",
+      "load_error": "No se pudieron cargar tus reportes de supervisión.",
+      "failure_unavailable": "El PDF no está disponible ahora. Inténtalo en unos minutos.",
+      "failure_generic": "No se pudo descargar el reporte."
     },
     "grade_record": {
       "title": "Actas de notas",

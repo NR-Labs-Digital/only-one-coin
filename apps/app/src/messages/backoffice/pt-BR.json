@@ -2778,6 +2778,8 @@
         "intensive_how": "Só conta num curso com esquema de avaliação. Fica fixo, como o esquema, a partir da primeira nota lançada por exame.",
         "supervision_reports_what": "O relatório mensal de cada docente: um PDF com o feedback escrito das aulas supervisionadas no mês, um cartão por supervisão e um resumo de pontos fortes e pontos a trabalhar.",
         "supervision_reports_how": "O mês é o da aula. O PDF sai em espanhol. Você baixa ou envia por e-mail a cada docente daqui.",
+        "supervision_report_own_what": "O resumo mensal do feedback das supervisões das suas aulas, um por mês: o mesmo PDF que a coordenação te enviou por e-mail.",
+        "supervision_report_own_how": "Aparece quando a coordenação envia o reporte do mês. Se ela o refizer, aqui você continua vendo o que foi enviado até enviarem o novo.",
         "supervision_reports_month_open_what": "Os relatórios são do mês de aulas já fechado: o botão para gerá-los aparece quando o mês termina no horário de Lima.",
         "supervision_reports_generate_what": "Salva a versão 1 do relatório de cada docente do mês que ainda não tem um. Quem já tem relatório fica como está.",
         "supervision_reports_generate_how": "O relatório fica congelado: corrigir uma supervisão depois não o muda sozinho. Para isso existe Refazer.",
@@ -3774,7 +3776,8 @@
           "own_class_groups": "Ver as próprias turmas e alunos",
           "own_grades": "Lançar e enviar as notas das próprias turmas",
           "onboarding": "Completar a própria ficha ao entrar",
-          "own_classroom_access": "Ver o próprio acesso ao Classroom"
+          "own_classroom_access": "Ver o próprio acesso ao Classroom",
+          "own_feedback": "Ver os próprios reportes de supervisão"
         },
         "teachers": {
           "view": "Ver o quadro docente",
@@ -3888,6 +3891,16 @@
       "access_partly": "em parte",
       "access_detail": "{count} de {total, plural, one {# ação} other {# ações}} · detalhe",
       "access_intro": "Cada área tem duas chaves: Ver e Editar."
+    },
+    "own_supervision_report": {
+      "title": "Meus reportes de supervisão",
+      "subtitle": "O reporte mensal de feedback das suas aulas supervisionadas, o mesmo que foi enviado a você por e-mail.",
+      "sent_on": "Enviado em {date}",
+      "download": "Baixar",
+      "downloading": "Preparando…",
+      "load_error": "Não foi possível carregar seus reportes de supervisão.",
+      "failure_unavailable": "O PDF não está disponível agora. Tente de novo em alguns minutos.",
+      "failure_generic": "Não foi possível baixar o reporte."
     },
     "grade_record": {
       "title": "Atas de notas",

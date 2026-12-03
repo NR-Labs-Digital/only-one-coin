@@ -15,6 +15,15 @@ export interface StoredReport {
   createdByName: string | null;
 }
 
+/** A version that went out to its teacher (OOC-178): the portal lists these. */
+export interface SentReport {
+  id: string;
+  month: string;
+  version: number;
+  /** The first send of this version. */
+  sentAt: Date;
+}
+
 /** A teacher of the board, as the report names them. */
 export interface ReportTeacher {
   teacherId: string;
@@ -88,6 +97,14 @@ export interface ISupervisionReportRepository {
   }): Promise<number>;
   /** Proof rows in the outbox (`is_proof`), no send record; audits `supervision.report.proof_sent`. */
   recordProof(input: { actorId: string; month: string; to: string; reports: StoredReport[] }): Promise<number>;
+  /**
+   * The teacher's portal (OOC-178): per month, the newest version with at
+   * least one send record (any attempt, whatever became of the e-mail —
+   * proofs write none), newest month first.
+   */
+  sentReportsOf(teacherId: string): Promise<SentReport[]>;
+  /** One version, only when it is the teacher's and has a send record. */
+  sentReportOf(teacherId: string, reportId: string): Promise<StoredReport | null>;
   /** Audits `supervision_report.downloaded`. */
   auditDownload(input: { actorId: string; report: StoredReport }): Promise<void>;
 }

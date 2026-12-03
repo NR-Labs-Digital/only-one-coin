@@ -27,6 +27,8 @@ import {
   SendSupervisionReportUseCase,
   SendSupervisionReportsUseCase,
   GetSupervisionReportUseCase,
+  GetOwnSupervisionReportUseCase,
+  ListOwnSupervisionReportsUseCase,
   ListReportTopicsUseCase,
   CreateReportTopicUseCase,
   UpdateReportTopicUseCase,
@@ -506,6 +508,9 @@ export interface AppUseCases {
       generate: GenerateSupervisionReportsUseCase;
       regenerate: RegenerateSupervisionReportUseCase;
       get: GetSupervisionReportUseCase;
+      /** The teacher's own sent reports, on the portal (OOC-178). */
+      listOwn: ListOwnSupervisionReportsUseCase;
+      getOwn: GetOwnSupervisionReportUseCase;
       /** Sending them by e-mail (OOC-177). */
       send: SendSupervisionReportsUseCase;
       sendOne: SendSupervisionReportUseCase;
@@ -1433,6 +1438,8 @@ function buildContainer(): AppContainer {
               generate: new GenerateSupervisionReportsUseCase(reports, labels),
               regenerate: new RegenerateSupervisionReportUseCase(reports, labels),
               get: new GetSupervisionReportUseCase(reports),
+              listOwn: new ListOwnSupervisionReportsUseCase(reports, teacherRepository),
+              getOwn: new GetOwnSupervisionReportUseCase(reports, teacherRepository),
               send: new SendSupervisionReportsUseCase(reports),
               sendOne: new SendSupervisionReportUseCase(reports),
               sendProof: new SendSupervisionReportProofUseCase(reports),

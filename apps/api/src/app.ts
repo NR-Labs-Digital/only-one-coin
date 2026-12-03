@@ -46,6 +46,7 @@ import {
   listGradeRegisterRecordsRoute,
   listOwnGradeRegisterRecordsRoute,
 } from "@/http/teaching/GradeRegisterRecordRoutes.js";
+import { downloadOwnSupervisionReportRoute, listOwnSupervisionReportsRoute } from "@/http/teaching/OwnSupervisionReportRoutes.js";
 import {
   confirmGradeRegisterRoute,
   editOwnClassGroupGradeRoute,
@@ -510,6 +511,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(downloadGradeRegisterRecordRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listOwnGradeRegisterRecordsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadOwnGradeRegisterRecordRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(listOwnSupervisionReportsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(downloadOwnSupervisionReportRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getTeachingSummaryRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(createManualEnrollmentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listEnrollmentMoveTargetsRoute);

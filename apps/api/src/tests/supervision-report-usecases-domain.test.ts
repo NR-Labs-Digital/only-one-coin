@@ -1,7 +1,9 @@
 import {
   CreateReportTopicUseCase,
   GenerateSupervisionReportsUseCase,
+  GetOwnSupervisionReportUseCase,
   GetSupervisionReportUseCase,
+  ListOwnSupervisionReportsUseCase,
   ListSupervisionReportsUseCase,
   RegenerateSupervisionReportUseCase,
   RetireReportTopicUseCase,
@@ -18,6 +20,8 @@ import {
   SupervisionReportTopicNameTakenError,
   UpdateReportTopicUseCase,
   type ISupervisionReportRepository,
+  type ITeacherRepository,
+  type SentReport,
   type MonthReportSend,
   type ReportDelivery,
   type ReportTeacherContact,
@@ -144,6 +148,17 @@ class FakeRepo implements ISupervisionReportRepository {
   recordProof = (input: { to: string; reports: StoredReport[] }) => {
     this.proofs.push({ to: input.to, reports: input.reports });
     return Promise.resolve(input.reports.length);
+  };
+  sentRows: SentReport[] = [];
+  sentListedFor: string[] = [];
+  sentReportsOf = (teacherId: string) => {
+    this.sentListedFor.push(teacherId);
+    return Promise.resolve(this.sentRows);
+  };
+  sentLookups: [string, string][] = [];
+  sentReportOf = (teacherId: string, reportId: string) => {
+    this.sentLookups.push([teacherId, reportId]);
+    return Promise.resolve(this.reports.find((r) => r.id === reportId && r.teacherId === teacherId) ?? null);
   };
   downloads: StoredReport[] = [];
   auditDownload = (input: { report: StoredReport }) => {
@@ -353,5 +368,56 @@ describe("sending supervision reports (OOC-177)", () => {
     expect(repo.proofs[0]!.reports.map((r) => r.teacherId)).toEqual(["t1", "t2", "t3"]);
     expect(repo.sends).toHaveLength(0);
     await expect(proof.run({ actorId: "u", actorEmail: "coord@ooc.pe", month: "2026-10" })).rejects.toBeInstanceOf(SupervisionReportNotFoundError);
+  });
+});
+
+describe("the teacher's own supervision reports (OOC-178)", () => {
+  const teachers = (teacherId: string | null) =>
+    ({ findByUserId: () => Promise.resolve(teacherId === null ? null : { id: teacherId }) }) as unknown as ITeacherRepository;
+  const stored = (id: string, teacherId: string): StoredReport => ({
+    id,
+    teacherId,
+    month: "2026-10",
+    version: 1,
+    data: { teacherName: "Ana", teacherFirstName: "Ana", month: "2026-10", modules: [], cards: [], summary: { strengths: [], workOn: [] } },
+    inputKey: "k",
+    createdAt: now(),
+    createdByName: "Coord",
+  });
+
+  it("lists the sent reports of the session's teacher", async () => {
+    repo.sentRows = [{ id: "r1", month: "2026-10", version: 1, sentAt: now() }];
+    const rows = await new ListOwnSupervisionReportsUseCase(repo, teachers("t1")).run({ userId: "u-ana" });
+    expect(rows).toEqual(repo.sentRows);
+    expect(repo.sentListedFor).toEqual(["t1"]);
+  });
+
+  it("answers an empty list to an account with no file, reading no report", async () => {
+    expect(await new ListOwnSupervisionReportsUseCase(repo, teachers(null)).run({ userId: "u-x" })).toEqual([]);
+    expect(repo.sentListedFor).toEqual([]);
+  });
+
+  it("serves an own sent version and audits the download", async () => {
+    repo.reports = [stored("r1", "t1")];
+    const report = await new GetOwnSupervisionReportUseCase(repo, teachers("t1")).run({ userId: "u-ana", reportId: "r1" });
+    expect(report.id).toBe("r1");
+    expect(repo.sentLookups).toEqual([["t1", "r1"]]);
+    expect(repo.downloads.map((r) => r.id)).toEqual(["r1"]);
+  });
+
+  it("refuses another teacher's or a never-sent version with the same not-found, auditing nothing", async () => {
+    repo.reports = [stored("r1", "t2")];
+    await expect(
+      new GetOwnSupervisionReportUseCase(repo, teachers("t1")).run({ userId: "u-ana", reportId: "r1" }),
+    ).rejects.toBeInstanceOf(SupervisionReportNotFoundError);
+    expect(repo.downloads).toEqual([]);
+  });
+
+  it("refuses any id to an account with no file, reading nothing", async () => {
+    repo.reports = [stored("r1", "t1")];
+    await expect(
+      new GetOwnSupervisionReportUseCase(repo, teachers(null)).run({ userId: "u-x", reportId: "r1" }),
+    ).rejects.toBeInstanceOf(SupervisionReportNotFoundError);
+    expect(repo.sentLookups).toEqual([]);
   });
 });

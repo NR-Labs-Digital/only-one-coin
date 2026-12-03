@@ -143,6 +143,7 @@ export const PERMISSION_CATALOG = [
   { key: "teaching.own_grades", area: "teaching", access: "edit", defaultRoles: ["teacher"], grant: "teacher" },
   { key: "teaching.onboarding", area: "teaching", access: "edit", defaultRoles: ["teacher"], grant: "teacher" },
   { key: "teaching.own_classroom_access", area: "teaching", access: "view", defaultRoles: ["teacher"], grant: "teacher" },
+  { key: "teaching.own_feedback", area: "teaching", access: "view", defaultRoles: ["teacher"], grant: "teacher" },
 
   // Teachers — the roster and the contract.
   { key: "teachers.view", area: "teachers", access: "view", defaultRoles: ["master", "admin", "analyst", "academic_supervisor", "academic_assistant"] },

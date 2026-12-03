@@ -1,5 +1,7 @@
 import { languageKey } from "../catalog/courseLanguage.js";
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
+import type { ITeacherRepository } from "../teacher/TeacherRepository.js";
+import { ownTeacherId } from "../teaching/teachingScope.js";
 import {
   SupervisionReportAlreadySentError,
   SupervisionReportTeacherWithoutEmailError,
@@ -16,6 +18,7 @@ import type {
   MonthReportSend,
   ReportTeacher,
   ReportTeacherContact,
+  SentReport,
   StoredReport,
 } from "./ports/ISupervisionReportRepository.js";
 import { reportSendStateOf, type ReportSendState } from "./report/reportSends.js";
@@ -219,6 +222,50 @@ export class GetSupervisionReportUseCase extends BaseUseCase<{ actorId: string; 
     const report = await this.reports.latestReport(input.teacherId, input.month);
     if (!report) throw new SupervisionReportNotFoundError();
     await this.reports.auditDownload({ actorId: input.actorId, report });
+    return report;
+  }
+}
+
+// The teacher's portal (OOC-178) ------------------------------------------------
+
+/**
+ * The reports that went out to the signed-in teacher: per month, the newest
+ * version with a send. The teacher comes from the session's own file; an
+ * account with no file sees nothing, and nothing is read for it.
+ */
+export class ListOwnSupervisionReportsUseCase extends BaseUseCase<{ userId: string }, SentReport[]> {
+  constructor(
+    private readonly reports: ISupervisionReportRepository,
+    private readonly teachers: ITeacherRepository,
+  ) {
+    super();
+  }
+
+  async run(input: { userId: string }): Promise<SentReport[]> {
+    const teacherId = await ownTeacherId(this.teachers, input.userId);
+    if (teacherId === null) return [];
+    return this.reports.sentReportsOf(teacherId);
+  }
+}
+
+/**
+ * One of those versions, for the PDF. Another teacher's version, one never
+ * sent and an unknown id are the same not-found; every download is audited.
+ */
+export class GetOwnSupervisionReportUseCase extends BaseUseCase<{ userId: string; reportId: string }, StoredReport> {
+  constructor(
+    private readonly reports: ISupervisionReportRepository,
+    private readonly teachers: ITeacherRepository,
+  ) {
+    super();
+  }
+
+  async run(input: { userId: string; reportId: string }): Promise<StoredReport> {
+    const teacherId = await ownTeacherId(this.teachers, input.userId);
+    if (teacherId === null) throw new SupervisionReportNotFoundError();
+    const report = await this.reports.sentReportOf(teacherId, input.reportId);
+    if (!report) throw new SupervisionReportNotFoundError();
+    await this.reports.auditDownload({ actorId: input.userId, report });
     return report;
   }
 }

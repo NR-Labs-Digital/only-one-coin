@@ -227,6 +227,16 @@ export const FEATURE_FLAGS = {
     parent: 'teacher',
     production: false,
   },
+  /**
+   * The monthly supervision reports sent to the teacher (OOC-178), listed and
+   * downloaded on the home. Off in production with the rest of the
+   * supervision module (`backoffice.supervision`) until the client tests it.
+   */
+  'teacher.supervision_reports': {
+    surface: 'teacher',
+    parent: 'teacher',
+    production: false,
+  },
 
 } as const satisfies Record<string, FeatureFlagSpec>
 
