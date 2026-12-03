@@ -1351,6 +1351,7 @@ export {
 } from "./complaint/Complaint.js";
 export type { IComplaintRepository } from "./complaint/ComplaintRepository.js";
 export { FileComplaintUseCase, type FileComplaintInput } from "./complaint/FileComplaintUseCase.js";
+export { supervisionReportEmail } from "./notification/supervisionReportEmails.js";
 export { complaintAnsweredEmails, complaintFiledEmails, type ComplaintEmailFacts } from "./notification/complaintEmails.js";
 export {
   COMPLAINT_STATUSES,

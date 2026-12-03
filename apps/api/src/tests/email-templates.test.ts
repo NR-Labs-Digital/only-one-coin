@@ -104,6 +104,7 @@ const SAMPLE_VARS: EmailTemplateVars = {
     ruc: "20615261271",
     answer: "Lo sentimos.\nYa respondimos tus mensajes.",
   },
+  supervision_report: { recipientName: "Ana", teacherName: "Ana Pérez", month: "2026-11" },
   portal_credentials: {
     recipientName: "Rosa",
     loginEmail: "rosa.quispe@gmail.com",
@@ -222,6 +223,20 @@ describe("renderEmail", () => {
     } as OutgoingEmail;
 
     expect(() => renderEmail(email)).toThrow(TemplateRenderError);
+  });
+});
+
+describe("supervision_report (OOC-177)", () => {
+  it("names the teacher and the month, written out in the reader's language", () => {
+    expect(renderEmail(sample("supervision_report", "es-PE")).subject).toBe("Reporte de supervisión · Ana Pérez · noviembre de 2026");
+    expect(renderEmail(sample("supervision_report", "pt-BR")).subject).toBe("Relatório de supervisão · Ana Pérez · novembro de 2026");
+    expect(renderEmail(sample("supervision_report", "en")).subject).toBe("Supervision report · Ana Pérez · November 2026");
+    expect(renderEmail(sample("supervision_report", "es-PE")).text).toContain("Hola, Ana:");
+  });
+
+  it("refuses a month that is not YYYY-MM", () => {
+    const email = sample("supervision_report", "es-PE");
+    expect(() => renderEmail({ ...email, vars: { ...email.vars, month: "noviembre" } } as OutgoingEmail)).toThrow(TemplateRenderError);
   });
 });
 

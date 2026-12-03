@@ -996,7 +996,8 @@
       "grade_updated_did_not_sit": "Resultado atualizado para DA",
       "grade_official": "Nota oficial",
       "grade_official_did_not_sit": "Resultado oficial: DA",
-      "complaint_answered": "Resposta à folha de reclamação"
+      "complaint_answered": "Resposta à folha de reclamação",
+      "supervision_report": "Relatório de supervisão ao docente"
     },
     "email_trigger": {
       "enrollment_received": "Ao receber os dados da matrícula, depois que o aluno preenche o formulário.",
@@ -1034,11 +1035,13 @@
       "grade_updated_did_not_sit": "O docente altera uma nota para DA antes de o registro ser oficial",
       "grade_official": "A coordenação confirma o registro de notas",
       "grade_official_did_not_sit": "A coordenação confirma o registro com o módulo como DA",
-      "complaint_answered": "Quando a equipe responde uma folha do Livro de Reclamações."
+      "complaint_answered": "Quando a equipe responde uma folha do Livro de Reclamações.",
+      "supervision_report": "Quando a coordenação de supervisão envia o relatório mensal do docente, com o PDF anexo."
     },
     "email_audience": {
       "student": "Aluno",
-      "staff": "Coordenação"
+      "staff": "Coordenação",
+      "teacher": "Docente"
     },
     "email_stage": {
       "submitted": "Matrícula enviada",

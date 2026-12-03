@@ -149,6 +149,14 @@
       ],
       "action": "Criar senha nova"
     },
+    "supervision_report": {
+      "subject": "Relatório de supervisão · {teacherName} · {month}",
+      "preheader": "Seu retorno das aulas supervisionadas em {month}.",
+      "paragraphs": [
+        "Enviamos em anexo, em PDF, o relatório de retorno das aulas que a equipe de supervisão observou em {month}.",
+        "Obrigado pela sua dedicação aos seus alunos. Equipe de Supervisão · Only One Coin."
+      ]
+    },
     "staff_invite": {
       "subject": "Você foi convidado para o painel da Only One Coin",
       "preheader": "Crie sua senha para entrar. O link vale por sete dias.",

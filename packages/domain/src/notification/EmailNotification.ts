@@ -247,6 +247,16 @@ export interface EmailTemplateVars {
     ruc: string;
     answer: string;
   };
+  /**
+   * The teacher's monthly supervision report (OOC-177), the PDF attached by
+   * the worker from the outbox's attachment reference. `month` is `YYYY-MM`,
+   * the month of the classes; the renderer writes it out.
+   */
+  supervision_report: {
+    recipientName: string;
+    teacherName: string;
+    month: string;
+  };
   /** The portal account was created: the link sets the first password (never the password itself — outbox.vars is plain text). */
   portal_credentials: {
     recipientName: string;

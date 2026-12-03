@@ -996,7 +996,8 @@
       "grade_updated_did_not_sit": "Result updated to DA",
       "grade_official": "Official grade",
       "grade_official_did_not_sit": "Official result: DA",
-      "complaint_answered": "Answer to the complaint sheet"
+      "complaint_answered": "Answer to the complaint sheet",
+      "supervision_report": "Supervision report to the teacher"
     },
     "email_trigger": {
       "enrollment_received": "When the enrollment data arrives, after the student fills in the form.",
@@ -1034,11 +1035,13 @@
       "grade_updated_did_not_sit": "The teacher changes a grade to DA before the register is official",
       "grade_official": "Coordination confirms the grade register",
       "grade_official_did_not_sit": "Coordination confirms the register with the module as DA",
-      "complaint_answered": "When the team answers a Complaints Book sheet."
+      "complaint_answered": "When the team answers a Complaints Book sheet.",
+      "supervision_report": "When the supervision coordination sends the teacher's monthly report, with the PDF attached."
     },
     "email_audience": {
       "student": "Student",
-      "staff": "Coordination"
+      "staff": "Coordination",
+      "teacher": "Teacher"
     },
     "email_stage": {
       "submitted": "Enrollment submitted",
