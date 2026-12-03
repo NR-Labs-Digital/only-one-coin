@@ -18,6 +18,7 @@ import { HelpHint } from '@/components/backoffice/help-hint'
 import { Toast } from '@/components/backoffice/controls'
 import { Link, useRouter } from '@/i18n/navigation'
 import { NewCourseForm } from './new-course-form'
+import type { AssessmentScheme } from '@ooc/domain/assessment'
 import { landingKeyHolders } from './landing-key-field'
 import { LANDING_COURSE_KEYS } from '@ooc/domain/landing-course-keys'
 
@@ -35,9 +36,12 @@ import { LANDING_COURSE_KEYS } from '@ooc/domain/landing-course-keys'
 export function CoursesView({
   rows,
   languages,
+  schemes,
   canCreate,
 }: {
   rows: CourseRow[]
+  /** The assessment schemes a new course may grade by (OOC-181). */
+  schemes: AssessmentScheme[]
   /** The language list (OOC-128) — what a new course picks from. */
   languages: CourseLanguage[]
   canCreate: boolean
@@ -172,6 +176,7 @@ export function CoursesView({
         <NewCourseForm
           courses={courses}
           languages={languages}
+          schemes={schemes}
           onCancel={() => setCreating(false)}
           onCreated={() => {
             setCreating(false)

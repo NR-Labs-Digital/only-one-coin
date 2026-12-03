@@ -306,3 +306,30 @@ export class CourseCopyNameUnchangedError extends UnableToProcessEntryError {
     });
   }
 }
+
+/** The course names an assessment scheme that does not exist (OOC-181). */
+export class AssessmentSchemeNotFoundError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "catalog.assessment_scheme_not_found",
+      message: "No such assessment scheme.",
+      path: "assessmentSchemeId",
+      ...params,
+    });
+  }
+}
+
+/**
+ * The scheme and the intensive flag are fixed by the first grade posted by
+ * exam (OOC-181): changing either would grade the same module two ways. A
+ * course whose grades are all single final grades may still take a scheme.
+ */
+export class CourseAssessmentLockedError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "catalog.course_assessment_locked",
+      message: "The course already has grades posted by exam; its scheme and intensive flag are fixed.",
+      ...params,
+    });
+  }
+}

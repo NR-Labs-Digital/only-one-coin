@@ -44,6 +44,9 @@ const KNOWN: ReadonlySet<CatalogErrorKey> = new Set<CatalogErrorKey>([
   'language_in_use',
   // Duplicating a course (OOC-182).
   'copy_name_unchanged',
+  // Grades by exam (OOC-181).
+  'assessment_scheme_not_found',
+  'course_assessment_locked',
 ])
 
 /** `catalog.price_in_past` → `price_in_past`; anything unknown → `generic`. */

@@ -6,14 +6,16 @@ import { ConflictError } from "../shared/base/errors/ConflictError.js";
 import { UnableToProcessEntryError } from "../shared/base/errors/UnableToProcessEntryError.js";
 import type { GetOwnClassGroupInput, GetOwnClassGroupUseCase } from "./GetOwnClassGroupUseCase.js";
 import {
-  isValidScore,
-  type GradeEntry,
-  type GradeValue,
-  type IGradeRepository,
-  type RecordedGrade,
-  type RecordGradesResult,
-} from "./Grade.js";
-import { GRADING_OPEN, postGrades } from "./gradePosting.js";
+  assessmentOfGrade,
+  resolveGradeInput,
+  schemesOfGrades,
+  type AssessmentScheme,
+  type GradeAssessment,
+  type GradeInput,
+  type IAssessmentSchemeRepository,
+} from "./assessment.js";
+import { isValidScore, type IGradeRepository, type RecordedGrade, type RecordGradesResult } from "./Grade.js";
+import { GRADING_OPEN, postGrades, type GradeEntryInput } from "./gradePosting.js";
 import type { GradeRegisterListRow, GradeRegisterView, IGradeRegisterRepository } from "./gradeRegister.js";
 import { registerTransitionError } from "./gradeRegisterErrors.js";
 import type { ListOwnClassGroupsInput, ListOwnClassGroupsUseCase } from "./ListOwnClassGroupsUseCase.js";
@@ -25,30 +27,38 @@ import type { ITeachingReader } from "./TeachingReader.js";
  * through the same check as reading it, so another teacher's grades are the
  * same 404 as their class group.
  */
-export class ListOwnClassGroupGradesUseCase extends BaseUseCase<GetOwnClassGroupInput, RecordedGrade[]> {
+export class ListOwnClassGroupGradesUseCase extends BaseUseCase<
+  GetOwnClassGroupInput,
+  { grades: RecordedGrade[]; assessment: GradeAssessment | null; schemes: AssessmentScheme[] }
+> {
   constructor(
     private readonly getOwnClassGroup: GetOwnClassGroupUseCase,
     private readonly reader: ITeachingReader,
     private readonly grades: IGradeRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
 
-  async run(input: GetOwnClassGroupInput): Promise<RecordedGrade[]> {
+  async run(
+    input: GetOwnClassGroupInput,
+  ): Promise<{ grades: RecordedGrade[]; assessment: GradeAssessment | null; schemes: AssessmentScheme[] }> {
     const group = await this.getOwnClassGroup.run(input);
     // The grades live on the class group; the teacher reads the ones of the
     // seats in their own module run (OOC-156).
-    const [students, grades] = await Promise.all([
+    const [students, grades, assessment] = await Promise.all([
       this.reader.listStudents(group.id),
       this.grades.listForClassGroup(group.classGroupId),
+      this.assessments.ofClassGroup(group.classGroupId),
     ]);
     const seats = new Set(students.map((student) => student.enrollmentId));
-    return grades.filter((grade) => seats.has(grade.enrollmentId));
+    const own = grades.filter((grade) => seats.has(grade.enrollmentId));
+    return { grades: own, assessment, schemes: await schemesOfGrades(this.assessments, own, assessment) };
   }
 }
 
 export interface RecordOwnClassGroupGradesInput extends GetOwnClassGroupInput {
-  entries: GradeEntry[];
+  entries: GradeEntryInput[];
 }
 
 /**
@@ -64,6 +74,7 @@ export class RecordOwnClassGroupGradesUseCase extends BaseUseCase<RecordOwnClass
     private readonly reader: ITeachingReader,
     private readonly grades: IGradeRepository,
     private readonly settings: IPlatformSettingsRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -74,7 +85,7 @@ export class RecordOwnClassGroupGradesUseCase extends BaseUseCase<RecordOwnClass
     // its class group, where every run's grades live.
     const seatIds = (await this.reader.listStudents(group.id)).map((student) => student.enrollmentId);
     return postGrades(
-      { grades: this.grades, settings: this.settings },
+      { grades: this.grades, settings: this.settings, assessments: this.assessments },
       { classGroupId: group.classGroupId, status: group.status, seatIds },
       input.userId,
       input.entries,
@@ -85,7 +96,8 @@ export class RecordOwnClassGroupGradesUseCase extends BaseUseCase<RecordOwnClass
 
 export interface EditOwnClassGroupGradeInput extends GetOwnClassGroupInput {
   enrollmentId: string;
-  value: GradeValue;
+  /** The new final grade, or the new exams of a grade posted by exam (OOC-181). */
+  input: GradeInput;
 }
 
 /**
@@ -103,6 +115,7 @@ export class EditOwnClassGroupGradeUseCase extends BaseUseCase<EditOwnClassGroup
     private readonly reader: ITeachingReader,
     private readonly grades: IGradeRepository,
     private readonly settings: IPlatformSettingsRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -116,17 +129,29 @@ export class EditOwnClassGroupGradeUseCase extends BaseUseCase<EditOwnClassGroup
         message: "Grades are changed while the class group is running or finished.",
       });
     }
-    if (input.value.kind === "score" && !isValidScore(input.value.score)) {
-      throw new UnableToProcessEntryError({
-        reason: "teaching.grade_out_of_range",
-        message: "A grade is 0 to 20, with at most two decimals.",
-      });
-    }
     const seats = new Set((await this.reader.listStudents(group.id)).map((student) => student.enrollmentId));
     if (!seats.has(input.enrollmentId)) {
       throw new UnableToProcessEntryError({
         reason: "teaching.grade_unknown_enrollment",
         message: "Not a confirmed seat in this class group.",
+      });
+    }
+    // The grade keeps the shape it was posted with (OOC-181): by exam with its
+    // frozen scheme, or a single final grade.
+    const current = (await this.grades.listForClassGroup(group.classGroupId)).find(
+      (grade) => grade.enrollmentId === input.enrollmentId,
+    );
+    if (!current) {
+      throw new UnableToProcessEntryError({
+        reason: "teaching.grade_not_recorded",
+        message: "There is no posted grade to change — post it instead.",
+      });
+    }
+    const { value, exams } = resolveGradeInput(await assessmentOfGrade(this.assessments, current.exams), input.input);
+    if (value.kind === "score" && !isValidScore(value.score)) {
+      throw new UnableToProcessEntryError({
+        reason: "teaching.grade_out_of_range",
+        message: "A grade is 0 to 20, with at most two decimals.",
       });
     }
 
@@ -138,9 +163,10 @@ export class EditOwnClassGroupGradeUseCase extends BaseUseCase<EditOwnClassGroup
     const outcome = await this.grades.edit({
       classGroupId: group.classGroupId,
       enrollmentId: input.enrollmentId,
-      value: input.value,
+      value,
+      exams: exams?.scores ?? null,
       editedBy: input.userId,
-      emails: (editId) => (fact ? updatedGradeEmails(fact, editId, input.value, passingGrade, DEFAULT_LOCALE) : []),
+      emails: (editId) => (fact ? updatedGradeEmails(fact, editId, value, passingGrade, DEFAULT_LOCALE) : []),
       // Which seat, never the grade: the edit row is the record of it.
       audit: (editId) => ({
         actorId: input.userId,

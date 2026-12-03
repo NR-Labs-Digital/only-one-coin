@@ -5,7 +5,13 @@ import { IdParamsSchema } from "@/http/catalog/CatalogSchemas.js";
 import { RouteBuilder } from "@/shared/http/RouteBuilder.js";
 import { ErrorResponseSchema } from "@/shared/http/ErrorResponseSchema.js";
 import {
+  AssessmentSchemeSchema,
+  ExamScoresSchema,
+  GradeAssessmentSchema,
   GradeEntrySchema,
+  serializeAssessment,
+  serializeScheme,
+  toGradeInput,
   RecordGradesResponseSchema,
   RecordedGradeSchema,
   serializeGrade,
@@ -24,6 +30,8 @@ const HistoryEntrySchema = z.object({
   kind: z.enum(["posted", "teacher_edit", "correction"]),
   grade: z.number().nullable(),
   didNotSit: z.boolean(),
+  /** This step's exam scores (OOC-181); null on a single final grade. */
+  exams: ExamScoresSchema.nullable(),
   /** ISO 8601, UTC. */
   at: z.string().datetime(),
   /** Who did it; null when the account has no name to show. */
@@ -47,6 +55,7 @@ function serializeWithHistory(grade: GradeWithHistory) {
       kind: entry.kind,
       grade: entry.value.kind === "score" ? entry.value.score : null,
       didNotSit: entry.value.kind === "did_not_sit",
+      exams: entry.exams,
       at: entry.at.toISOString(),
       byName: entry.byName,
       reason: entry.reason,
@@ -62,7 +71,16 @@ export const listClassGroupGradesRoute = RouteBuilder.get("/catalog/class-groups
   })
   .can("grades.view")
   .params(IdParamsSchema)
-  .response(200, z.object({ seats: z.array(SheetSeatSchema) }))
+  .response(
+    200,
+    z.object({
+      seats: z.array(SheetSeatSchema),
+      /** How the course grades today (OOC-181); null = a single final grade. */
+      assessment: GradeAssessmentSchema,
+      /** The course's scheme and every one frozen on a grade here. */
+      schemes: z.array(AssessmentSchemeSchema),
+    }),
+  )
   .response(404, ErrorResponseSchema)
   .handler(async (request, reply) => {
     const sheet = await container.useCases.teaching.listClassGroupGrades.run({ classGroupId: request.params.id });
@@ -73,6 +91,8 @@ export const listClassGroupGradesRoute = RouteBuilder.get("/catalog/class-groups
         lastName: seat.lastName,
         grade: seat.grade ? serializeWithHistory(seat.grade) : null,
       })),
+      assessment: serializeAssessment(sheet.assessment),
+      schemes: sheet.schemes.map(serializeScheme),
     });
   });
 
@@ -115,10 +135,16 @@ export const correctClassGroupGradeRoute = RouteBuilder.post("/catalog/class-gro
   .can("grades.record")
   .params(CorrectionParamsSchema)
   .body(
-    z.object({
-      grade: z.union([z.number().min(MIN_GRADE).max(MAX_GRADE), z.literal("da")]),
-      reason: z.string().max(MAX_CORRECTION_REASON_LENGTH * 2),
-    }),
+    z
+      .object({
+        grade: z.union([z.number().min(MIN_GRADE).max(MAX_GRADE), z.literal("da")]).optional(),
+        /** The corrected exams, on a grade posted by exam (OOC-181) — the final grade is recomputed. */
+        exams: ExamScoresSchema.optional(),
+        reason: z.string().max(MAX_CORRECTION_REASON_LENGTH * 2),
+      })
+      .refine((body) => (body.grade === undefined) !== (body.exams === undefined), {
+        message: "Send either grade or exams",
+      }),
   )
   .response(201, z.object({ correctionId: z.string().uuid() }))
   .response(400, ErrorResponseSchema)
@@ -130,7 +156,7 @@ export const correctClassGroupGradeRoute = RouteBuilder.post("/catalog/class-gro
       actorId: request.currentUser!.id,
       classGroupId: request.params.id,
       enrollmentId: request.params.enrollmentId,
-      value: request.body.grade === "da" ? { kind: "did_not_sit" } : { kind: "score", score: request.body.grade },
+      input: toGradeInput(request.body),
       reason: request.body.reason,
     });
     reply.status(201).send(result);

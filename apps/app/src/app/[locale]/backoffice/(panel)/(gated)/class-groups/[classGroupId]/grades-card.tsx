@@ -4,7 +4,16 @@ import { Fragment, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ClassGroupStatus, GradeStatus } from '@/lib/backoffice/types'
-import type { GradeSheetSeat, SheetGrade } from '@/lib/backoffice/grades'
+import type { ClassGroupGradeSheet, GradeSheetSeat, SheetGrade } from '@/lib/backoffice/grades'
+import type { AssessmentScheme, GradeAssessment } from '@ooc/domain/assessment'
+import {
+  courseAssessment,
+  examDraftOf,
+  frozenAssessment,
+  parseExamDraft,
+  type ExamDraft,
+} from '@/lib/exam-scores'
+import { ExamScoresFields, ExamScoresLine } from '@/components/grades/exam-scores-fields'
 import { correctGrade, postGrade, type GradeErrorKey, type GradeInput } from '@/lib/backoffice/grades-client'
 import { DA_MARK, finalStatus, parseGrade } from '@/lib/grade-sheet'
 import { formatDateTime, formatNumber, type Locale } from '@/lib/format'
@@ -51,13 +60,14 @@ function resultOf(grade: SheetGrade | null, passingGrade: number): GradeStatus {
 export function GradesCard({
   classGroupId,
   status,
-  seats,
+  sheet,
   passingGrade,
   canEdit,
 }: {
   classGroupId: string
   status: ClassGroupStatus
-  seats: GradeSheetSeat[] | null
+  /** The seats and how the course grades (OOC-181). */
+  sheet: ClassGroupGradeSheet | null
   passingGrade: number | null
   canEdit: boolean
 }) {
@@ -70,7 +80,8 @@ export function GradesCard({
 
   const header = <p className="text-sm font-semibold text-ink">{t('class_group_grades.title')}</p>
 
-  if (seats === null || passingGrade === null) {
+  const seats = sheet?.seats ?? null
+  if (sheet === null || seats === null || passingGrade === null) {
     return (
       <Card className="p-5">
         {header}
@@ -102,6 +113,12 @@ export function GradesCard({
     null,
   ]
 
+  /* By exam (OOC-181): posting follows the course today, a correction the
+     scheme frozen on the grade. */
+  const assessment = courseAssessment(sheet)
+  const schemeOf = (grade: SheetGrade): AssessmentScheme | null =>
+    grade.exams ? (sheet.schemes.find((item) => item.id === grade.exams?.schemeId) ?? null) : null
+
   function toggle(enrollmentId: string) {
     setOpen((current) => {
       const next = new Set(current)
@@ -121,6 +138,14 @@ export function GradesCard({
         {!canEdit && <p className="text-xs text-muted-foreground">{t('class_group_grades.read_only')}</p>}
         {canEdit && !POSTING_OPEN.has(status) && (
           <p className="text-xs text-muted-foreground">{t('class_group_grades.posting_closed')}</p>
+        )}
+        {assessment && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            {t(assessment.intensive ? 'exam_grades.sheet_scheme_intensive' : 'exam_grades.sheet_scheme', {
+              scheme: assessment.scheme.name,
+            })}
+            <HelpHint what={t('help.exam_scores_what')} how={t('help.exam_scores_how')} />
+          </p>
         )}
       </div>
 
@@ -225,6 +250,9 @@ export function GradesCard({
                                         ? t('grade_register.history_edited', { name: who, date: when })
                                         : t('class_group_grades.history_corrected', { name: who, date: when })}
                                   </span>
+                                  {step.exams && schemeOf(grade) && (
+                                    <ExamScoresLine scheme={schemeOf(grade) as AssessmentScheme} scores={step.exams} />
+                                  )}
                                   {step.reason && (
                                     <span className="block text-xs text-muted-foreground">
                                       {t('class_group_grades.history_reason', { reason: step.reason })}
@@ -250,6 +278,12 @@ export function GradesCard({
           key={`${editing.mode}:${editing.seat.enrollmentId}`}
           editing={editing}
           classGroupId={classGroupId}
+          assessment={
+            editing.mode === 'correct'
+              ? frozenAssessment(editing.seat.grade?.exams ?? null, sheet.schemes)
+              : assessment
+          }
+          passingGrade={passingGrade}
           currentText={editing.seat.grade ? gradeText(editing.seat.grade) : null}
           onClose={() => setEditing(null)}
           onSaved={(message) => {
@@ -268,12 +302,17 @@ export function GradesCard({
 function GradeDialog({
   editing,
   classGroupId,
+  assessment,
+  passingGrade,
   currentText,
   onClose,
   onSaved,
 }: {
   editing: Editing
   classGroupId: string
+  /** By exam (OOC-181): the scheme the dialog follows; null = a single final grade. */
+  assessment: GradeAssessment | null
+  passingGrade: number
   currentText: string | null
   onClose: () => void
   onSaved: (message: string) => void
@@ -284,16 +323,21 @@ function GradeDialog({
 
   const [raw, setRaw] = useState('')
   const [didNotSit, setDidNotSit] = useState(false)
+  /* A correction starts from the exams as they stand: the reader changes one, not all. */
+  const [examDraft, setExamDraft] = useState<ExamDraft>(() =>
+    correcting && editing.seat.grade?.exams ? examDraftOf(editing.seat.grade.exams.scores) : {},
+  )
   const [reason, setReason] = useState('')
-  const [problem, setProblem] = useState<'invalid_grade' | 'reason_required' | null>(null)
+  const [problem, setProblem] = useState<'invalid_grade' | 'invalid_exams' | 'reason_required' | null>(null)
   const [error, setError] = useState<GradeErrorKey | null>(null)
   const [saving, setSaving] = useState(false)
 
   async function submit() {
     setError(null)
-    const score = didNotSit ? null : parseGrade(raw)
-    if (!didNotSit && score === null) {
-      setProblem('invalid_grade')
+    const scores = assessment ? parseExamDraft(assessment.scheme, examDraft) : null
+    const score = didNotSit || assessment ? null : parseGrade(raw)
+    if (assessment ? scores === null : !didNotSit && score === null) {
+      setProblem(assessment ? 'invalid_exams' : 'invalid_grade')
       return
     }
     const trimmed = reason.trim()
@@ -302,7 +346,7 @@ function GradeDialog({
       return
     }
     setProblem(null)
-    const grade: GradeInput = didNotSit ? 'da' : (score as number)
+    const grade: GradeInput = scores ? { exams: scores } : didNotSit ? 'da' : (score as number)
 
     setSaving(true)
     if (correcting) {
@@ -323,7 +367,7 @@ function GradeDialog({
 
   return (
     <Dialog open onOpenChange={(next) => !next && !saving && onClose()}>
-      <DialogContent closeLabel={t('class_group_grades.close')} className="bg-white">
+      <DialogContent closeLabel={t('class_group_grades.close')} className="max-h-[90vh] overflow-y-auto bg-white">
         <div className="flex flex-col gap-4 p-5">
           <div className="flex flex-col gap-1">
             <DialogTitle className="text-base font-semibold text-ink">
@@ -341,30 +385,41 @@ function GradeDialog({
             )}
           </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {t('class_group_grades.field_grade')}
-            </span>
-            <input
-              inputMode="decimal"
-              autoComplete="off"
-              value={raw}
-              disabled={didNotSit}
-              onChange={(event) => setRaw(event.target.value)}
-              aria-invalid={problem === 'invalid_grade'}
-              className={fieldClass}
+          {assessment ? (
+            <ExamScoresFields
+              assessment={assessment}
+              draft={examDraft}
+              onChange={setExamDraft}
+              passingGrade={passingGrade}
             />
-          </label>
+          ) : (
+            <>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t('class_group_grades.field_grade')}
+                </span>
+                <input
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={raw}
+                  disabled={didNotSit}
+                  onChange={(event) => setRaw(event.target.value)}
+                  aria-invalid={problem === 'invalid_grade'}
+                  className={fieldClass}
+                />
+              </label>
 
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input
-              type="checkbox"
-              checked={didNotSit}
-              onChange={(event) => setDidNotSit(event.target.checked)}
-              className="size-4"
-            />
-            {t('class_group_grades.field_da')}
-          </label>
+              <label className="flex items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={didNotSit}
+                  onChange={(event) => setDidNotSit(event.target.checked)}
+                  className="size-4"
+                />
+                {t('class_group_grades.field_da')}
+              </label>
+            </>
+          )}
 
           {correcting && (
             <label className="flex flex-col gap-1">

@@ -98,7 +98,7 @@ describe("who posts and corrects", () => {
       actorId: ACCOUNT,
       classGroupId: ID,
       enrollmentId: SEAT,
-      value: { kind: "did_not_sit" },
+      input: { kind: "final", value: { kind: "did_not_sit" } },
       reason: "No rindió el examen",
     });
   });
@@ -116,7 +116,7 @@ describe("who posts and corrects", () => {
     expect(run).toHaveBeenCalledWith({
       actorId: ACCOUNT,
       classGroupId: ID,
-      entries: [{ enrollmentId: SEAT, value: { kind: "score", score: 15 } }],
+      entries: [{ enrollmentId: SEAT, input: { kind: "final", value: { kind: "score", score: 15 } } }],
     });
   });
 
@@ -142,16 +142,18 @@ describe("the analyst reads", () => {
           grade: {
             enrollmentId: SEAT,
             value: { kind: "score", score: 14.5 },
+            exams: null,
             recordedAt: new Date("2026-11-10T15:00:00.000Z"),
             correctedAt: new Date("2026-11-10T16:00:00.000Z"),
             changedBy: "supervision",
             registerStatus: "in_review",
             official: false,
             history: [
-              { kind: "posted", value: { kind: "score", score: 11 }, at: new Date("2026-11-10T15:00:00.000Z"), byName: "Ana", reason: null },
+              { kind: "posted", value: { kind: "score", score: 11 }, exams: null, at: new Date("2026-11-10T15:00:00.000Z"), byName: "Ana", reason: null },
               {
                 kind: "correction",
                 value: { kind: "score", score: 14.5 },
+                exams: null,
                 at: new Date("2026-11-10T16:00:00.000Z"),
                 byName: "Lucía",
                 reason: "Error de digitación",
@@ -160,6 +162,8 @@ describe("the analyst reads", () => {
           },
         },
       ],
+      assessment: null,
+      schemes: [],
     });
 
     const response = await sheet();

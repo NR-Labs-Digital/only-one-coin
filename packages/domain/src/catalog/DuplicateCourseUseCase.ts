@@ -1,7 +1,8 @@
+import type { IAssessmentSchemeRepository } from "../teaching/assessment.js";
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
 import type { IAuditLogRepository } from "../identity/ports/IAuditLogRepository.js";
 import { Course, type CreateCourseDTO } from "./Course.js";
-import { CourseCopyNameUnchangedError, CourseNotFoundError, LanguageNotFoundError, PlanNotFoundError } from "./errors.js";
+import { CourseCopyNameUnchangedError, CourseNotFoundError, AssessmentSchemeNotFoundError, LanguageNotFoundError, PlanNotFoundError } from "./errors.js";
 import { Plan, PlanPrice } from "./Plan.js";
 import type { ICourseRepository } from "./ports/ICourseRepository.js";
 import type { ILanguageRepository } from "./ports/ILanguageRepository.js";
@@ -40,6 +41,7 @@ export class DuplicateCourseUseCase extends BaseUseCase<DuplicateCourseInput, Co
     private readonly plans: IPlanRepository,
     private readonly languages: ILanguageRepository,
     private readonly auditLog: IAuditLogRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -50,6 +52,8 @@ export class DuplicateCourseUseCase extends BaseUseCase<DuplicateCourseInput, Co
 
     const language = await this.languages.findById(input.course.languageId);
     if (!language || language.isDeleted) throw new LanguageNotFoundError();
+    const schemeId = input.course.assessmentSchemeId;
+    if (schemeId && !(await this.assessments.byId(schemeId))) throw new AssessmentSchemeNotFoundError();
 
     const course = Course.create({ ...input.course, language: language.name, landingKey: null });
     // Compared the way language names are (case, accents, stray spaces): "Inglés A1 " is not a new name.

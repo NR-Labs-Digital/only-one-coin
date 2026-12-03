@@ -122,6 +122,28 @@ export const languages = pgTable(
 // course, not a variant of plan within a single "Inglês" course — min_age
 // is validated per course (docs/ROADMAP.md Sessão 21) and tracks have
 // different minimum ages (docs/REGRAS-NEGOCIO.md §2).
+// One exam of an assessment scheme (OOC-181), as the column stores it.
+export interface AssessmentExamJson {
+  key: string;
+  label: string;
+  section: "regular" | "final";
+  maxInput: number;
+  bands: { from: number; to: number; points: number }[] | null;
+}
+
+// How a module's grade is made from exams (OOC-181): each exam's score turned
+// into points, summed. Data, never code — another language's scheme is one
+// more row. Append-only, both layers (REVOKE + trigger, 0095): a grade points
+// at the scheme it was computed with, so a scheme never changes under it;
+// changing one is a new row.
+export const assessmentSchemes = pgTable("assessment_schemes", {
+  id: uuidPk(),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  exams: jsonb("exams").$type<AssessmentExamJson[]>().notNull(),
+  createdAt: createdAt(),
+});
+
 export const courses = pgTable(
   "courses",
   {
@@ -157,6 +179,11 @@ export const courses = pgTable(
     // "Traspaso de matrícula" (OOC-105): handing the enrollment to another
     // person. Free and offered by default (docs/REGRAS-NEGOCIO.md §5).
     allowsEnrollmentTransfer: boolean("allows_enrollment_transfer").notNull().default(true),
+    // How the module's grade is made (OOC-181): an assessment scheme's exams,
+    // or — null — a single final grade, typed (OOC-38). Intensive groups never
+    // get DA. Both fixed once a grade is posted by exam (the API's check).
+    assessmentSchemeId: uuid("assessment_scheme_id").references(() => assessmentSchemes.id, { onDelete: "restrict" }),
+    intensive: boolean("intensive").notNull().default(false),
     // Which landing page's enroll button opens the checkout on this course
     // (OOC-117) — a key from LANDING_COURSE_KEYS (@ooc/domain), not an id: the
     // landing is static and cannot know a UUID minted per environment. Null
@@ -1643,6 +1670,12 @@ export const grades = pgTable(
     // grade posted before registers existed — read as official, which is what
     // it was under the rule of the day ("final as posted").
     registerId: uuid("register_id").references((): AnyPgColumn => gradeRegisters.id, { onDelete: "restrict" }),
+    // The exams behind the grade (OOC-181): the scores as typed, per exam key,
+    // with the scheme and the intensive flag frozen as they were — the score
+    // above is computed from them. All three null on a single final grade.
+    assessmentSchemeId: uuid("assessment_scheme_id").references(() => assessmentSchemes.id, { onDelete: "restrict" }),
+    assessmentIntensive: boolean("assessment_intensive"),
+    examScores: jsonb("exam_scores").$type<Record<string, number | "not_sat">>(),
     // Better Auth's "user" is not modelled here; FK written by hand in 0051.
     recordedBy: text("recorded_by").notNull(),
     createdAt: createdAt(),
@@ -1660,6 +1693,10 @@ export const grades = pgTable(
     check(
       "grades_value_check",
       sql`(${table.didNotSit} and ${table.score} is null) or (not ${table.didNotSit} and ${table.score} between 0 and 20)`,
+    ),
+    check(
+      "grades_exams_check",
+      sql`(${table.assessmentSchemeId} is null and ${table.assessmentIntensive} is null and ${table.examScores} is null) or (${table.assessmentSchemeId} is not null and ${table.assessmentIntensive} is not null and jsonb_typeof(${table.examScores}) = 'object' and (${table.score} is null or ${table.score} = trunc(${table.score})))`,
     ),
   ],
 );
@@ -1681,6 +1718,9 @@ export const gradeCorrections = pgTable(
     replacesId: uuid("replaces_id").references((): AnyPgColumn => gradeCorrections.id, { onDelete: "restrict" }),
     score: numeric("score", { precision: 4, scale: 2, mode: "number" }),
     didNotSit: boolean("did_not_sit").notNull().default(false),
+    // The exam scores of this change, on a grade posted by exam (OOC-181);
+    // null on a single final grade. The scheme is the grade's.
+    examScores: jsonb("exam_scores").$type<Record<string, number | "not_sat">>(),
     // Who changed it (OOC-180): the supervision's correction, with a reason,
     // or the teacher's own edit while the register was still theirs — no
     // reason asked. Same line of history either way.
@@ -1829,6 +1869,12 @@ export const currentGrades = pgView("current_grades", {
   registerId: uuid("register_id"),
   registerStatus: text("register_status"),
   official: boolean("official").notNull(),
+  // The exams behind the grade as it counts now — the last change's scores —,
+  // and the scheme and intensive flag frozen on the grade (OOC-181, 0095).
+  // All null on a single final grade.
+  examScores: jsonb("exam_scores").$type<Record<string, number | "not_sat">>(),
+  assessmentSchemeId: uuid("assessment_scheme_id"),
+  assessmentIntensive: boolean("assessment_intensive"),
 }).existing();
 
 // Append-only history of staff/role events (CLAUDE.md §8, "toda mudança de

@@ -1,8 +1,9 @@
+import type { IAssessmentSchemeRepository } from "../teaching/assessment.js";
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
 import type { IAuditLogRepository } from "../identity/ports/IAuditLogRepository.js";
 import { Course, type CreateCourseDTO } from "./Course.js";
 import type { ICourseRepository } from "./ports/ICourseRepository.js";
-import { LandingKeyTakenError, LanguageNotFoundError } from "./errors.js";
+import { LandingKeyTakenError, AssessmentSchemeNotFoundError, LanguageNotFoundError } from "./errors.js";
 import type { ILanguageRepository } from "./ports/ILanguageRepository.js";
 
 export interface CreateCourseInput {
@@ -21,6 +22,7 @@ export class CreateCourseUseCase extends BaseUseCase<CreateCourseInput, Course> 
     private readonly courses: ICourseRepository,
     private readonly languages: ILanguageRepository,
     private readonly auditLog: IAuditLogRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -28,6 +30,8 @@ export class CreateCourseUseCase extends BaseUseCase<CreateCourseInput, Course> 
   async run(input: CreateCourseInput): Promise<Course> {
     const language = await this.languages.findById(input.course.languageId);
     if (!language || language.isDeleted) throw new LanguageNotFoundError();
+    const schemeId = input.course.assessmentSchemeId;
+    if (schemeId && !(await this.assessments.byId(schemeId))) throw new AssessmentSchemeNotFoundError();
 
     const course = Course.create({ ...input.course, language: language.name });
     if (course.landingKey && (await this.courses.findLiveByLandingKey(course.landingKey))) {

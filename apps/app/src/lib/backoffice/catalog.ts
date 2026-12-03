@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import type { AssessmentScheme } from '@ooc/domain/assessment'
 import { apiFetch } from './api-client'
 import type {
   AcademicPeriodItem,
@@ -59,6 +60,18 @@ export async function listCatalogLanguages(): Promise<LanguageItem[] | null> {
     const response = await apiFetch('/api/v1/catalog/languages')
     if (!response.ok) return null
     const body = (await response.json()) as { items: LanguageItem[] }
+    return body.items
+  } catch {
+    return null
+  }
+}
+
+/** The assessment schemes a course may grade by (OOC-181). `null` = the API failed. */
+export async function listAssessmentSchemes(): Promise<AssessmentScheme[] | null> {
+  try {
+    const response = await apiFetch('/api/v1/assessment-schemes')
+    if (!response.ok) return null
+    const body = (await response.json()) as { items: AssessmentScheme[] }
     return body.items
   } catch {
     return null

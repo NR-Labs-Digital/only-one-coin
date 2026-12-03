@@ -32,6 +32,12 @@ export const CourseListItemSchema = z.object({
   allowsFreeze: z.boolean(),
   allowsTransfer: z.boolean(),
   allowsEnrollmentTransfer: z.boolean(),
+  /** The assessment scheme the module's grade is made from (OOC-181); null = a single final grade. */
+  assessmentSchemeId: z.string().uuid().nullable(),
+  /** Intensive groups never get DA (OOC-181). */
+  intensive: z.boolean(),
+  /** A grade was posted by exam on the course: scheme and intensive flag are fixed. */
+  assessmentLocked: z.boolean(),
   landingKey: LandingCourseKeySchema.nullable(),
   active: z.boolean(),
   classGroupCount: z.number().int(),

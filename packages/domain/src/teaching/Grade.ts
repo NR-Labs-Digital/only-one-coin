@@ -1,6 +1,7 @@
 import type { AuditLogEntry } from "../identity/ports/IAuditLogRepository.js";
 import type { EmailNotification } from "../notification/EmailNotification.js";
 import type { GradeEmailFacts } from "../notification/gradeEmails.js";
+import type { ExamScores, GradeExams } from "./assessment.js";
 import type { GradeRegisterStatus } from "./gradeRegister.js";
 
 /**
@@ -14,6 +15,11 @@ export type GradeValue = { kind: "score"; score: number } | { kind: "did_not_sit
 export interface GradeEntry {
   enrollmentId: string;
   value: GradeValue;
+  /**
+   * The exams behind the value, on a course graded by exam (OOC-181) — the
+   * value is computed from them. Null = a single final grade, typed.
+   */
+  exams: GradeExams | null;
 }
 
 /**
@@ -24,6 +30,11 @@ export interface GradeEntry {
 export interface RecordedGrade {
   enrollmentId: string;
   value: GradeValue;
+  /**
+   * The exams behind the value as it counts now (OOC-181), with the scheme and
+   * intensive flag frozen on the grade; null = a single final grade.
+   */
+  exams: GradeExams | null;
   /** When the grade was first posted. */
   recordedAt: Date;
   /** When the last change was made — the teacher's edit or the supervision's correction; null = as posted. */
@@ -52,6 +63,8 @@ export function isOfficialGrade(registerStatus: GradeRegisterStatus | null): boo
 export interface GradeHistoryEntry {
   kind: "posted" | "teacher_edit" | "correction";
   value: GradeValue;
+  /** The exam scores of this step (OOC-181); null on a single final grade. */
+  exams: ExamScores | null;
   at: Date;
   /** The account's name; null when the account no longer has one to show. */
   byName: string | null;
@@ -107,7 +120,7 @@ export type CorrectGradeOutcome =
   | { kind: "corrected"; correctionId: string }
   /** The seat has no posted grade to correct. */
   | { kind: "not_graded" }
-  /** The grade already is that value — nothing to correct. */
+  /** The grade already is that value (and those exams) — nothing to correct. */
   | { kind: "same_value" }
   /** Somebody corrected the same grade at the same moment; this one was not written. */
   | { kind: "concurrent" };
@@ -156,6 +169,8 @@ export interface IGradeRepository {
     classGroupId: string;
     enrollmentId: string;
     value: GradeValue;
+    /** The new exam scores, on a grade posted by exam (OOC-181); null otherwise. */
+    exams: ExamScores | null;
     editedBy: string;
     audit: (editId: string) => AuditLogEntry;
     emails: (editId: string) => EmailNotification[];
@@ -168,6 +183,8 @@ export interface IGradeRepository {
     classGroupId: string;
     enrollmentId: string;
     value: GradeValue;
+    /** The new exam scores, on a grade posted by exam (OOC-181); null otherwise. */
+    exams: ExamScores | null;
     reason: string;
     correctedBy: string;
     audit: (correctionId: string) => AuditLogEntry;

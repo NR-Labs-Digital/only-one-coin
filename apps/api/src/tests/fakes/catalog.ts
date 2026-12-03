@@ -65,6 +65,13 @@ export class FakeCourseRepository implements ICourseRepository {
   async findLiveByLandingKey(key: LandingCourseKey): Promise<Course | null> {
     return [...this.rows.values()].find((row) => row.landingKey === key && !row.isDeleted) ?? null;
   }
+
+  /** Courses with a grade posted by exam (OOC-181) — a test adds the id. */
+  public readonly withExamGrades = new Set<string>();
+
+  async hasExamGrades(courseId: string): Promise<boolean> {
+    return this.withExamGrades.has(courseId);
+  }
 }
 
 export class FakeLanguageRepository implements ILanguageRepository {

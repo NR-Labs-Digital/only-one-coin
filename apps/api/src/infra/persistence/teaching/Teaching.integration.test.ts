@@ -1,6 +1,7 @@
 import * as schema from "@ooc/db";
 import {
   academicPeriods,
+  assessmentSchemes,
   auditLog,
   classGroupModules,
   classGroups,
@@ -32,6 +33,7 @@ import {
   ConfirmGradeRegisterUseCase,
   ReturnGradeRegisterUseCase,
   EditOwnClassGroupGradeUseCase,
+  computeExamGrade,
 } from "@ooc/domain";
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -44,7 +46,10 @@ import { DrizzleTeacherRepository } from "@/infra/persistence/teacher/DrizzleTea
 import { DrizzleTeachingReader } from "./DrizzleTeachingReader.js";
 import { DrizzleGradeRegisterRepository } from "./DrizzleGradeRegisterRepository.js";
 import { DrizzleProgressionRepository } from "./DrizzleProgressionRepository.js";
+import { DrizzleAssessmentSchemeRepository } from "./DrizzleAssessmentSchemeRepository.js";
 import { DrizzleGradeRepository } from "./DrizzleGradeRepository.js";
+import { DrizzleCourseRepository } from "@/infra/persistence/catalog/DrizzleCourseRepository.js";
+import { ListCoursesQuery } from "@/infra/persistence/catalog/ListCoursesQuery.js";
 import { DrizzlePlatformSettingsRepository } from "@/infra/persistence/platform/DrizzlePlatformSettingsRepository.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
 
@@ -454,19 +459,19 @@ describe("module runs in the docente portal (OOC-156)", () => {
       const repository = new DrizzleGradeRepository(tx);
       const reader = new DrizzleTeachingReader(tx, new ClassGroupRosterQuery(tx));
       const get = new GetOwnClassGroupUseCase(new DrizzleTeacherRepository(tx), reader);
-      const record = new RecordOwnClassGroupGradesUseCase(get, reader, repository, new DrizzlePlatformSettingsRepository(tx));
+      const record = new RecordOwnClassGroupGradesUseCase(get, reader, repository, new DrizzlePlatformSettingsRepository(tx), new DrizzleAssessmentSchemeRepository(tx));
       await expect(
         record.run({
           userId: B_ACCOUNT,
           classGroupId: second!.id,
-          entries: [{ enrollmentId: lucia!.id, value: { kind: "score", score: 16 } }],
+          entries: [{ enrollmentId: lucia!.id, input: { kind: "final" as const, value: { kind: "score", score: 16 } } }],
         }),
       ).resolves.toMatchObject({ recorded: 1, finished: true });
       const [grade] = await tx.select({ classGroupId: grades.classGroupId }).from(grades).where(eq(grades.enrollmentId, lucia!.id));
       expect(grade!.classGroupId).toBe(A_RUNNING);
-      const read = new ListOwnClassGroupGradesUseCase(get, reader, repository);
-      expect(await read.run({ userId: B_ACCOUNT, classGroupId: second!.id })).toHaveLength(1);
-      expect(await read.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING })).toEqual([]);
+      const read = new ListOwnClassGroupGradesUseCase(get, reader, repository, new DrizzleAssessmentSchemeRepository(tx));
+      expect((await read.run({ userId: B_ACCOUNT, classGroupId: second!.id })).grades).toHaveLength(1);
+      expect((await read.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING })).grades).toEqual([]);
     });
   });
 });
@@ -496,7 +501,7 @@ describe("moving students on (OOC-156, part 2)", () => {
       const get = new GetOwnClassGroupUseCase(teachers, reader);
       const gradeRepository = new DrizzleGradeRepository(tx);
       const settings = new DrizzlePlatformSettingsRepository(tx);
-      const record = new RecordOwnClassGroupGradesUseCase(get, reader, gradeRepository, settings);
+      const record = new RecordOwnClassGroupGradesUseCase(get, reader, gradeRepository, settings, new DrizzleAssessmentSchemeRepository(tx));
       const progression = new DrizzleProgressionRepository(tx);
       // Moving students on is coordination's (30/11/2026), on any run.
       const preview = new PreviewProgressionUseCase(reader, progression, settings);
@@ -507,8 +512,8 @@ describe("moving students on (OOC-156, part 2)", () => {
         userId: A_ACCOUNT,
         classGroupId: A_RUNNING,
         entries: [
-          { enrollmentId: lucia!.id, value: { kind: "score", score: 16 } },
-          { enrollmentId: pedro!.id, value: { kind: "score", score: 10 } },
+          { enrollmentId: lucia!.id, input: { kind: "final" as const, value: { kind: "score", score: 16 } } },
+          { enrollmentId: pedro!.id, input: { kind: "final" as const, value: { kind: "score", score: 10 } } },
         ],
       });
 
@@ -554,7 +559,7 @@ describe("moving students on (OOC-156, part 2)", () => {
         record.run({
           userId: A_ACCOUNT,
           classGroupId: A_RUNNING,
-          entries: [{ enrollmentId: pedro!.id, value: { kind: "score", score: 15 } }],
+          entries: [{ enrollmentId: pedro!.id, input: { kind: "final" as const, value: { kind: "score", score: 15 } } }],
         }),
       ).resolves.toMatchObject({ recorded: 1 });
       const posted = await tx
@@ -608,8 +613,8 @@ describe("final grades (OOC-38)", () => {
     const repository = new DrizzleGradeRepository(tx);
     return {
       roster: new ListOwnClassGroupStudentsUseCase(get, reader),
-      list: new ListOwnClassGroupGradesUseCase(get, reader, repository),
-      record: new RecordOwnClassGroupGradesUseCase(get, reader, repository, new DrizzlePlatformSettingsRepository(tx)),
+      list: new ListOwnClassGroupGradesUseCase(get, reader, repository, new DrizzleAssessmentSchemeRepository(tx)),
+      record: new RecordOwnClassGroupGradesUseCase(get, reader, repository, new DrizzlePlatformSettingsRepository(tx), new DrizzleAssessmentSchemeRepository(tx)),
     };
   }
 
@@ -617,7 +622,7 @@ describe("final grades (OOC-38)", () => {
     await seeded(async (tx) => {
       const { roster, list, record } = sheet(tx);
       const [lucia] = await roster.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
-      const entry = { enrollmentId: lucia!.enrollmentId, value: { kind: "score" as const, score: 13.75 } };
+      const entry = { enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score" as const, score: 13.75 } } };
 
       // Lucía is the class group's only confirmed seat: her grade completes
       // the sheet and finishes the module (OOC-102).
@@ -632,8 +637,8 @@ describe("final grades (OOC-38)", () => {
         finished: false,
       });
 
-      const posted = await list.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
-      expect(posted).toEqual([expect.objectContaining({ enrollmentId: lucia!.enrollmentId, value: entry.value })]);
+      const { grades: posted } = await list.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
+      expect(posted).toEqual([expect.objectContaining({ enrollmentId: lucia!.enrollmentId, value: entry.input.value, exams: null })]);
 
       const audits = await tx
         .select()
@@ -661,14 +666,14 @@ describe("final grades (OOC-38)", () => {
       await record.run({
         userId: A_ACCOUNT,
         classGroupId: A_RUNNING,
-        entries: [{ enrollmentId, value: { kind: "score", score: 15 } }],
+        entries: [{ enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 15 } } }],
       });
 
       await expect(
-        record.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING, entries: [{ enrollmentId, value: { kind: "did_not_sit" } }] }),
+        record.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING, entries: [{ enrollmentId, input: { kind: "final" as const, value: { kind: "did_not_sit" } } }] }),
       ).rejects.toMatchObject({ status: 409, reason: "teaching.grade_already_recorded" });
 
-      const posted = await list.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
+      const { grades: posted } = await list.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
       expect(posted.map((grade) => grade.value)).toEqual([{ kind: "score", score: 15 }]);
     });
   });
@@ -682,7 +687,7 @@ describe("final grades (OOC-38)", () => {
         record.run({
           userId: A_ACCOUNT,
           classGroupId: B_RUNNING,
-          entries: [{ enrollmentId: marco!.enrollmentId, value: { kind: "score", score: 20 } }],
+          entries: [{ enrollmentId: marco!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 20 } } }],
         }),
       ).rejects.toBeInstanceOf(CatalogClassGroupNotFoundError);
       expect(await tx.select().from(grades).where(eq(grades.classGroupId, B_RUNNING))).toHaveLength(0);
@@ -698,7 +703,7 @@ describe("final grades (OOC-38)", () => {
         record.run({
           userId: A_ACCOUNT,
           classGroupId: A_RUNNING,
-          entries: [{ enrollmentId: marco!.enrollmentId, value: { kind: "score", score: 20 } }],
+          entries: [{ enrollmentId: marco!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 20 } } }],
         }),
       ).rejects.toMatchObject({ status: 422, reason: "teaching.grade_unknown_enrollment" });
     });
@@ -717,9 +722,9 @@ describe("finishing the module and correcting grades (OOC-102)", () => {
     return {
       repository,
       roster: new ListOwnClassGroupStudentsUseCase(get, reader),
-      record: new RecordOwnClassGroupGradesUseCase(get, reader, repository, settings),
-      sheet: new ListClassGroupGradesUseCase(reader, repository),
-      correct: new CorrectClassGroupGradeUseCase(reader, repository, settings),
+      record: new RecordOwnClassGroupGradesUseCase(get, reader, repository, settings, new DrizzleAssessmentSchemeRepository(tx)),
+      sheet: new ListClassGroupGradesUseCase(reader, repository, new DrizzleAssessmentSchemeRepository(tx)),
+      correct: new CorrectClassGroupGradeUseCase(reader, repository, settings, new DrizzleAssessmentSchemeRepository(tx)),
     };
   }
 
@@ -737,7 +742,7 @@ describe("finishing the module and correcting grades (OOC-102)", () => {
       await record.run({
         userId: A_ACCOUNT,
         classGroupId: A_RUNNING,
-        entries: [{ enrollmentId: lucia!.enrollmentId, value: { kind: "did_not_sit" } }],
+        entries: [{ enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "did_not_sit" } } }],
       });
 
       const [group] = await tx.select({ status: classGroups.status }).from(classGroups).where(eq(classGroups.id, A_RUNNING));
@@ -760,21 +765,21 @@ describe("finishing the module and correcting grades (OOC-102)", () => {
       const { roster, record, sheet, correct, repository } = supervision(tx);
       const [lucia] = await roster.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
       const enrollmentId = lucia!.enrollmentId;
-      const posted = { enrollmentId, value: { kind: "score" as const, score: 11 } };
+      const posted = { enrollmentId, input: { kind: "final" as const, value: { kind: "score" as const, score: 11 } } };
       await record.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING, entries: [posted] });
 
       const first = await correct.run({
         actorId: SUPERVISOR,
         classGroupId: A_RUNNING,
         enrollmentId,
-        value: { kind: "score", score: 14.5 },
+        input: { kind: "final" as const, value: { kind: "score", score: 14.5 } },
         reason: "Error de digitación",
       });
       const second = await correct.run({
         actorId: SUPERVISOR,
         classGroupId: A_RUNNING,
         enrollmentId,
-        value: { kind: "did_not_sit" },
+        input: { kind: "final" as const, value: { kind: "did_not_sit" } },
         reason: "No rindió: la nota era de otro alumno",
       });
 
@@ -789,7 +794,7 @@ describe("finishing the module and correcting grades (OOC-102)", () => {
 
       // The teacher's sheet and the supervision read the last one.
       expect(await repository.listForClassGroup(A_RUNNING)).toEqual([
-        expect.objectContaining({ enrollmentId, value: { kind: "did_not_sit" }, correctedAt: expect.any(Date) }),
+        expect.objectContaining({ enrollmentId, value: { kind: "did_not_sit" }, exams: null, correctedAt: expect.any(Date) }),
       ]);
       const read = await sheet.run({ classGroupId: A_RUNNING });
       expect(read.seats[0]!.grade!.history.map((step) => [step.value, step.byName, step.reason])).toEqual([
@@ -828,7 +833,7 @@ describe("finishing the module and correcting grades (OOC-102)", () => {
       await record.run({
         userId: A_ACCOUNT,
         classGroupId: A_RUNNING,
-        entries: [{ enrollmentId: lucia!.enrollmentId, value: { kind: "score", score: 11 } }],
+        entries: [{ enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 11 } } }],
       });
       const [row] = await tx.select({ id: grades.id }).from(grades).where(eq(grades.enrollmentId, lucia!.enrollmentId));
       const link = { gradeId: row!.id, score: 12, didNotSit: false, reason: "uno", correctedBy: SUPERVISOR };
@@ -859,8 +864,8 @@ describe("the grade register (OOC-180)", () => {
       grades,
       registers,
       roster: new ListOwnClassGroupStudentsUseCase(get, reader),
-      record: new RecordOwnClassGroupGradesUseCase(get, reader, grades, settings),
-      edit: new EditOwnClassGroupGradeUseCase(get, reader, grades, settings),
+      record: new RecordOwnClassGroupGradesUseCase(get, reader, grades, settings, new DrizzleAssessmentSchemeRepository(tx)),
+      edit: new EditOwnClassGroupGradeUseCase(get, reader, grades, settings, new DrizzleAssessmentSchemeRepository(tx)),
       submit: new SubmitOwnGradeRegisterUseCase(get, registers),
       returnIt: new ReturnGradeRegisterUseCase(reader, registers),
       confirm: new ConfirmGradeRegisterUseCase(reader, registers, settings),
@@ -882,14 +887,14 @@ describe("the grade register (OOC-180)", () => {
       await expect(f.submit.run(scope)).rejects.toMatchObject({ reason: "teaching.grade_register_empty" });
 
       const [lucia] = await f.roster.run(scope);
-      await f.record.run({ ...scope, entries: [{ enrollmentId: lucia!.enrollmentId, value: { kind: "score", score: 11 } }] });
+      await f.record.run({ ...scope, entries: [{ enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 11 } } }] });
       // The teacher changes it while the register is theirs.
-      await f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, value: { kind: "score", score: 12 } });
+      await f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 12 } } });
 
       await f.submit.run(scope);
       expect(await f.registers.currentOf(A_RUNNING, 48, new Date())).toMatchObject({ status: "in_review", graded: 1, total: 1 });
       await expect(
-        f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, value: { kind: "score", score: 13 } }),
+        f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 13 } } }),
       ).rejects.toMatchObject({ reason: "teaching.grade_register_locked" });
       await expect(f.submit.run(scope)).rejects.toMatchObject({ reason: "teaching.grade_register_wrong_status" });
 
@@ -900,7 +905,7 @@ describe("the grade register (OOC-180)", () => {
       const returned = await f.registers.currentOf(A_RUNNING, 48, new Date());
       expect(returned).toMatchObject({ status: "returned", returnNote: "Revisa la nota de Lucía" });
 
-      const { editId } = await f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, value: { kind: "score", score: 15 } });
+      const { editId } = await f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 15 } } });
       await f.submit.run(scope);
       await f.confirm.run(step);
 
@@ -935,7 +940,7 @@ describe("the grade register (OOC-180)", () => {
 
       // Official is the supervision's to correct, never the teacher's.
       await expect(
-        f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, value: { kind: "score", score: 16 } }),
+        f.edit.run({ ...scope, enrollmentId: lucia!.enrollmentId, input: { kind: "final" as const, value: { kind: "score", score: 16 } } }),
       ).rejects.toMatchObject({ reason: "teaching.grade_register_locked" });
     });
   });
@@ -948,7 +953,7 @@ describe("the grade register (OOC-180)", () => {
       await tx.insert(students).values(studentRow(PEDRO, "Pedro", "Vargas", "OOC180-STUDENT-1"));
       await tx.insert(enrollments).values({ studentId: PEDRO, classGroupId: A_RUNNING, planPriceId: PRICE, seatStatus: "confirmed" });
       const [first] = await f.roster.run(scope);
-      await f.record.run({ ...scope, entries: [{ enrollmentId: first!.enrollmentId, value: { kind: "did_not_sit" } }] });
+      await f.record.run({ ...scope, entries: [{ enrollmentId: first!.enrollmentId, input: { kind: "final" as const, value: { kind: "did_not_sit" } } }] });
 
       await expect(f.submit.run(scope)).rejects.toMatchObject({ reason: "teaching.grade_register_incomplete" });
       await expect(
@@ -963,6 +968,119 @@ describe("the grade register (OOC-180)", () => {
       const mine = rows.find((row) => row.classGroupModuleId === A_RUNNING);
       expect(mine).toMatchObject({ graded: 1, total: 2, status: "draft" });
       expect(mine?.teacherName).toBeTruthy();
+    });
+  });
+});
+
+describe("grades by exam (OOC-181)", () => {
+  const SUPERVISOR = "usr_ooc181_supervisor";
+  const ADULTS_TOP = { speaking_1: 3, reading_1: 7, reading_2: 7, writing: 3, fwe: 80, foe: 4 };
+
+  async function adultsCourse(tx: Db, intensive = false) {
+    const [adults] = await tx.select().from(assessmentSchemes).where(eq(assessmentSchemes.key, "adults"));
+    await tx.update(courses).set({ assessmentSchemeId: adults!.id, intensive }).where(eq(courses.id, COURSE));
+    await tx.execute(
+      sql`insert into "user" ("id", "name", "email", "emailVerified", "role", "createdAt", "updatedAt")
+          values (${SUPERVISOR}, 'Sara Supervisora', 'ooc181.sup@test.local', true, 'academic_supervisor', now(), now())`,
+    );
+    const teachers = new DrizzleTeacherRepository(tx);
+    const reader = new DrizzleTeachingReader(tx, new ClassGroupRosterQuery(tx));
+    const get = new GetOwnClassGroupUseCase(teachers, reader);
+    const repository = new DrizzleGradeRepository(tx);
+    const settings = new DrizzlePlatformSettingsRepository(tx);
+    const assessments = new DrizzleAssessmentSchemeRepository(tx);
+    return {
+      adults: adults!,
+      roster: new ListOwnClassGroupStudentsUseCase(get, reader),
+      record: new RecordOwnClassGroupGradesUseCase(get, reader, repository, settings, assessments),
+      list: new ListOwnClassGroupGradesUseCase(get, reader, repository, assessments),
+      edit: new EditOwnClassGroupGradeUseCase(get, reader, repository, settings, assessments),
+      sheet: new ListClassGroupGradesUseCase(reader, repository, assessments),
+      correct: new CorrectClassGroupGradeUseCase(reader, repository, settings, assessments),
+      courses: new DrizzleCourseRepository(tx),
+    };
+  }
+
+  it("reads the two seeded schemes, each summing to 20", async () => {
+    await seeded(async (tx) => {
+      const schemes = await new DrizzleAssessmentSchemeRepository(tx).list();
+      expect(schemes.map((scheme) => scheme.key).sort()).toEqual(["adults", "kids"]);
+      for (const scheme of schemes) {
+        expect(computeExamGrade(scheme, false, Object.fromEntries(scheme.exams.map((exam) => [exam.key, exam.maxInput]))).value).toEqual({
+          kind: "score",
+          score: 20,
+        });
+      }
+    });
+  });
+
+  it("posts by exam, retries, edits and corrects — the view reads the last change's exams and the frozen scheme", async () => {
+    await seeded(async (tx) => {
+      const f = await adultsCourse(tx);
+      const scope = { userId: A_ACCOUNT, classGroupId: A_RUNNING };
+      const [lucia] = await f.roster.run(scope);
+      const enrollmentId = lucia!.enrollmentId;
+      const entry = { enrollmentId, input: { kind: "exams" as const, scores: { ...ADULTS_TOP, fwe: 30 } } };
+
+      await expect(f.record.run({ ...scope, entries: [entry] })).resolves.toMatchObject({ recorded: 1 });
+      await expect(f.record.run({ ...scope, entries: [entry] })).resolves.toMatchObject({ recorded: 0, alreadyRecorded: 1 });
+      await expect(
+        f.record.run({ ...scope, entries: [{ ...entry, input: { kind: "exams" as const, scores: { ...ADULTS_TOP, fwe: 21 } } }] }),
+      ).rejects.toMatchObject({ status: 409 });
+
+      const read = await f.list.run(scope);
+      expect(read.assessment).toMatchObject({ scheme: { id: f.adults.id }, intensive: false });
+      expect(read.grades).toEqual([
+        expect.objectContaining({
+          value: { kind: "score", score: 18 },
+          exams: { schemeId: f.adults.id, intensive: false, scores: { ...ADULTS_TOP, fwe: 30 } },
+        }),
+      ]);
+
+      await f.edit.run({ ...scope, enrollmentId, input: { kind: "exams", scores: { ...ADULTS_TOP, fwe: 61 } } });
+      await f.correct.run({
+        actorId: SUPERVISOR,
+        classGroupId: A_RUNNING,
+        enrollmentId,
+        input: { kind: "exams", scores: { ...ADULTS_TOP, foe: "not_sat" } },
+        reason: "El FOE no se rindió",
+      });
+
+      const sheet = await f.sheet.run({ classGroupId: A_RUNNING });
+      const seat = sheet.seats.find((candidate) => candidate.enrollmentId === enrollmentId)!;
+      expect(seat.grade).toMatchObject({
+        value: { kind: "did_not_sit" },
+        exams: { schemeId: f.adults.id, scores: { ...ADULTS_TOP, foe: "not_sat" } },
+      });
+      expect(seat.grade!.history.map((step) => [step.kind, step.value, step.exams?.fwe])).toEqual([
+        ["posted", { kind: "score", score: 18 }, 30],
+        ["teacher_edit", { kind: "score", score: 20 }, 61],
+        ["correction", { kind: "did_not_sit" }, 80],
+      ]);
+      expect(sheet.schemes.map((scheme) => scheme.key)).toEqual(["adults"]);
+
+      // The course's scheme is fixed now.
+      expect(await f.courses.hasExamGrades(COURSE)).toBe(true);
+      const [listed] = (await new ListCoursesQuery(tx).run()).filter((course) => course.id === COURSE);
+      expect(listed).toMatchObject({ assessmentSchemeId: f.adults.id, intensive: false, assessmentLocked: true });
+    });
+  });
+
+  it("refuses a decimal final grade on a grade with exams, in the database", async () => {
+    await seeded(async (tx) => {
+      const f = await adultsCourse(tx);
+      const [lucia] = await f.roster.run({ userId: A_ACCOUNT, classGroupId: A_RUNNING });
+      await expect(
+        tx.insert(grades).values({
+          enrollmentId: lucia!.enrollmentId,
+          classGroupId: A_RUNNING,
+          score: 13.5,
+          assessmentSchemeId: f.adults.id,
+          assessmentIntensive: false,
+          examScores: ADULTS_TOP,
+          recordedBy: A_ACCOUNT,
+        }),
+      ).rejects.toThrow();
     });
   });
 });

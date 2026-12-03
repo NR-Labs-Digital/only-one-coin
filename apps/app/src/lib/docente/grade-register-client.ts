@@ -1,3 +1,5 @@
+import type { ExamScores } from '@ooc/domain/assessment'
+
 /**
  * The teacher's writes on the grade register (OOC-180), from the browser,
  * through the app's `/api/v1` proxy — the same door as posting grades. Online
@@ -49,10 +51,13 @@ export async function submitGradeRegister(classGroupId: string): Promise<Registe
   }
 }
 
+/** A change: the new final grade, or — on a grade posted by exam (OOC-181) — its exams. */
+export type GradeChange = number | 'da' | { exams: ExamScores }
+
 export async function editGrade(
   classGroupId: string,
   enrollmentId: string,
-  grade: number | 'da',
+  change: GradeChange,
 ): Promise<RegisterWriteResult> {
   try {
     const response = await fetch(
@@ -60,7 +65,7 @@ export async function editGrade(
       {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ grade }),
+        body: JSON.stringify(typeof change === 'object' ? change : { grade: change }),
       },
     )
     return await resultOf(response)

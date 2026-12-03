@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { getCatalogCourse, listCatalogCourses, listCatalogLanguages } from '@/lib/backoffice/catalog'
+import { getCatalogCourse, listAssessmentSchemes, listCatalogCourses, listCatalogLanguages } from '@/lib/backoffice/catalog'
 import { getStaffSession } from '@/lib/backoffice/session'
 import {
   canBrowseCatalog,
@@ -53,10 +53,11 @@ export default async function CourseDetailPage({
   const staff = await getStaffSession()
   if (!canBrowseCatalog(staff)) notFound()
 
-  const [detail, courses, languageList] = await Promise.all([
+  const [detail, courses, languageList, schemes] = await Promise.all([
     getCatalogCourse(courseId),
     listCatalogCourses(),
     listCatalogLanguages(),
+    listAssessmentSchemes(),
   ])
   if (!detail) notFound()
   const { course, plans } = detail
@@ -161,6 +162,7 @@ export default async function CourseDetailPage({
               course={course}
               courses={catalog}
               languages={languages}
+              schemes={schemes ?? []}
               canEditIdentity={canEditCourseIdentity(staff)}
             />
           )}

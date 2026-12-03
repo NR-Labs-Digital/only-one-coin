@@ -7,15 +7,22 @@ import { BaseUseCase } from "../shared/base/BaseUseCase.js";
 import { ConflictError } from "../shared/base/errors/ConflictError.js";
 import { UnableToProcessEntryError } from "../shared/base/errors/UnableToProcessEntryError.js";
 import {
+  assessmentOfGrade,
+  resolveGradeInput,
+  schemesOfGrades,
+  type AssessmentScheme,
+  type GradeAssessment,
+  type GradeInput,
+  type IAssessmentSchemeRepository,
+} from "./assessment.js";
+import {
   isValidScore,
   MAX_CORRECTION_REASON_LENGTH,
-  type GradeEntry,
-  type GradeValue,
   type GradeWithHistory,
   type IGradeRepository,
   type RecordGradesResult,
 } from "./Grade.js";
-import { postGrades } from "./gradePosting.js";
+import { postGrades, type GradeEntryInput } from "./gradePosting.js";
 import type { GradingClassGroup, ITeachingReader, TeachingStudent } from "./TeachingReader.js";
 
 /**
@@ -39,6 +46,10 @@ export interface ClassGroupGradeSheet {
   status: ClassGroupStatus;
   /** Every confirmed seat, in surname order, with its grade — null while none was posted. */
   seats: Array<TeachingStudent & { grade: GradeWithHistory | null }>;
+  /** How the course grades today (OOC-181); null = a single final grade. */
+  assessment: GradeAssessment | null;
+  /** The course's scheme and every one frozen on a grade of the sheet. */
+  schemes: AssessmentScheme[];
 }
 
 /** The sheet as the supervision reads it: every confirmed seat, graded or not. */
@@ -46,20 +57,24 @@ export class ListClassGroupGradesUseCase extends BaseUseCase<{ classGroupId: str
   constructor(
     private readonly reader: ITeachingReader,
     private readonly grades: IGradeRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
 
   async run(input: { classGroupId: string }): Promise<ClassGroupGradeSheet> {
     const group = await classGroupOf(this.reader, input.classGroupId);
-    const [students, grades] = await Promise.all([
+    const [students, grades, assessment] = await Promise.all([
       this.reader.listClassGroupStudents(group.id),
       this.grades.listWithHistory(group.id),
+      this.assessments.ofClassGroup(group.id),
     ]);
     const bySeat = new Map(grades.map((grade) => [grade.enrollmentId, grade]));
     return {
       status: group.status,
       seats: students.map((student) => ({ ...student, grade: bySeat.get(student.enrollmentId) ?? null })),
+      assessment,
+      schemes: await schemesOfGrades(this.assessments, grades, assessment),
     };
   }
 }
@@ -67,7 +82,7 @@ export class ListClassGroupGradesUseCase extends BaseUseCase<{ classGroupId: str
 export interface RecordClassGroupGradesInput {
   actorId: string;
   classGroupId: string;
-  entries: GradeEntry[];
+  entries: GradeEntryInput[];
 }
 
 /** The supervision posts the grades still missing — the same rules as the teacher's sheet. */
@@ -76,6 +91,7 @@ export class RecordClassGroupGradesUseCase extends BaseUseCase<RecordClassGroupG
     private readonly reader: ITeachingReader,
     private readonly grades: IGradeRepository,
     private readonly settings: IPlatformSettingsRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -84,7 +100,7 @@ export class RecordClassGroupGradesUseCase extends BaseUseCase<RecordClassGroupG
     const group = await classGroupOf(this.reader, input.classGroupId);
     const seatIds = (await this.reader.listClassGroupStudents(group.id)).map((student) => student.enrollmentId);
     return postGrades(
-      { grades: this.grades, settings: this.settings },
+      { grades: this.grades, settings: this.settings, assessments: this.assessments },
       { classGroupId: group.id, status: group.status, seatIds },
       input.actorId,
       input.entries,
@@ -97,7 +113,8 @@ export interface CorrectClassGroupGradeInput {
   actorId: string;
   classGroupId: string;
   enrollmentId: string;
-  value: GradeValue;
+  /** The corrected final grade, or the corrected exams of a grade posted by exam (OOC-181). */
+  input: GradeInput;
   reason: string;
 }
 
@@ -114,6 +131,7 @@ export class CorrectClassGroupGradeUseCase extends BaseUseCase<CorrectClassGroup
     private readonly reader: ITeachingReader,
     private readonly grades: IGradeRepository,
     private readonly settings: IPlatformSettingsRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -136,18 +154,30 @@ export class CorrectClassGroupGradeUseCase extends BaseUseCase<CorrectClassGroup
       });
     }
 
-    if (input.value.kind === "score" && !isValidScore(input.value.score)) {
-      throw new UnableToProcessEntryError({
-        reason: "teaching.grade_out_of_range",
-        message: "A grade is 0 to 20, with at most two decimals.",
-      });
-    }
-
     const seats = new Set((await this.reader.listClassGroupStudents(group.id)).map((student) => student.enrollmentId));
     if (!seats.has(input.enrollmentId)) {
       throw new UnableToProcessEntryError({
         reason: "teaching.grade_unknown_enrollment",
         message: "Not a confirmed seat in this class group.",
+      });
+    }
+
+    // A grade is corrected in the shape it was posted with (OOC-181): by exam,
+    // with its frozen scheme — the final grade recomputed —, or a single final grade.
+    const current = (await this.grades.listForClassGroup(group.id)).find(
+      (grade) => grade.enrollmentId === input.enrollmentId,
+    );
+    if (!current) {
+      throw new UnableToProcessEntryError({
+        reason: "teaching.grade_not_recorded",
+        message: "There is no posted grade to correct — post it instead.",
+      });
+    }
+    const { value, exams } = resolveGradeInput(await assessmentOfGrade(this.assessments, current.exams), input.input);
+    if (value.kind === "score" && !isValidScore(value.score)) {
+      throw new UnableToProcessEntryError({
+        reason: "teaching.grade_out_of_range",
+        message: "A grade is 0 to 20, with at most two decimals.",
       });
     }
 
@@ -159,11 +189,11 @@ export class CorrectClassGroupGradeUseCase extends BaseUseCase<CorrectClassGroup
     const outcome = await this.grades.correct({
       classGroupId: group.id,
       enrollmentId: input.enrollmentId,
-      value: input.value,
+      value,
+      exams: exams?.scores ?? null,
       reason,
       correctedBy: input.actorId,
-      emails: (correctionId) =>
-        fact ? correctedGradeEmails(fact, correctionId, input.value, passingGrade, DEFAULT_LOCALE) : [],
+      emails: (correctionId) => (fact ? correctedGradeEmails(fact, correctionId, value, passingGrade, DEFAULT_LOCALE) : []),
       audit: (correctionId) => ({
         actorId: input.actorId,
         action: "teaching.grade_corrected",

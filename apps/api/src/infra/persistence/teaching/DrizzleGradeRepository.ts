@@ -1,9 +1,12 @@
 import {
   isOfficialGrade,
+  sameExamScores,
   sameGrade,
   teacherMayEdit,
   type CorrectGradeOutcome,
   type EditGradeOutcome,
+  type ExamScores,
+  type GradeExams,
   type GradeRegisterStatus,
   type GradeEmailFacts,
   type GradeEntry,
@@ -50,6 +53,25 @@ function columnsOf(value: GradeValue) {
     score: value.kind === "score" ? value.score : null,
     didNotSit: value.kind === "did_not_sit",
   };
+}
+
+/** The exams of a grade row (OOC-181): null on a single final grade. */
+function examsOf(row: {
+  examScores: ExamScores | null;
+  assessmentSchemeId: string | null;
+  assessmentIntensive: boolean | null;
+}): GradeExams | null {
+  if (row.examScores === null || row.assessmentSchemeId === null || row.assessmentIntensive === null) return null;
+  return { schemeId: row.assessmentSchemeId, intensive: row.assessmentIntensive, scores: row.examScores };
+}
+
+/** The grade a change leaves, final value and exams alike — the same as now is nothing to change. */
+function sameAsCurrent(
+  current: { score: number | null; didNotSit: boolean; examScores: ExamScores | null } | undefined,
+  value: GradeValue,
+  exams: ExamScores | null,
+): boolean {
+  return current !== undefined && sameGrade(valueOf(current), value) && sameExamScores(current.examScores, exams);
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -182,6 +204,9 @@ export class DrizzleGradeRepository implements IGradeRepository {
         recordedAt: currentGrades.recordedAt,
         correctedAt: currentGrades.correctedAt,
         registerStatus: currentGrades.registerStatus,
+        examScores: currentGrades.examScores,
+        assessmentSchemeId: currentGrades.assessmentSchemeId,
+        assessmentIntensive: currentGrades.assessmentIntensive,
         changeKind: sql<string | null>`(select change.kind from "grade_corrections" change where change.id = ${currentGrades.correctionId})`,
       })
       .from(currentGrades)
@@ -194,6 +219,7 @@ export class DrizzleGradeRepository implements IGradeRepository {
       return {
         enrollmentId: row.enrollmentId,
         value: valueOf(row),
+        exams: examsOf(row),
         recordedAt: row.recordedAt,
         correctedAt: row.correctedAt,
         changedBy: row.changeKind === null ? null : row.changeKind === "teacher_edit" ? "teacher" : "supervision",
@@ -212,6 +238,7 @@ export class DrizzleGradeRepository implements IGradeRepository {
           enrollmentId: grades.enrollmentId,
           score: grades.score,
           didNotSit: grades.didNotSit,
+          examScores: grades.examScores,
           createdAt: grades.createdAt,
           byName: sql<string | null>`(select "name" from "user" where "id" = ${grades.recordedBy})`,
         })
@@ -223,6 +250,7 @@ export class DrizzleGradeRepository implements IGradeRepository {
           gradeId: gradeCorrections.gradeId,
           score: gradeCorrections.score,
           didNotSit: gradeCorrections.didNotSit,
+          examScores: gradeCorrections.examScores,
           kind: gradeCorrections.kind,
           reason: gradeCorrections.reason,
           createdAt: gradeCorrections.createdAt,
@@ -248,10 +276,18 @@ export class DrizzleGradeRepository implements IGradeRepository {
       const original = postedBySeat.get(grade.enrollmentId);
       const history = original
         ? [
-            { kind: "posted" as const, value: valueOf(original), at: original.createdAt, byName: original.byName, reason: null },
+            {
+              kind: "posted" as const,
+              value: valueOf(original),
+              exams: original.examScores,
+              at: original.createdAt,
+              byName: original.byName,
+              reason: null,
+            },
             ...(correctionsByGrade.get(original.id) ?? []).map((row) => ({
               kind: row.kind === "teacher_edit" ? ("teacher_edit" as const) : ("correction" as const),
               value: valueOf(row),
+              exams: row.examScores,
               at: row.createdAt,
               byName: row.byName,
               reason: row.reason,
@@ -316,6 +352,11 @@ export class DrizzleGradeRepository implements IGradeRepository {
               )`,
               attempt: sql`(select seat.module_attempt from "enrollments" seat where seat.id = ${entry.enrollmentId})`,
               ...columnsOf(entry.value),
+              // The exams behind the value, with the scheme and the intensive
+              // flag frozen as they are now (OOC-181).
+              assessmentSchemeId: entry.exams?.schemeId ?? null,
+              assessmentIntensive: entry.exams?.intensive ?? null,
+              examScores: entry.exams?.scores ?? null,
               recordedBy: params.recordedBy,
             })),
           )
@@ -330,7 +371,12 @@ export class DrizzleGradeRepository implements IGradeRepository {
           // Compared with the grade as posted, not as corrected: a sheet
           // resending what it posted before a correction is still a retry.
           const existing = await tx
-            .select({ enrollmentId: grades.enrollmentId, score: grades.score, didNotSit: grades.didNotSit })
+            .select({
+              enrollmentId: grades.enrollmentId,
+              score: grades.score,
+              didNotSit: grades.didNotSit,
+              examScores: grades.examScores,
+            })
             .from(grades)
             .innerJoin(enrollments, CURRENT_ATTEMPT_OF_GRADE)
             .where(
@@ -342,12 +388,10 @@ export class DrizzleGradeRepository implements IGradeRepository {
                 ),
               ),
             );
-          const byId = new Map(existing.map((row) => [row.enrollmentId, valueOf(row)]));
+          const byId = new Map(existing.map((row) => [row.enrollmentId, row]));
+          // A retry sends the same final grade and the same exams (OOC-181).
           const conflicts = skipped
-            .filter((entry) => {
-              const posted = byId.get(entry.enrollmentId);
-              return !posted || !sameGrade(posted, entry.value);
-            })
+            .filter((entry) => !sameAsCurrent(byId.get(entry.enrollmentId), entry.value, entry.exams?.scores ?? null))
             .map((entry) => entry.enrollmentId);
           if (conflicts.length > 0) throw new ConflictingGrades(conflicts);
         }
@@ -426,11 +470,12 @@ export class DrizzleGradeRepository implements IGradeRepository {
           .select({
             score: currentGrades.score,
             didNotSit: currentGrades.didNotSit,
+            examScores: currentGrades.examScores,
             correctionId: currentGrades.correctionId,
           })
           .from(currentGrades)
           .where(eq(currentGrades.gradeId, posted.id));
-        if (current && sameGrade(valueOf(current), params.value)) return { kind: "same_value" } as const;
+        if (sameAsCurrent(current, params.value, params.exams)) return { kind: "same_value" } as const;
 
         const [correction] = await tx
           .insert(gradeCorrections)
@@ -438,6 +483,7 @@ export class DrizzleGradeRepository implements IGradeRepository {
             gradeId: posted.id,
             replacesId: current?.correctionId ?? null,
             ...columnsOf(params.value),
+            examScores: params.exams,
             kind: "correction",
             reason: params.reason,
             correctedBy: params.correctedBy,
@@ -484,11 +530,12 @@ export class DrizzleGradeRepository implements IGradeRepository {
           .select({
             score: currentGrades.score,
             didNotSit: currentGrades.didNotSit,
+            examScores: currentGrades.examScores,
             correctionId: currentGrades.correctionId,
           })
           .from(currentGrades)
           .where(eq(currentGrades.gradeId, posted.id));
-        if (current && sameGrade(valueOf(current), params.value)) return { kind: "same_value" } as const;
+        if (sameAsCurrent(current, params.value, params.exams)) return { kind: "same_value" } as const;
 
         const [edit] = await tx
           .insert(gradeCorrections)
@@ -496,6 +543,7 @@ export class DrizzleGradeRepository implements IGradeRepository {
             gradeId: posted.id,
             replacesId: current?.correctionId ?? null,
             ...columnsOf(params.value),
+            examScores: params.exams,
             kind: "teacher_edit",
             reason: null,
             correctedBy: params.editedBy,

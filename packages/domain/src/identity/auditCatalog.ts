@@ -381,6 +381,8 @@ export const AUDIT_FIELDS = {
   allowsFreeze: "allows_freeze",
   allowsTransfer: "allows_transfer",
   allowsEnrollmentTransfer: "allows_enrollment_transfer",
+  assessmentSchemeId: "assessment_scheme",
+  intensive: "intensive",
   landingKey: "landing_key",
   courseId: "course",
   code: "code",

@@ -19,7 +19,8 @@
     "./email-catalog": "./src/notification/emailCatalog.ts",
     "./class-group-offer": "./src/catalog/classGroupOffer.ts",
     "./issued-document": "./src/issuedDocument/IssuedDocument.ts",
-    "./analytics": "./src/analytics/adConsent.ts"
+    "./analytics": "./src/analytics/adConsent.ts",
+    "./assessment": "./src/teaching/assessment.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

@@ -1,7 +1,7 @@
 import { classGroups, courses, planPrices, plans } from "@ooc/db";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
-import { toCourseListItem, type CourseListItem } from "./ListCoursesQuery.js";
+import { courseAssessmentLocked, toCourseListItem, type CourseListItem } from "./ListCoursesQuery.js";
 
 export interface PlanPriceItem {
   id: string;
@@ -73,8 +73,14 @@ export class GetCourseQuery {
         classGroupCount: count?.value ?? 0,
         planCount: livePlans.length,
         hasPriceInForce: livePlans.some((plan) => plan.currentPriceId !== null),
+        assessmentLocked: await this.assessmentLocked(course.id),
       }),
       plans: planDetails,
     };
+  }
+
+  private async assessmentLocked(courseId: string): Promise<boolean> {
+    const [row] = await this.db.select({ locked: courseAssessmentLocked }).from(courses).where(eq(courses.id, courseId));
+    return row?.locked ?? false;
   }
 }
