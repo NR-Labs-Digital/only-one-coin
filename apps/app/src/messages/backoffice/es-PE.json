@@ -3774,7 +3774,8 @@
           "assign": "Asignar a las supervisoras las aulas que supervisan",
           "configure": "Editar los bloques de horario, los tipos de incidencia, las reglas de la pirámide de riesgo y del panel de métricas, y los temas del reporte de la supervisión",
           "metrics": "Ver la pirámide de riesgo y el panel de métricas de la supervisión",
-          "reports": "Generar, rehacer y descargar los reportes mensuales de supervisión a docentes"
+          "reports": "Generar, rehacer y descargar los reportes mensuales de supervisión a docentes",
+          "reports_send": "Enviar por correo los reportes mensuales de supervisión a cada docente"
         }
       },
       "new_profile": "Nuevo cargo",

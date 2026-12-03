@@ -3774,7 +3774,8 @@
           "assign": "Atribuir às supervisoras as turmas que elas supervisionam",
           "configure": "Editar os blocos de horário, os tipos de incidência, as regras da pirâmide de risco e do painel de métricas, e os temas do reporte da supervisão",
           "metrics": "Ver a pirâmide de risco e o painel de métricas da supervisão",
-          "reports": "Gerar, refazer e baixar os reportes mensais de supervisão a docentes"
+          "reports": "Gerar, refazer e baixar os reportes mensais de supervisão a docentes",
+          "reports_send": "Enviar por e-mail os reportes mensais de supervisão a cada docente"
         }
       },
       "new_profile": "Novo cargo",

@@ -3774,7 +3774,8 @@
           "assign": "Assign supervisors the classes they supervise",
           "configure": "Edit the supervision time blocks, incident types, risk pyramid and metrics panel rules, and report themes",
           "metrics": "View the risk pyramid and the supervision metrics panel",
-          "reports": "Generate, remake and download the monthly supervision reports to teachers"
+          "reports": "Generate, remake and download the monthly supervision reports to teachers",
+          "reports_send": "E-mail the monthly supervision reports to each teacher"
         }
       },
       "new_profile": "New role",

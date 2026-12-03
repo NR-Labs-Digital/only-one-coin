@@ -1,4 +1,5 @@
 import {
+  type AuthenticatedUser,
   MAX_REPORT_TOPIC_KEYWORDS,
   MAX_REPORT_TOPIC_KEYWORD_LENGTH,
   MAX_REPORT_TOPIC_NAME_LENGTH,
@@ -9,11 +10,13 @@ import { container } from "@/container.js";
 import { contentDisposition } from "@/infra/storage/contentDisposition.js";
 import { ErrorResponseSchema } from "@/shared/http/ErrorResponseSchema.js";
 import { RouteBuilder } from "@/shared/http/RouteBuilder.js";
+import { RATE_LIMITS } from "@/shared/http/rateLimit.js";
 
 /**
  * The monthly teacher reports (OOC-174). Listing, generating, remaking and
  * downloading is `supervision.reports`; the topics that build the summary
- * are read with it and edited with `supervision.configure`. The month is
+ * are read with it and edited with `supervision.configure`; sending them by
+ * e-mail is `supervision.reports_send` (OOC-177). The month is
  * `YYYY-MM` (the month of the class); whether it may be read or generated
  * (not after the current one in Lima; generated only once ended) is the use
  * case's. No route answers the feedback text: only the PDF carries it.
@@ -41,7 +44,32 @@ const RowSchema = z.object({
   report: z.object({ version: z.number().int(), createdAt: z.string().datetime(), createdByName: z.string().nullable() }).nullable(),
   /** The report was built from other supervisions than today's: remake it. */
   stale: z.boolean(),
+  /** On the board; a teacher who left still gets the report (OOC-177). */
+  active: z.boolean(),
+  /** The file has a personal e-mail — never the address itself. */
+  hasPersonalEmail: z.boolean(),
+  send: z.object({
+    /** The newest attempt of the month, whatever version or address. ISO 8601, UTC. */
+    last: z
+      .object({
+        version: z.number().int(),
+        attempt: z.number().int(),
+        sentAt: z.string().datetime(),
+        sentByName: z.string().nullable(),
+        delivery: z.enum(["queued", "sent", "delivered", "bounced", "blocked", "failed"]),
+      })
+      .nullable(),
+    /** `last` is of the current version and the file's current address. */
+    sameAsCurrent: z.boolean(),
+    /** The current version never went to the current address: the lot sends it. */
+    neverSentCurrent: z.boolean(),
+    /** The newest attempt of that pair did not arrive: Reenviar. */
+    canRetry: z.boolean(),
+  }),
 });
+
+const holds = (user: AuthenticatedUser, permission: "supervision.reports_send") =>
+  container.identity.staffAccess.permissionsOf(user).has(permission);
 
 export const listSupervisionReportsRoute = RouteBuilder.get("/supervision/reports")
   .docs({
@@ -51,16 +79,41 @@ export const listSupervisionReportsRoute = RouteBuilder.get("/supervision/report
   })
   .can("supervision.reports")
   .query(z.object({ month: MonthSchema }))
-  .response(200, z.object({ month: z.string(), canGenerate: z.boolean(), rows: z.array(RowSchema) }))
+  .response(
+    200,
+    z.object({
+      month: z.string(),
+      canGenerate: z.boolean(),
+      rows: z.array(RowSchema),
+      /** The session may send them (`supervision.reports_send`). */
+      canSend: z.boolean(),
+    }),
+  )
   .response(422, ErrorResponseSchema)
   .handler(async (request, reply) => {
     const view = await container.useCases.supervision.reports.list.run({ month: request.query.month });
     reply.status(200).send({
       ...view,
-      rows: view.rows.map((row) => ({
+      rows: view.rows.map(({ send, ...row }) => ({
         ...row,
         report: row.report ? { ...row.report, createdAt: row.report.createdAt.toISOString() } : null,
+        send: {
+          // Never the recipient: the screen does not need the address.
+          last: send.last
+            ? {
+                version: send.last.version,
+                attempt: send.last.attempt,
+                sentAt: send.last.sentAt.toISOString(),
+                sentByName: send.last.sentByName,
+                delivery: send.last.delivery,
+              }
+            : null,
+          sameAsCurrent: send.sameAsCurrent,
+          neverSentCurrent: send.neverSentCurrent,
+          canRetry: send.canRetry,
+        },
       })),
+      canSend: holds(request.currentUser!, "supervision.reports_send"),
     });
   });
 
@@ -126,6 +179,67 @@ export const downloadSupervisionReportRoute = RouteBuilder.get("/supervision/rep
       .header("Content-Disposition", contentDisposition(fileName, fileName))
       .header("Cache-Control", "no-store")
       .send(Buffer.from(pdf));
+  });
+
+// Sending (OOC-177) -------------------------------------------------------------
+
+export const sendSupervisionReportsRoute = RouteBuilder.post("/supervision/reports/send")
+  .docs({
+    tags: ["Supervision"],
+    summary: "E-mail every teacher's current report of the month, PDF attached, where that version never went to that address",
+    description:
+      "Teachers without a personal e-mail are counted, not sent; bounced sends are retried one by one, never here. 422 `supervision_report.month_open` / `.month_invalid`.",
+  })
+  .can("supervision.reports_send")
+  .body(z.object({ month: MonthSchema }))
+  .response(200, z.object({ sent: z.number().int(), withoutEmail: z.number().int(), stale: z.number().int() }))
+  .response(422, ErrorResponseSchema)
+  .handler(async (request, reply) => {
+    const result = await container.useCases.supervision.reports.send.run({ actorId: request.currentUser!.id, month: request.body.month });
+    reply.status(200).send(result);
+  });
+
+export const sendSupervisionReportRoute = RouteBuilder.post("/supervision/reports/:teacherId/:month/send")
+  .docs({
+    tags: ["Supervision"],
+    summary: "E-mail one teacher's current report: a first send, or the next attempt of one that did not arrive",
+    description:
+      "404 `supervision_report.not_found`; 409 `supervision_report.already_sent`; 422 `supervision_report.teacher_without_email` / `.month_open`.",
+  })
+  .can("supervision.reports_send")
+  .params(TeacherMonthParamsSchema)
+  .response(200, z.object({ attempt: z.number().int() }))
+  .response(404, ErrorResponseSchema)
+  .response(409, ErrorResponseSchema)
+  .response(422, ErrorResponseSchema)
+  .handler(async (request, reply) => {
+    const result = await container.useCases.supervision.reports.sendOne.run({
+      actorId: request.currentUser!.id,
+      teacherId: request.params.teacherId,
+      month: request.params.month,
+    });
+    reply.status(200).send(result);
+  });
+
+export const sendSupervisionReportProofRoute = RouteBuilder.post("/supervision/reports/proof")
+  .docs({
+    tags: ["Supervision"],
+    summary: "E-mail the month's first three reports to the session's own address, marked as a proof",
+    description: "Recorded as no send. 404 `supervision_report.not_found` when the month has no report; 422 `.month_open`.",
+  })
+  .can("supervision.reports_send")
+  .rateLimit(RATE_LIMITS.staff, RATE_LIMITS.supervisionReportProof)
+  .body(z.object({ month: MonthSchema }))
+  .response(202, z.object({ sent: z.number().int() }))
+  .response(404, ErrorResponseSchema)
+  .response(422, ErrorResponseSchema)
+  .handler(async (request, reply) => {
+    const result = await container.useCases.supervision.reports.sendProof.run({
+      actorId: request.currentUser!.id,
+      actorEmail: request.currentUser!.email,
+      month: request.body.month,
+    });
+    reply.status(202).send(result);
   });
 
 // Topics -----------------------------------------------------------------------

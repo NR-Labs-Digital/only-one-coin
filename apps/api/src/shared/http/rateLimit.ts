@@ -52,6 +52,9 @@ export const RATE_LIMITS = {
   /** A proof of an automatic e-mail (OOC-89), per account — up to five
    * addresses each, so this is a reviewer's afternoon, not a mailing list. */
   emailProof: { name: "email-proof", by: "user", limit: 20, windowSeconds: 60 * MINUTE },
+  /** A proof of the teacher reports (OOC-177), per account: three PDFs to
+   * oneself before the lot. Provisional, like the other manual sends. */
+  supervisionReportProof: { name: "supervision-report-proof", by: "user", limit: 10, windowSeconds: 60 * MINUTE },
 
   /** Brevo's webhook (OOC-91). Every call comes from a handful of Brevo
    * addresses and one burst can be a whole campaign's worth of events, so

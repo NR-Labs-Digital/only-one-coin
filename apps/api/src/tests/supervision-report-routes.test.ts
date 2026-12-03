@@ -1,5 +1,7 @@
 import {
+  SupervisionReportAlreadySentError,
   SupervisionReportMonthOpenError,
+  SupervisionReportTeacherWithoutEmailError,
   SupervisionReportTopicNameTakenError,
   type AuthenticatedUser,
   type Role,
@@ -47,6 +49,11 @@ const REPORTS = [
   { method: "GET" as const, url: `/api/v1/supervision/reports/${TEACHER}/2026-11/pdf` },
   { method: "GET" as const, url: "/api/v1/supervision/report-topics" },
 ];
+const SENDING = [
+  { method: "POST" as const, url: "/api/v1/supervision/reports/send", payload: { month: "2026-11" } },
+  { method: "POST" as const, url: `/api/v1/supervision/reports/${TEACHER}/2026-11/send` },
+  { method: "POST" as const, url: "/api/v1/supervision/reports/proof", payload: { month: "2026-11" } },
+];
 const CONFIGURE = [
   { method: "POST" as const, url: "/api/v1/supervision/report-topics", payload: TOPIC_BODY },
   { method: "PUT" as const, url: `/api/v1/supervision/report-topics/${TOPIC}`, payload: TOPIC_BODY },
@@ -91,9 +98,29 @@ describe("the supervision report routes", () => {
             qualified: 3,
             report: { version: 2, createdAt: new Date("2026-12-01T15:00:00.000Z"), createdByName: "Rosa" },
             stale: true,
+            active: false,
+            hasPersonalEmail: true,
+            send: {
+              last: {
+                reportId: "r1",
+                version: 2,
+                recipient: "ana.personal@mail.com",
+                attempt: 1,
+                sentAt: new Date("2026-12-02T15:00:00.000Z"),
+                sentByName: "Rosa",
+                delivery: "bounced",
+              },
+              sameAsCurrent: true,
+              neverSentCurrent: false,
+              canRetry: true,
+              nextAttempt: 2,
+            },
           },
         ],
       }),
+      send: vi.spyOn(uc.send, "run").mockResolvedValue({ sent: 3, withoutEmail: 1, stale: 1 }),
+      sendOne: vi.spyOn(uc.sendOne, "run").mockResolvedValue({ attempt: 2 }),
+      sendProof: vi.spyOn(uc.sendProof, "run").mockResolvedValue({ sent: 3 }),
       generate: vi.spyOn(uc.generate, "run").mockResolvedValue({ created: 4 }),
       regenerate: vi.spyOn(uc.regenerate, "run").mockResolvedValue(REPORT),
       get: vi.spyOn(uc.get, "run").mockResolvedValue(REPORT),
@@ -107,7 +134,7 @@ describe("the supervision report routes", () => {
     };
   }
 
-  it.each([...REPORTS, ...CONFIGURE])("refuses $method $url without a session", async (route) => {
+  it.each([...REPORTS, ...CONFIGURE, ...SENDING])("refuses $method $url without a session", async (route) => {
     expect((await app.inject({ method: route.method, url: route.url })).statusCode).toBe(401);
   });
 
@@ -116,7 +143,7 @@ describe("the supervision report routes", () => {
     async (role) => {
       signIn(role);
       stub();
-      for (const route of [...REPORTS, ...CONFIGURE]) {
+      for (const route of [...REPORTS, ...CONFIGURE, ...SENDING]) {
         expect((await send(route)).statusCode, `${route.method} ${route.url}`).toBe(403);
       }
     },
@@ -138,9 +165,55 @@ describe("the supervision report routes", () => {
           qualified: 3,
           report: { version: 2, createdAt: "2026-12-01T15:00:00.000Z", createdByName: "Rosa" },
           stale: true,
+          active: false,
+          hasPersonalEmail: true,
+          send: {
+            last: { version: 2, attempt: 1, sentAt: "2026-12-02T15:00:00.000Z", sentByName: "Rosa", delivery: "bounced" },
+            sameAsCurrent: true,
+            neverSentCurrent: false,
+            canRetry: true,
+          },
         },
       ],
+      canSend: true,
     });
+    // The teacher's address never leaves the API.
+    expect(response.body).not.toContain("@");
+  });
+
+  it("sends the month as the session (OOC-177)", async () => {
+    signIn("academic_supervisor");
+    const spies = stub();
+    const response = await send(SENDING[0]!);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ sent: 3, withoutEmail: 1, stale: 1 });
+    expect(spies.send).toHaveBeenCalledWith({ actorId: "u1", month: "2026-11" });
+  });
+
+  it("sends one teacher's report and maps already-sent to 409, no e-mail to 422 (OOC-177)", async () => {
+    signIn("admin");
+    const spies = stub();
+    const response = await send(SENDING[1]!);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ attempt: 2 });
+    expect(spies.sendOne).toHaveBeenCalledWith({ actorId: "u1", teacherId: TEACHER, month: "2026-11" });
+    spies.sendOne.mockRejectedValue(new SupervisionReportAlreadySentError());
+    const sent = await send(SENDING[1]!);
+    expect(sent.statusCode).toBe(409);
+    expect(sent.json()).toMatchObject({ reason: "supervision_report.already_sent" });
+    spies.sendOne.mockRejectedValue(new SupervisionReportTeacherWithoutEmailError());
+    const none = await send(SENDING[1]!);
+    expect(none.statusCode).toBe(422);
+    expect(none.json()).toMatchObject({ reason: "supervision_report.teacher_without_email" });
+  });
+
+  it("sends a proof to the session's own e-mail (OOC-177)", async () => {
+    signIn("academic_supervisor");
+    const spies = stub();
+    const response = await send(SENDING[2]!);
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ sent: 3 });
+    expect(spies.sendProof).toHaveBeenCalledWith({ actorId: "u1", actorEmail: "x@example.com", month: "2026-11" });
   });
 
   it("refuses a month that is not YYYY-MM before the use case", async () => {
