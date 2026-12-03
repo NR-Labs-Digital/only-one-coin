@@ -1,3 +1,5 @@
+import type { ExamScores, GradeExams } from '@ooc/domain/assessment'
+import type { AssessmentSheet } from '@/lib/exam-scores'
 import { apiFetch } from './api-client'
 
 /**
@@ -14,6 +16,8 @@ export interface GradeHistoryStep {
   /** 0–20; null on a DA. */
   grade: number | null
   didNotSit: boolean
+  /** This step's exam scores (OOC-181); null on a single final grade. */
+  exams: ExamScores | null
   /** ISO 8601 UTC. */
   at: string
   byName: string | null
@@ -30,6 +34,8 @@ export interface SheetGrade {
   correctedAt: string | null
   /** Coordination confirmed its register (OOC-180), or it predates registers. */
   official: boolean
+  /** The exams the grade was computed from, with the scheme frozen on it (OOC-181); null = a single final grade. */
+  exams: GradeExams | null
   history: GradeHistoryStep[]
 }
 
@@ -41,13 +47,18 @@ export interface GradeSheetSeat {
   grade: SheetGrade | null
 }
 
+/** The sheet's read: the seats, and how the course grades (OOC-181). */
+export interface ClassGroupGradeSheet extends AssessmentSheet {
+  seats: GradeSheetSeat[]
+}
+
 /** Null when the read failed — never an empty sheet that would read as "nobody". */
-export async function getClassGroupGradeSheet(classGroupId: string): Promise<GradeSheetSeat[] | null> {
+export async function getClassGroupGradeSheet(classGroupId: string): Promise<ClassGroupGradeSheet | null> {
   try {
     const response = await apiFetch(`/api/v1/catalog/class-groups/${encodeURIComponent(classGroupId)}/grades`)
     if (!response.ok) return null
-    const body = (await response.json()) as { seats: GradeSheetSeat[] }
-    return body.seats
+    const body = (await response.json()) as ClassGroupGradeSheet
+    return { seats: body.seats, assessment: body.assessment, schemes: body.schemes }
   } catch {
     return null
   }

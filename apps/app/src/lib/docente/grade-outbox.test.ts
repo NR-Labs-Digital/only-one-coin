@@ -85,6 +85,47 @@ describe('the batch draft', () => {
     writeGradeDraft('g1', { e1: { grade: '14', da: false }, e2: { grade: '', da: false }, e3: { grade: '', da: true } })
     expect(readGradeDraft('g1')).toEqual({ e1: { grade: '14', da: false }, e3: { grade: '', da: true } })
   })
+
+  it('keeps a row with any exam typed (OOC-181)', () => {
+    writeGradeDraft('g1', {
+      e1: { grade: '', da: false, exams: { quiz: '14', video: '' } },
+      e2: { grade: '', da: false, exams: { quiz: '' } },
+    })
+    expect(readGradeDraft('g1')).toEqual({ e1: { grade: '', da: false, exams: { quiz: '14', video: '' } } })
+  })
+})
+
+describe('grades by exam (OOC-181)', () => {
+  const exams = { schemeId: 's1', intensive: false, scores: { quiz: 14, fwe: 'not_sat' as const } }
+
+  it('survive a reload with their exams', () => {
+    writePendingGrades('g1', [{ enrollmentId: 'e1', grade: 'da', exams }])
+    expect(readPendingGrades('g1')).toEqual([{ enrollmentId: 'e1', grade: 'da', exams }])
+  })
+
+  it('drop an entry whose exams are not exams', () => {
+    window.localStorage.setItem(
+      'ooc:grades:pending:g1',
+      JSON.stringify([{ enrollmentId: 'e1', grade: 14, exams: { schemeId: 's1', intensive: false, scores: { quiz: 'x' } } }]),
+    )
+    expect(readPendingGrades('g1')).toEqual([])
+  })
+
+  it('send the exams, never the grade computed here', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await postGrades('g1', [
+      { enrollmentId: 'e1', grade: 'da', exams },
+      { enrollmentId: 'e2', grade: 14 },
+    ])
+    const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string) as unknown
+    expect(body).toEqual({
+      entries: [
+        { enrollmentId: 'e1', exams: exams.scores },
+        { enrollmentId: 'e2', grade: 14 },
+      ],
+    })
+  })
 })
 
 describe('postGrades', () => {

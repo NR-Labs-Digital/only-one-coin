@@ -1,3 +1,5 @@
+import type { ExamScores } from '@ooc/domain/assessment'
+
 /**
  * The supervision's grade writes (OOC-102), through the same-origin proxy.
  * The API answers `{status, reason}`; this turns the reason into a key the
@@ -13,6 +15,11 @@ export const GRADE_ERROR_KEYS = [
   'grade_correction_reason_required',
   'grade_out_of_range',
   'grade_unknown_enrollment',
+  // By exam (OOC-181).
+  'grade_exams_mismatch',
+  'grade_exam_out_of_range',
+  'grade_exams_required',
+  'grade_exams_not_expected',
   'generic',
 ] as const
 
@@ -26,8 +33,13 @@ export function gradeErrorKey(reason: string | undefined): GradeErrorKey {
   return key && KNOWN.has(key) ? (key as GradeErrorKey) : 'generic'
 }
 
-/** A grade as the dialog sends it: the 0–20 score, or DA. */
-export type GradeInput = number | 'da'
+/** A grade as the dialog sends it: the 0–20 score, DA, or — by exam (OOC-181) — the exams. */
+export type GradeInput = number | 'da' | { exams: ExamScores }
+
+/** The body's grade part: `{grade}` or `{exams}`. */
+function gradeBody(grade: GradeInput) {
+  return typeof grade === 'object' ? grade : { grade }
+}
 
 export type GradeWriteResult<T> = { ok: true; data: T } | { ok: false; error: GradeErrorKey }
 
@@ -50,7 +62,7 @@ async function write<T>(path: string, body: unknown): Promise<GradeWriteResult<T
 export function postGrade(classGroupId: string, enrollmentId: string, grade: GradeInput) {
   return write<{ recorded: number; alreadyRecorded: number; finished: boolean }>(
     `${encodeURIComponent(classGroupId)}/grades`,
-    { entries: [{ enrollmentId, grade }] },
+    { entries: [{ enrollmentId, ...gradeBody(grade) }] },
   )
 }
 
@@ -58,7 +70,7 @@ export function postGrade(classGroupId: string, enrollmentId: string, grade: Gra
 export function correctGrade(classGroupId: string, enrollmentId: string, grade: GradeInput, reason: string) {
   return write<{ correctionId: string }>(
     `${encodeURIComponent(classGroupId)}/grades/${encodeURIComponent(enrollmentId)}/correction`,
-    { grade, reason },
+    { ...gradeBody(grade), reason },
   )
 }
 

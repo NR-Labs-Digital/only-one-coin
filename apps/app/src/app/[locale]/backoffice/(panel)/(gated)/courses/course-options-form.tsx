@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { LandingCourseKey } from '@ooc/domain/landing-course-keys'
+import type { AssessmentScheme } from '@ooc/domain/assessment'
 import type {
   CatalogErrorKey,
   CourseLanguage,
@@ -43,6 +44,8 @@ function optionsOf(course: CourseRow): CourseOptions {
     allowsFreeze: course.allowsFreeze,
     allowsTransfer: course.allowsTransfer,
     allowsEnrollmentTransfer: course.allowsEnrollmentTransfer,
+    assessmentSchemeId: course.assessmentSchemeId,
+    intensive: course.intensive,
     active: course.active,
   }
 }
@@ -71,6 +74,7 @@ export function CourseOptionsForm({
   course,
   courses,
   languages,
+  schemes,
   canEditIdentity,
 }: {
   course: CourseRow
@@ -78,6 +82,8 @@ export function CourseOptionsForm({
   courses: CourseRow[]
   /** The languages in use — named under the language field, like on creation. */
   languages: CourseLanguage[]
+  /** The assessment schemes a course may grade by (OOC-181). */
+  schemes: AssessmentScheme[]
   canEditIdentity: boolean
 }) {
   const t = useTranslations('bo')
@@ -250,7 +256,13 @@ export function CourseOptionsForm({
       {/* No "in the catalog" switch here: taking a course off the catalog is
           its own card on this tab (CourseRetire), with its own confirmation —
           a switch at the bottom of a long form, applied by Save, went unseen. */}
-      <CourseOptionFields value={draft} onChange={setDraft} hideActive />
+      <CourseOptionFields
+        value={draft}
+        onChange={setDraft}
+        schemes={schemes}
+        assessmentLocked={course.assessmentLocked}
+        hideActive
+      />
 
       {canEditIdentity && (
         <LandingKeyField

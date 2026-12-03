@@ -1,5 +1,25 @@
 {
   "bo": {
+    "exam_grades": {
+      "reason_none_sat": "No rindió ningún examen: la nota es 0.",
+      "reason_final_missed": "No rindió {count, plural, one {un examen final} other {# exámenes finales}}: DA.",
+      "reason_regular_missed": "No rindió {count} exámenes de participación: DA.",
+      "reason_computed": "Suma de los puntos de cada examen.",
+      "reason_computed_missed": "Suma de los puntos de cada examen; {count, plural, one {el examen no rendido vale 0} other {los # exámenes no rendidos valen 0}}.",
+      "not_sat": "No rindió",
+      "not_sat_short": "No rindió",
+      "range": "0–{max}",
+      "section_regular": "Participación (P)",
+      "section_final": "Exámenes finales",
+      "participation": "P",
+      "final": "Nota final",
+      "did_not_sit": "DA",
+      "intensive_note": "Grupo intensivo: nadie queda DA; cada examen no rendido vale 0.",
+      "incomplete": "Completa cada examen con el puntaje o «No rindió» para ver la nota.",
+      "batch_incomplete": "Hay filas a medio llenar o con puntajes fuera de rango: completa cada examen de la fila, o déjala vacía.",
+      "sheet_scheme": "Nota por examen — esquema {scheme}.",
+      "sheet_scheme_intensive": "Nota por examen — esquema {scheme}, grupo intensivo."
+    },
     "brand": {
       "panel_label": "Panel administrativo"
     },
@@ -1779,6 +1799,12 @@
       "per_module": "por módulo"
     },
     "course_options": {
+      "assessment": "Evaluación",
+      "assessment_scheme": "Esquema de evaluación",
+      "assessment_none": "Sin esquema — nota final",
+      "assessment_exams": "Exámenes: {exams}",
+      "intensive": "Grupo intensivo (sin DA)",
+      "assessment_locked": "El curso ya tiene notas registradas por examen: el esquema y el grupo intensivo quedan fijos.",
       "applies_forward": "Lo que cambies acá vale para las aulas que se abran después. Las que ya están corriendo mantienen la regla con la que el alumno se matriculó.",
       "min_age": "Edad mínima",
       "modules": "Módulos",
@@ -2365,6 +2391,8 @@
       "back": "Volver al panel"
     },
     "catalog_errors": {
+      "assessment_scheme_not_found": "Ese esquema de evaluación no existe. Recarga la página y elige otro.",
+      "course_assessment_locked": "El curso ya tiene notas registradas por examen: el esquema y el grupo intensivo no se pueden cambiar.",
       "generic": "No se pudo guardar. Intenta de nuevo.",
       "course_not_found": "Ese curso ya no está en el catálogo.",
       "plan_not_found": "Ese plan ya no está disponible.",
@@ -2738,6 +2766,16 @@
       "col_actions": "Acciones"
     },
     "help": {
+        "exam_section_regular_what": "Los exámenes de participación; su suma es P. En un grupo regular, faltar a dos o más es DA; si falta a uno solo, ese vale 0.",
+        "exam_section_final_what": "Los exámenes finales. En un grupo regular, no rendir cualquiera de ellos es DA; en uno intensivo, vale 0.",
+        "exam_scores_what": "Este curso se califica por examen: se registra el puntaje de cada examen —el del Forms o la nota directa— o «No rindió», y la plataforma lo convierte en puntos y suma la nota final.",
+        "exam_scores_how": "No rendir ningún examen es 0. En un grupo regular, faltar a un examen final o a dos o más de participación es DA; en un grupo intensivo nunca hay DA. La nota se calcula de nuevo al guardar.",
+        "exam_participation_what": "P: la suma de los puntos de los exámenes de participación.",
+        "teach_exam_grade_what": "La nota del módulo, calculada de los exámenes: va de 0 a 20 y aprueba con {grade} o más. DA: faltó a un examen final, o a dos o más de participación.",
+        "assessment_scheme_what": "Cómo se arma la nota del módulo. Con un esquema, el docente registra el puntaje de cada examen (o «No rindió») y la plataforma calcula P, la nota final y el DA. Sin esquema, el docente registra una sola nota final.",
+        "assessment_scheme_how": "Vale para las notas que se registren desde ahora; las ya registradas quedan como están. Desde la primera nota registrada por examen, el esquema ya no se cambia.",
+        "intensive_what": "En un grupo intensivo nadie queda DA: cada examen no rendido vale 0 y la nota es la suma. En un grupo regular, faltar a un examen final o a dos o más exámenes regulares es DA. En los dos, no rendir ningún examen es 0.",
+        "intensive_how": "Solo cuenta en un curso con esquema de evaluación. Queda fijo, como el esquema, desde la primera nota registrada por examen.",
         "supervision_reports_what": "El reporte mensual de cada docente: un PDF con el feedback escrito de las clases supervisadas en el mes, una tarjeta por supervisión y un resumen de fortalezas y aspectos a trabajar.",
         "supervision_reports_how": "El mes es el de la clase. El PDF sale en español. Lo descargas o lo envías por correo a cada docente desde aquí.",
         "supervision_reports_month_open_what": "Los reportes son del mes de clases ya cerrado: el botón para generarlos aparece cuando el mes termina en hora de Lima.",
@@ -3260,6 +3298,7 @@
       "empty": "Ningún aula con docente asignado y fechas para mostrar en el calendario."
     },
     "class_group_grades": {
+      "invalid_exams": "Completa cada examen con un puntaje entero dentro de su rango, o marca «No rindió».",
       "title": "Notas",
       "intro": "Nota del examen final de cada alumno con vacante confirmada. Aprueba desde {min}.",
       "load_error": "No se pudieron cargar las notas. Recarga la página.",
@@ -3301,6 +3340,10 @@
       "reason_required": "Escribe el motivo de la corrección (hasta 500 caracteres).",
       "read_only": "Solo lectura: tu cargo ve las notas, pero no las registra ni las corrige.",
       "errors": {
+        "grade_exams_mismatch": "Faltan exámenes o sobran: recarga la página y completa cada examen.",
+        "grade_exam_out_of_range": "Un puntaje está fuera del rango de su examen. Cada puntaje es un número entero.",
+        "grade_exams_required": "Este curso ahora se califica por examen. Recarga la página para registrar los exámenes.",
+        "grade_exams_not_expected": "Este curso ya no se califica por examen. Recarga la página para registrar la nota final.",
         "grading_closed": "Esta aula no está abierta para notas.",
         "grade_already_recorded": "Esta nota ya fue registrada con otro valor. Recarga la página y, si está mal, corrígela.",
         "grade_not_recorded": "Este alumno todavía no tiene nota registrada. Registra la nota en lugar de corregirla.",

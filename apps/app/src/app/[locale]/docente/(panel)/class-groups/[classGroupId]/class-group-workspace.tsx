@@ -4,7 +4,24 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Wand2 } from 'lucide-react'
 import { Link, useRouter } from '@/i18n/navigation'
-import type { TeachingClassGroup, TeachingGrade, TeachingStudent } from '@/lib/docente/teaching'
+import type {
+  TeachingClassGroup,
+  TeachingGrade,
+  TeachingGradeSheet,
+  TeachingStudent,
+} from '@/lib/docente/teaching'
+import type { GradeAssessment } from '@ooc/domain/assessment'
+import {
+  courseAssessment,
+  examDraftOf,
+  frozenAssessment,
+  NOT_SAT,
+  parseExamDraft,
+  participationOf,
+  previewExamGrade,
+  type ExamDraft,
+} from '@/lib/exam-scores'
+import { ExamScoresFields, examReasonText } from '@/components/grades/exam-scores-fields'
 import { registerIsTeachers, type GradeRegister } from '@/lib/docente/grade-register'
 import { editGrade, submitGradeRegister, type RegisterWriteResult } from '@/lib/docente/grade-register-client'
 import { GradeRegisterSummary } from '@/components/grades/grade-register-summary'
@@ -99,8 +116,11 @@ export function ClassGroupWorkspace({
   passingGrade: number | null
   /** Hours to send the register after the module ends, from `platform_settings` (OOC-180). Null when unread. */
   submissionHours: number | null
-  /** The grades already posted (OOC-38). Null when the sheet is off or the read failed. */
-  grades: TeachingGrade[] | null
+  /**
+   * The grades already posted (OOC-38), with how the course grades (OOC-181).
+   * Null when the sheet is off or the read failed.
+   */
+  grades: TeachingGradeSheet | null
   /** The run's open grade register (OOC-180). Null when the sheet is off or the read failed. */
   register: GradeRegister | null
 }) {
@@ -148,10 +168,18 @@ export function ClassGroupWorkspace({
   const [changing, setChanging] = useState(false)
   const [saving, setSaving] = useState(false)
   const [submitOpen, setSubmitOpen] = useState(false)
+  /* By exam (OOC-181): the dialog's exam cells, and the scheme they follow —
+     the course's for a new grade, the one frozen on it for a change. */
+  const [examDraft, setExamDraft] = useState<ExamDraft>({})
+  const [editAssessment, setEditAssessment] = useState<GradeAssessment | null>(null)
+
+  /* How the course grades today: one column per exam, or a single final grade. */
+  const assessment = grades ? courseAssessment(grades) : null
+  const schemes = grades?.schemes ?? []
 
   const sheet: GradeSheetRow[] =
     grading && passingGrade !== null
-      ? gradeSheet(students, [...(grades ?? []), ...acknowledged], pending, passingGrade)
+      ? gradeSheet(students, [...(grades?.grades ?? []), ...acknowledged], pending, passingGrade)
       : gradeSheet(students, [], [], 0)
 
   /**
@@ -187,6 +215,7 @@ export function ClassGroupWorkspace({
           correctedAt: null,
           changedBy: null,
           official: false,
+          exams: entry.exams ?? null,
         })),
       ])
       setNotice(null)
@@ -247,7 +276,12 @@ export function ClassGroupWorkspace({
   async function changeGrade() {
     if (!editing || saving) return
     setSaving(true)
-    const result = await editGrade(group.id, editing, isDa(editValue) ? 'da' : (parseGrade(editValue) as number))
+    const scores = editAssessment ? parseExamDraft(editAssessment.scheme, examDraft) : null
+    const result = await editGrade(
+      group.id,
+      editing,
+      scores ? { exams: scores } : isDa(editValue) ? 'da' : (parseGrade(editValue) as number),
+    )
     setSaving(false)
     setEditing(null)
     setConfirmingGrade(false)
@@ -276,15 +310,46 @@ export function ClassGroupWorkspace({
   }
 
   const editingRow = editing ? (sheet.find((row) => row.enrollmentId === editing) ?? null) : null
-  const editValid = editing !== null && parseGrade(editValue) !== null
+  /* By exam, the grade the dialog would write — computed as the API will. */
+  const examResult = editAssessment ? previewExamGrade(editAssessment, examDraft) : null
+  const editValid =
+    editing !== null && (editAssessment ? examResult !== null : parseGrade(editValue) !== null)
+  /* What the confirmation shows: the typed grade, or the one the exams make. */
+  const confirmDa = editAssessment ? examResult?.value.kind === 'did_not_sit' : isDa(editValue)
+  const confirmScore = editAssessment
+    ? examResult?.value.kind === 'score'
+      ? examResult.value.score
+      : null
+    : parseGrade(editValue)
+
+  function openDialog(row: GradeSheetRow, change: boolean) {
+    const frozen = change ? frozenAssessment(row.exams, schemes) : assessment
+    setEditing(row.enrollmentId)
+    setEditAssessment(frozen)
+    setExamDraft(change && row.exams ? examDraftOf(row.exams.scores) : {})
+    setEditValue(change && !frozen ? (row.gradeStatus === 'auto_failed' ? DA_MARK : String(row.finalGrade ?? '')) : '')
+    setChanging(change)
+    setConfirmingGrade(false)
+  }
 
   function postGrade() {
-    if (passingGrade === null || !editing || !(editValid || isDa(editValue))) return
+    if (passingGrade === null || !editing || !(editValid || (!editAssessment && isDa(editValue)))) return
     if (changing) {
       void changeGrade()
       return
     }
-    enqueue([{ enrollmentId: editing, grade: isDa(editValue) ? 'da' : (parseGrade(editValue) as number) }])
+    const scores = editAssessment ? parseExamDraft(editAssessment.scheme, examDraft) : null
+    if (editAssessment && scores && examResult) {
+      enqueue([
+        {
+          enrollmentId: editing,
+          grade: examResult.value.kind === 'score' ? examResult.value.score : 'da',
+          exams: { schemeId: editAssessment.scheme.id, intensive: editAssessment.intensive, scores },
+        },
+      ])
+    } else {
+      enqueue([{ enrollmentId: editing, grade: isDa(editValue) ? 'da' : (parseGrade(editValue) as number) }])
+    }
     setEditing(null)
     setConfirmingGrade(false)
   }
@@ -292,14 +357,10 @@ export function ClassGroupWorkspace({
   const batchRows = sheet.filter(canAdd)
 
   function postBatch(entries: BatchEntry[]) {
-    enqueue(entries.map((entry) => ({ enrollmentId: entry.enrollmentId, grade: entry.grade })))
+    enqueue(entries.map((entry) => ({ enrollmentId: entry.enrollmentId, grade: entry.grade, exams: entry.exams })))
   }
 
-  const editDisplay = isDa(editValue)
-    ? DA_MARK
-    : parseGrade(editValue) !== null
-      ? formatNumber(parseGrade(editValue) as number, locale)
-      : ''
+  const editDisplay = confirmDa ? DA_MARK : confirmScore !== null ? formatNumber(confirmScore, locale) : ''
 
   function downloadReport() {
     const csv = gradeReportCsv(sheet, {
@@ -311,9 +372,24 @@ export function ClassGroupWorkspace({
     downloadCsv(t('grade_report.file_name', { code: group.code }), csv)
   }
 
+  /* By exam (OOC-181): one column per exam of the course's scheme, then P,
+     then the final grade the API computed. */
+  const examColumns = grading && assessment ? assessment.scheme.exams : []
   const columns = grading
-    ? [t('grade_report.col_student'), t('grade_report.col_exam')]
+    ? [
+        t('grade_report.col_student'),
+        ...examColumns.map((exam) => exam.label),
+        ...(assessment ? [t('exam_grades.participation')] : []),
+        assessment ? t('exam_grades.final') : t('grade_report.col_exam'),
+      ]
     : [t('grade_report.col_student')]
+  const finalColumn = columns.length - 1
+  const examColumnHint = (index: number) =>
+    index === 1 && assessment ? (
+      <HelpHint what={t('help.exam_scores_what')} how={t('help.exam_scores_how')} />
+    ) : index === finalColumn - 1 && assessment ? (
+      <HelpHint what={t('help.exam_participation_what')} />
+    ) : null
 
   return (
     <div className="flex flex-col gap-5">
@@ -554,14 +630,23 @@ export function ClassGroupWorkspace({
             <thead>
               <tr>
                 {columns.map((label, index) => (
-                  <th key={label} className={thClass}>
-                    {index === 1 && passingGrade !== null ? (
+                  <th key={`${index}-${label}`} className={thClass}>
+                    {index > 0 && index === finalColumn && passingGrade !== null ? (
                       <span className="inline-flex items-center gap-1.5">
                         {label}
                         <HelpHint
-                          what={t('help.teach_grade_what', { grade: formatNumber(passingGrade, locale) })}
+                          what={
+                            assessment
+                              ? t('help.teach_exam_grade_what', { grade: formatNumber(passingGrade, locale) })
+                              : t('help.teach_grade_what', { grade: formatNumber(passingGrade, locale) })
+                          }
                           how={t('help.teach_grade_how')}
                         />
+                      </span>
+                    ) : examColumnHint(index) ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {label}
+                        {examColumnHint(index)}
                       </span>
                     ) : (
                       label
@@ -576,6 +661,29 @@ export function ClassGroupWorkspace({
                   <td className={tdClass}>
                     <span className="font-semibold text-ink">{row.fullName}</span>
                   </td>
+                  {examColumns.map((exam) => {
+                    const score = row.exams?.schemeId === assessment?.scheme.id ? row.exams?.scores[exam.key] : undefined
+                    return (
+                      <td key={exam.key} className={`${tdClass} tabular-nums`}>
+                        {score === undefined ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : score === NOT_SAT ? (
+                          <span className="text-xs font-semibold text-red-700">{t('exam_grades.not_sat_short')}</span>
+                        ) : (
+                          formatNumber(score, locale)
+                        )}
+                      </td>
+                    )
+                  })}
+                  {assessment && (
+                    <td className={`${tdClass} tabular-nums`}>
+                      {row.exams?.schemeId === assessment.scheme.id ? (
+                        formatNumber(participationOf(assessment, row.exams.scores), locale)
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  )}
                   {grading && passingGrade !== null && (
                     <td className={tdClass}>
                       <span className="inline-flex items-center gap-1.5">
@@ -592,12 +700,7 @@ export function ClassGroupWorkspace({
                         ) : canAdd(row) ? (
                           <AddGradeButton
                             label={t('class_list.add_grade')}
-                            onClick={() => {
-                              setEditing(row.enrollmentId)
-                              setEditValue('')
-                              setChanging(false)
-                              setConfirmingGrade(false)
-                            }}
+                            onClick={() => openDialog(row, false)}
                           />
                         ) : (
                           <span className="text-muted-foreground">—</span>
@@ -605,12 +708,7 @@ export function ClassGroupWorkspace({
                         {canChange(row) && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditing(row.enrollmentId)
-                              setEditValue(row.gradeStatus === 'auto_failed' ? DA_MARK : String(row.finalGrade ?? ''))
-                              setChanging(true)
-                              setConfirmingGrade(false)
-                            }}
+                            onClick={() => openDialog(row, true)}
                             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-brand-blue transition hover:bg-sky-soft"
                           >
                             <BoIcon name="edit" size={12} />
@@ -654,7 +752,7 @@ export function ClassGroupWorkspace({
           {/* Posting one grade. The dialog is the confirmation: it says, before
               the click, that a posted grade cannot be changed. */}
           <Dialog open={editing !== null} onOpenChange={(next) => !next && setEditing(null)}>
-            <DialogContent closeLabel={t('agenda.close')} className="sm:max-w-sm">
+            <DialogContent closeLabel={t('agenda.close')} className={editAssessment ? 'sm:max-w-md' : 'sm:max-w-sm'}>
               {editingRow && (
                 <form
                   onSubmit={(event) => {
@@ -686,21 +784,25 @@ export function ClassGroupWorkspace({
                           {editDisplay}
                         </span>
                         <StatusBadge
-                          tone={
-                            isDa(editValue)
-                              ? 'danger'
-                              : (parseGrade(editValue) ?? 0) >= passingGrade
-                                ? 'success'
-                                : 'danger'
-                          }
+                          tone={confirmDa ? 'danger' : (confirmScore ?? 0) >= passingGrade ? 'success' : 'danger'}
                           label={
-                            isDa(editValue)
-                              ? t('class_list.did_not_sit')
-                              : (parseGrade(editValue) ?? 0) >= passingGrade
+                            confirmDa
+                              ? t(editAssessment ? 'exam_grades.did_not_sit' : 'class_list.did_not_sit')
+                              : (confirmScore ?? 0) >= passingGrade
                                 ? t('grade_status.approved')
                                 : t('grade_status.failed')
                           }
                         />
+                        {examResult && (
+                          <p className="text-xs text-muted-foreground">
+                            {t('exam_grades.participation')}{' '}
+                            <span className="font-semibold tabular-nums text-ink">
+                              {formatNumber(examResult.participation, locale)}
+                            </span>
+                            {' · '}
+                            {examReasonText(t, examResult.reason)}
+                          </p>
+                        )}
                         <p className="flex items-center gap-1.5 text-xs text-amber-700">
                           <BoIcon name="alert" size={13} className="shrink-0" />
                           {changing ? t('grade_register.edit_warning') : t('class_list.final_warning')}
@@ -721,6 +823,37 @@ export function ClassGroupWorkspace({
                           className="rounded-lg bg-brand-blue px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-blue-deep disabled:opacity-50"
                         >
                           {t('class_list.confirm_cta')}
+                        </button>
+                      </DialogFooter>
+                    </>
+                  ) : editAssessment ? (
+                    <>
+                      <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-4 pt-2">
+                        <ExamScoresFields
+                          assessment={editAssessment}
+                          draft={examDraft}
+                          onChange={setExamDraft}
+                          passingGrade={passingGrade}
+                        />
+                        <p className="flex w-full items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                          <BoIcon name="alert" size={14} className="mt-0.5 shrink-0" />
+                          {changing ? t('grade_register.edit_warning') : t('class_list.final_warning')}
+                        </p>
+                      </div>
+                      <DialogFooter className="sm:flex-row sm:justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(null)}
+                          className="rounded-lg border border-line px-3.5 py-2 text-sm font-semibold text-muted-foreground transition hover:text-ink"
+                        >
+                          {t('class_list.cancel')}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!editValid}
+                          className="rounded-lg bg-brand-blue px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-blue-deep disabled:cursor-default disabled:opacity-50"
+                        >
+                          {t('class_list.post')}
                         </button>
                       </DialogFooter>
                     </>
@@ -784,6 +917,8 @@ export function ClassGroupWorkspace({
             open={batchOpen}
             onOpenChange={setBatchOpen}
             students={batchRows}
+            assessment={assessment}
+            passingGrade={passingGrade}
             onPost={postBatch}
           />
 

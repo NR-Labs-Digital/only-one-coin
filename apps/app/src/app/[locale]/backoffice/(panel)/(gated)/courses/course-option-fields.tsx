@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import type { AssessmentScheme } from '@ooc/domain/assessment'
 import type { CertificateRule, CourseOptions } from '@/lib/backoffice/types'
 import {
   moduleMaterialIssues,
@@ -29,11 +30,17 @@ const labelClass =
 export function CourseOptionFields({
   value,
   onChange,
+  schemes,
+  assessmentLocked = false,
   wide = false,
   hideActive = false,
 }: {
   value: CourseOptions
   onChange: (options: CourseOptions) => void
+  /** The assessment schemes a course may grade by (OOC-181). */
+  schemes: AssessmentScheme[]
+  /** A grade was posted by exam: the scheme and the intensive flag are fixed. */
+  assessmentLocked?: boolean
   /** Three fields across instead of two — the create form has the room, the sheet does not. */
   wide?: boolean
   /** A new course is born in the catalog — there is nothing to switch off yet. */
@@ -54,6 +61,7 @@ export function CourseOptionFields({
   // A course written before OOC-94 has no links yet: its fields show blank.
   const materials = resizeModuleMaterials(value.moduleMaterials, value.modules)
   const issues = moduleMaterialIssues(materials)
+  const scheme = schemes.find((item) => item.id === value.assessmentSchemeId) ?? null
 
   return (
     <div className="flex flex-col gap-4">
@@ -143,6 +151,54 @@ export function CourseOptionFields({
         </HelpField>
       </AutoGrid>
 
+      {/* OOC-181: how the module's grade is made. Fixed by the first grade
+          posted by exam — the API refuses the change too; the notice says why
+          the fields are off before anyone tries. */}
+      <fieldset className="flex flex-col gap-3">
+        <legend className={`mb-1 ${labelClass}`}>{t('course_options.assessment')}</legend>
+        <HelpField
+          label={t('course_options.assessment_scheme')}
+          what={t('help.assessment_scheme_what')}
+          how={t('help.assessment_scheme_how')}
+        >
+          {(id) => (
+            <select
+              id={id}
+              value={value.assessmentSchemeId ?? ''}
+              disabled={assessmentLocked}
+              onChange={(event) => set('assessmentSchemeId', event.target.value === '' ? null : event.target.value)}
+              className={`${fieldClass} disabled:cursor-not-allowed disabled:opacity-60`}
+            >
+              <option value="">{t('course_options.assessment_none')}</option>
+              {schemes.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </HelpField>
+        {scheme && (
+          <p className="-mt-1 text-xs text-muted-foreground">
+            {t('course_options.assessment_exams', { exams: scheme.exams.map((exam) => exam.label).join(' · ') })}
+          </p>
+        )}
+        <div className="flex items-start gap-1.5">
+          <div className="flex-1">
+            <Toggle
+              checked={value.intensive}
+              disabled={assessmentLocked}
+              onChange={(next) => set('intensive', next)}
+              label={t('course_options.intensive')}
+            />
+          </div>
+          <HelpHint what={t('help.intensive_what')} how={t('help.intensive_how')} />
+        </div>
+        {assessmentLocked && (
+          <p className="text-xs text-amber-800">{t('course_options.assessment_locked')}</p>
+        )}
+      </fieldset>
+
       {materials.length > 0 && (
         <fieldset className="flex flex-col gap-2">
           <legend className={`mb-1 flex items-center gap-1.5 ${labelClass}`}>
@@ -228,5 +284,8 @@ export const DEFAULT_COURSE_OPTIONS: CourseOptions = {
   allowsTransfer: false,
   // Free and offered unless a course says otherwise (docs/REGRAS-NEGOCIO.md §5).
   allowsEnrollmentTransfer: true,
+  // A single final grade until someone picks a scheme (OOC-181).
+  assessmentSchemeId: null,
+  intensive: false,
   active: true,
 }

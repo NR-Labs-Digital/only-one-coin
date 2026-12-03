@@ -1,3 +1,4 @@
+import type { GradeExams } from '@ooc/domain/assessment'
 import type { GradeStatus } from '@/lib/backoffice/types'
 import type { PendingGrade } from '@/lib/docente/grade-outbox'
 import type { TeachingGrade, TeachingStudent } from '@/lib/docente/teaching'
@@ -29,6 +30,8 @@ export interface GradeSheetRow {
   corrected: boolean
   /** Who made the last change; null = as posted. */
   changedBy: 'teacher' | 'supervision' | null
+  /** The exams behind the grade (OOC-181); null on a single final grade, or nothing yet. */
+  exams: GradeExams | null
 }
 
 /**
@@ -51,6 +54,7 @@ export function gradeSheet(
       fullName: student.studentName,
       corrected: Boolean(grade?.correctedAt),
       changedBy: grade?.changedBy ?? null,
+      exams: grade?.exams ?? null,
     }
     if (grade) {
       if (grade.didNotSit || grade.grade === null) {
@@ -60,6 +64,7 @@ export function gradeSheet(
     }
     const waiting = pendingBy.get(student.enrollmentId)
     if (waiting) {
+      base.exams = waiting.exams ?? null
       if (waiting.grade === 'da') return { ...base, finalGrade: null, gradeStatus: 'auto_failed', sync: 'pending' }
       return { ...base, finalGrade: waiting.grade, gradeStatus: finalStatus(waiting.grade, passingGrade), sync: 'pending' }
     }

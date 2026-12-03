@@ -14,12 +14,17 @@ import {
 import { BoIcon } from '@/components/backoffice/icons'
 import { readGradeDraft, writeGradeDraft, type GradeDraftRow } from '@/lib/docente/grade-outbox'
 import { DA_MARK, parseGrade, type GradeSheetRow } from '@/lib/grade-sheet'
+import type { GradeAssessment, GradeExams } from '@ooc/domain/assessment'
+import { examDraftEmpty, parseExamDraft, previewExamGrade, type ExamDraft } from '@/lib/exam-scores'
+import { ExamCell, examReasonText } from '@/components/grades/exam-scores-fields'
 
 /** What the batch posts for one student — only the cells that were filled. */
 export interface BatchEntry {
   enrollmentId: string
-  /** The final exam's grade, or `'da'` for the exam not sat. */
+  /** The final exam's grade, or `'da'` for the exam not sat — computed from the exams on a course graded by exam. */
   grade: number | 'da'
+  /** The exams sent instead of the grade (OOC-181). */
+  exams?: GradeExams
 }
 
 type RowDraft = GradeDraftRow
@@ -43,6 +48,8 @@ export function BatchGrades({
   open,
   onOpenChange,
   students,
+  assessment,
+  passingGrade,
   onPost,
 }: {
   classGroupId: string
@@ -50,6 +57,10 @@ export function BatchGrades({
   onOpenChange: (open: boolean) => void
   /** Students whose final-exam grade is still open. */
   students: GradeSheetRow[]
+  /** The course's scheme (OOC-181): one cell per exam instead of the final grade. */
+  assessment: GradeAssessment | null
+  /** From `platform_settings` (OOC-41). */
+  passingGrade: number
   onPost: (entries: BatchEntry[]) => void
 }) {
   const t = useTranslations('bo')
@@ -67,11 +78,28 @@ export function BatchGrades({
     writeGradeDraft(classGroupId, updated)
   }
 
+  const examsOf = (row: RowDraft): ExamDraft => row.exams ?? {}
+
+  /* By exam, a row is all or nothing: every exam filled, or none (skipped). */
   const invalid = (row: RowDraft) =>
-    !row.da && row.grade.trim() !== '' && parseGrade(row.grade) === null
+    assessment
+      ? !examDraftEmpty(examsOf(row)) && parseExamDraft(assessment.scheme, examsOf(row)) === null
+      : !row.da && row.grade.trim() !== '' && parseGrade(row.grade) === null
 
   const entries: BatchEntry[] = students.flatMap((student): BatchEntry[] => {
     const row = rowOf(student.enrollmentId)
+    if (assessment) {
+      const scores = parseExamDraft(assessment.scheme, examsOf(row))
+      const result = previewExamGrade(assessment, examsOf(row))
+      if (!scores || !result) return []
+      return [
+        {
+          enrollmentId: student.enrollmentId,
+          grade: result.value.kind === 'score' ? result.value.score : 'da',
+          exams: { schemeId: assessment.scheme.id, intensive: assessment.intensive, scores },
+        },
+      ]
+    }
     if (row.da) return [{ enrollmentId: student.enrollmentId, grade: 'da' as const }]
     const grade = parseGrade(row.grade)
     return grade === null ? [] : [{ enrollmentId: student.enrollmentId, grade }]
@@ -103,7 +131,7 @@ export function BatchGrades({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent closeLabel={t('agenda.close')} className="sm:max-w-2xl">
+      <DialogContent closeLabel={t('agenda.close')} className={assessment ? 'sm:max-w-5xl' : 'sm:max-w-2xl'}>
         <DialogHeader>
           <DialogTitle>
             {reviewing ? t('class_list.batch_review_title') : t('class_list.batch_title')}
@@ -115,28 +143,93 @@ export function BatchGrades({
           </DialogDescription>
         </DialogHeader>
 
+        {assessment && !reviewing ? (
+          <div className="max-h-[55vh] overflow-auto px-4">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <th className="sticky left-0 bg-white py-2 pr-3 font-medium">{t('grade_report.col_student')}</th>
+                  {assessment.scheme.exams.map((exam) => (
+                    <th key={exam.key} className="px-1 py-2 text-center font-medium normal-case">
+                      {exam.label}
+                    </th>
+                  ))}
+                  <th className="px-1 py-2 text-center font-medium">{t('exam_grades.final')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((student) => {
+                  const row = rowOf(student.enrollmentId)
+                  const result = previewExamGrade(assessment, examsOf(row))
+                  return (
+                    <tr key={student.enrollmentId} className="border-t border-line align-top">
+                      <td className="sticky left-0 bg-white py-2 pr-3 font-semibold text-ink">{student.fullName}</td>
+                      {assessment.scheme.exams.map((exam) => (
+                        <td key={exam.key} className="px-1 py-2 text-center">
+                          <ExamCell
+                            exam={exam}
+                            compact
+                            studentName={student.fullName}
+                            value={examsOf(row)[exam.key]}
+                            onChange={(next) =>
+                              update(student.enrollmentId, { exams: { ...examsOf(row), [exam.key]: next } })
+                            }
+                          />
+                        </td>
+                      ))}
+                      <td className="px-1 py-2 text-center font-semibold tabular-nums">
+                        {result === null ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : result.value.kind === 'did_not_sit' ? (
+                          <span className="text-red-700">{DA_MARK}</span>
+                        ) : (
+                          <span className={result.value.score >= passingGrade ? 'text-emerald-700' : 'text-red-700'}>
+                            {formatNumber(result.value.score, locale)}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
         <div className="max-h-[55vh] overflow-y-auto px-4">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">{t('grade_report.col_student')}</th>
-                <th className="py-2 text-center font-medium">{t('grade_report.col_exam')}</th>
+                <th className="py-2 text-center font-medium">{assessment ? t('exam_grades.final') : t('grade_report.col_exam')}</th>
               </tr>
             </thead>
             <tbody>
               {reviewing
-                ? entries.map((entry) => (
-                    <tr key={entry.enrollmentId} className="border-t border-line">
-                      <td className="py-2.5 pr-3 font-semibold text-ink">{nameOf(entry.enrollmentId)}</td>
-                      <td
-                        className={`py-2.5 text-center font-semibold tabular-nums ${
-                          entry.grade === 'da' ? 'text-red-700' : 'text-ink'
-                        }`}
-                      >
-                        {entry.grade === 'da' ? DA_MARK : formatNumber(entry.grade, locale)}
-                      </td>
-                    </tr>
-                  ))
+                ? entries.map((entry) => {
+                    const result =
+                      assessment && entry.exams
+                        ? previewExamGrade(assessment, rowOf(entry.enrollmentId).exams ?? {})
+                        : null
+                    return (
+                      <tr key={entry.enrollmentId} className="border-t border-line">
+                        <td className="py-2.5 pr-3 font-semibold text-ink">
+                          {nameOf(entry.enrollmentId)}
+                          {result && (
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              {examReasonText(t, result.reason)}
+                            </span>
+                          )}
+                        </td>
+                        <td
+                          className={`py-2.5 text-center font-semibold tabular-nums ${
+                            entry.grade === 'da' ? 'text-red-700' : 'text-ink'
+                          }`}
+                        >
+                          {entry.grade === 'da' ? DA_MARK : formatNumber(entry.grade, locale)}
+                        </td>
+                      </tr>
+                    )
+                  })
                 : students.map((student) => {
                     const row = rowOf(student.enrollmentId)
                     return (
@@ -175,10 +268,13 @@ export function BatchGrades({
             </tbody>
           </table>
         </div>
+        )}
 
         <div className="px-4">
           {anyInvalid && !reviewing ? (
-            <p className="text-xs font-semibold text-red-600">{t('class_list.batch_invalid')}</p>
+            <p className="text-xs font-semibold text-red-600">
+              {assessment ? t('exam_grades.batch_incomplete') : t('class_list.batch_invalid')}
+            </p>
           ) : (
             <p className="flex items-center gap-1.5 text-xs text-amber-700">
               <BoIcon name="alert" size={13} className="shrink-0" />

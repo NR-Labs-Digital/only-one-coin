@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { listCatalogCourses, listCatalogLanguages } from '@/lib/backoffice/catalog'
+import { listAssessmentSchemes, listCatalogCourses, listCatalogLanguages } from '@/lib/backoffice/catalog'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { canBrowseCatalog, canCreateCourse } from '@/lib/backoffice/permissions'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
@@ -28,7 +28,11 @@ export default async function CoursesPage({
 
   const staff = await getStaffSession()
   if (!canBrowseCatalog(staff)) notFound()
-  const [rows, languages] = await Promise.all([listCatalogCourses(), listCatalogLanguages()])
+  const [rows, languages, schemes] = await Promise.all([
+    listCatalogCourses(),
+    listCatalogLanguages(),
+    listAssessmentSchemes(),
+  ])
 
   return (
     <div className="flex flex-col gap-5">
@@ -43,7 +47,7 @@ export default async function CoursesPage({
           />
         </Card>
       ) : (
-        <CoursesView rows={rows} languages={languages ?? []} canCreate={canCreateCourse(staff)} />
+        <CoursesView rows={rows} languages={languages ?? []} schemes={schemes ?? []} canCreate={canCreateCourse(staff)} />
       )}
     </div>
   )
