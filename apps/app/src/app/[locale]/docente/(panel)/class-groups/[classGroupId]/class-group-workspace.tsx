@@ -766,8 +766,8 @@ export function ClassGroupWorkspace({
                       {changing
                         ? t('grade_register.edit_title')
                         : confirmingGrade
-                          ? t('class_list.confirm_grade_title')
-                          : t('class_list.add_grade_title')}
+                          ? t(editAssessment ? 'exam_grades.confirm_title' : 'class_list.confirm_grade_title')
+                          : t(editAssessment ? 'exam_grades.add_title' : 'class_list.add_grade_title')}
                     </DialogTitle>
                     <DialogDescription>
                       {t('class_list.student_label', { name: editingRow.fullName })}

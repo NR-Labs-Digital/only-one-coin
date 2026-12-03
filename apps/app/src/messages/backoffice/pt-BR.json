@@ -1,6 +1,8 @@
 {
   "bo": {
     "exam_grades": {
+      "add_title": "Notas dos exames",
+      "confirm_title": "Confirmar a nota do módulo",
       "reason_none_sat": "Não fez nenhum exame: a nota é 0.",
       "reason_final_missed": "Não fez {count, plural, one {um exame final} other {# exames finais}}: DA.",
       "reason_regular_missed": "Não fez {count} exames de participação: DA.",

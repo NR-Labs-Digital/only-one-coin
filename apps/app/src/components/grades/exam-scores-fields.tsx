@@ -72,7 +72,8 @@ export function ExamCell({
         autoFocus={autoFocus}
         value={notSat ? '' : (value ?? '')}
         disabled={notSat}
-        placeholder={notSat ? t('exam_grades.not_sat_short') : t('exam_grades.range', { max: exam.maxInput })}
+        // Not sat: the red button beside it says so — a placeholder would be cut short in the narrow cell.
+        placeholder={notSat ? '—' : t('exam_grades.range', { max: exam.maxInput })}
         aria-label={studentName ? `${exam.label} — ${studentName}` : exam.label}
         aria-invalid={invalid}
         onChange={(event) => onChange(event.target.value)}
@@ -81,7 +82,11 @@ export function ExamCell({
       <button
         type="button"
         aria-pressed={notSat}
-        aria-label={`${t('exam_grades.not_sat')} — ${exam.label}`}
+        aria-label={
+          studentName
+            ? `${t('exam_grades.not_sat')} — ${exam.label} — ${studentName}`
+            : `${t('exam_grades.not_sat')} — ${exam.label}`
+        }
         onClick={() => onChange(notSat ? '' : NOT_SAT)}
         className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
           notSat ? 'border-red-200 bg-red-50 text-red-700' : 'border-line text-muted-foreground hover:text-ink'
@@ -199,7 +204,7 @@ export function ExamScoresLine({ scheme, scores }: { scheme: AssessmentScheme; s
           const score = scores[exam.key]
           const shown =
             score === undefined ? '—' : score === NOT_SAT ? t('exam_grades.not_sat') : formatNumber(score, locale)
-          return `${exam.label} ${shown}`
+          return `${exam.label}: ${shown}`
         })
         .join(' · ')}
     </span>

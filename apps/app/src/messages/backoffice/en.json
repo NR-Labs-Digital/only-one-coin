@@ -1,6 +1,8 @@
 {
   "bo": {
     "exam_grades": {
+      "add_title": "Exam scores",
+      "confirm_title": "Confirm the module's grade",
       "reason_none_sat": "No exam sat: the grade is 0.",
       "reason_final_missed": "Missed {count, plural, one {a final exam} other {# final exams}}: DA.",
       "reason_regular_missed": "Missed {count} participation exams: DA.",
