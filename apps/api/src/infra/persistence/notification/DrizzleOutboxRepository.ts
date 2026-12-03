@@ -21,6 +21,23 @@ export interface OutboxEmailRow {
   isProof: boolean;
   /** A proof of a draft (OOC-60): the words to send it with. Null otherwise. */
   templateCopy: EmailCopy | null;
+  /** What the worker attaches (OOC-177); null: nothing. */
+  attachment: OutboxAttachmentRef | null;
+}
+
+/**
+ * The outbox's reference to a file the worker builds at send time (OOC-177) —
+ * never the bytes. One kind today: a version of a teacher's monthly report.
+ */
+export type OutboxAttachmentRef = { kind: "supervision_report"; reportId: string };
+
+/** The column as written, or null when it is empty or not a reference we know. */
+export function outboxAttachmentRefOf(value: unknown): OutboxAttachmentRef | null {
+  if (!value || typeof value !== "object") return null;
+  const ref = value as { kind?: unknown; reportId?: unknown };
+  return ref.kind === "supervision_report" && typeof ref.reportId === "string"
+    ? { kind: "supervision_report", reportId: ref.reportId }
+    : null;
 }
 
 /**
@@ -110,6 +127,7 @@ export class DrizzleOutboxRepository implements IOutboxStore {
         attempts: outbox.attempts,
         isProof: outbox.isProof,
         templateCopy: outbox.templateCopy,
+        attachment: outbox.attachment,
       })
       .from(outbox)
       .where(eq(outbox.id, id));
@@ -123,6 +141,10 @@ export class DrizzleOutboxRepository implements IOutboxStore {
       vars: row.vars as Record<string, unknown>,
       status: row.status as OutboxStatus,
       templateCopy: (row.templateCopy as EmailCopy | null) ?? null,
+      // A column we cannot read still means "this e-mail has a file": it turns
+      // into a reference to nothing, which fails the row instead of sending
+      // the e-mail without its file.
+      attachment: row.attachment == null ? null : (outboxAttachmentRefOf(row.attachment) ?? { kind: "supervision_report", reportId: "" }),
     };
   }
 

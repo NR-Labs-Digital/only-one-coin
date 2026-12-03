@@ -19,7 +19,13 @@ export class LogNotificationProvider implements NotificationProvider {
     const rendered = renderEmail(email);
     const providerId = `log:${randomUUID()}`;
     this.logger.info(
-      { templateKey: email.templateKey, locale: email.locale, htmlBytes: rendered.html.length, providerId },
+      {
+        templateKey: email.templateKey,
+        locale: email.locale,
+        htmlBytes: rendered.html.length,
+        attachments: email.attachments?.map((file) => ({ fileName: file.fileName, bytes: file.content.byteLength })),
+        providerId,
+      },
       "e-mail rendered, not sent (no e-mail provider configured)",
     );
     return { providerId };

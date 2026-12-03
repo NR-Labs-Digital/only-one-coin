@@ -7,7 +7,8 @@ import {
   type NotificationProvider,
   type OutgoingEmail,
 } from "@ooc/notifications";
-import type { IOutboxStore } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
+import { DocumentRenderUnavailableError } from "@/documents/DocumentPreviewService.js";
+import type { IOutboxStore, OutboxAttachmentRef } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
 
 export type DeliveryOutcome = "sent" | "blocked" | "failed" | "skipped";
 
@@ -16,8 +17,19 @@ export interface PublishedEmailWording {
   findPublished(templateKey: string): Promise<{ id: string; version: number; content: EmailTemplateContent } | null>;
 }
 
+/**
+ * Builds the file an outbox row refers to (OOC-177), at send time. Null: the
+ * reference points at nothing — the row fails for good. A render that cannot
+ * run now throws `DocumentRenderUnavailableError`, retried like a 5xx.
+ */
+export interface OutboxAttachmentResolver {
+  resolve(ref: OutboxAttachmentRef): Promise<{ fileName: string; content: Uint8Array } | null>;
+}
+
 export interface DeliverOutboxEmailDeps {
   store: IOutboxStore;
+  /** Absent: a row with an attachment fails as `attachment_missing`. */
+  attachments?: OutboxAttachmentResolver;
   wording: PublishedEmailWording;
   /** A published version that no longer renders, so the repository's words went out instead. */
   onStaleWording?: (info: { outboxId: string; templateVersionId: string }) => void;
@@ -56,6 +68,15 @@ export async function deliverOutboxEmail(outboxId: string, deps: DeliverOutboxEm
   const { copy, templateVersionId } = await wordingFor(email, row.id, row.templateCopy, deps);
 
   try {
+    if (row.attachment) {
+      const file = deps.attachments ? await deps.attachments.resolve(row.attachment) : null;
+      if (!file) {
+        await deps.store.recordFailedAttempt(row.id, "attachment_missing", true);
+        return "failed";
+      }
+      email.attachments = [file];
+    }
+
     const { providerId } = await deps.provider.sendEmail(copy ? { ...email, copy } : email);
     await deps.store.markSent(row.id, providerId, templateVersionId);
     return "sent";
@@ -75,7 +96,12 @@ export async function deliverOutboxEmail(outboxId: string, deps: DeliverOutboxEm
       return "failed";
     }
 
-    const code = error instanceof EmailDeliveryError ? error.code : "unexpected";
+    const code =
+      error instanceof EmailDeliveryError
+        ? error.code
+        : error instanceof DocumentRenderUnavailableError
+          ? "attachment_render"
+          : "unexpected";
     await deps.store.recordFailedAttempt(row.id, code, deps.isFinalAttempt);
     if (deps.isFinalAttempt) return "failed";
     throw error;

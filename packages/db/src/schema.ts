@@ -2117,6 +2117,10 @@ export const outbox = pgTable(
     // (`sending`) before sending, so a job that runs twice never pushes twice.
     // Independent of `status`: the e-mail and the push each go their own way.
     pushStatus: text("push_status"),
+    // What the worker attaches when it sends (OOC-177): a reference, never the
+    // bytes — `{ "kind": "supervision_report", "reportId": ... }`, rendered at
+    // send time. Null: no attachment.
+    attachment: jsonb("attachment"),
     ...timestamps(),
   },
   (table) => [

@@ -51,6 +51,14 @@ export class BrevoNotificationProvider implements NotificationProvider {
           // Groups the Brevo statistics per template — the only metadata that
           // leaves, and it is a code, not anybody's data.
           tags: [email.templateKey],
+          ...(email.attachments?.length
+            ? {
+                attachment: email.attachments.map((file) => ({
+                  name: file.fileName,
+                  content: Buffer.from(file.content).toString("base64"),
+                })),
+              }
+            : {}),
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
