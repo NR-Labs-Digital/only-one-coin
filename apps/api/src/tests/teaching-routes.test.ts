@@ -6,6 +6,7 @@ import { container } from "@/container.js";
 import { SESSION_COOKIE_NAME } from "@/infra/auth/betterAuth.js";
 import { DrizzleGradeRegisterRepository } from "@/infra/persistence/teaching/DrizzleGradeRegisterRepository.js";
 import { DrizzleGradeRepository } from "@/infra/persistence/teaching/DrizzleGradeRepository.js";
+import { DrizzleSupervisionReportRepository } from "@/infra/persistence/supervision/DrizzleSupervisionReportRepository.js";
 import { TEST_SETTINGS } from "./fakes/platformSettings.js";
 
 /**
@@ -44,6 +45,8 @@ const TEACHING_ROUTES = [
   `/api/v1/teaching/class-groups/${ID}/grades`,
   "/api/v1/teaching/summary",
   "/api/v1/teaching/grade-registers",
+  "/api/v1/teaching/supervision-reports",
+  `/api/v1/teaching/supervision-reports/${ID}/pdf`,
 ];
 
 /** Pagos and the coordination's screens — none of it is a teacher's door. */
@@ -452,5 +455,48 @@ describe("the teacher's grade registers are only their own runs' (OOC-170)", () 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ items: [], submissionHours: TEST_SETTINGS.gradeSubmissionHours });
     expect(list).not.toHaveBeenCalled();
+  });
+});
+
+describe("the teacher's supervision reports are only their own sent ones (OOC-178)", () => {
+  const SENT_AT = new Date("2026-11-03T14:00:00.000Z");
+
+  it("asks for the session's teacher and answers id, month, version and sentAt only", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(teacherFile(A_TEACHER));
+    const sent = vi
+      .spyOn(DrizzleSupervisionReportRepository.prototype, "sentReportsOf")
+      .mockResolvedValue([{ id: ID, month: "2026-10", version: 2, sentAt: SENT_AT }]);
+
+    const response = await inject("GET", "/api/v1/teaching/supervision-reports");
+
+    expect(response.statusCode).toBe(200);
+    expect(sent).toHaveBeenCalledWith(A_TEACHER);
+    expect(response.json()).toEqual({ items: [{ id: ID, month: "2026-10", version: 2, sentAt: SENT_AT.toISOString() }] });
+  });
+
+  it("answers an empty list and a 404 to an account linked to no file, reading no report", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(null);
+    const list = vi.spyOn(DrizzleSupervisionReportRepository.prototype, "sentReportsOf");
+    const one = vi.spyOn(DrizzleSupervisionReportRepository.prototype, "sentReportOf");
+
+    expect((await inject("GET", "/api/v1/teaching/supervision-reports")).json()).toEqual({ items: [] });
+    expect((await inject("GET", `/api/v1/teaching/supervision-reports/${ID}/pdf`)).statusCode).toBe(404);
+    expect(list).not.toHaveBeenCalled();
+    expect(one).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a version that is not theirs or was never sent, printing nothing", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(teacherFile(A_TEACHER));
+    const one = vi.spyOn(DrizzleSupervisionReportRepository.prototype, "sentReportOf").mockResolvedValue(null);
+    const render = vi.spyOn(container.documents.supervisionReports, "render");
+
+    const response = await inject("GET", `/api/v1/teaching/supervision-reports/${ID}/pdf`);
+
+    expect(response.statusCode).toBe(404);
+    expect(one).toHaveBeenCalledWith(A_TEACHER, ID);
+    expect(render).not.toHaveBeenCalled();
   });
 });
