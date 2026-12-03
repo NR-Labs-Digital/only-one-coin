@@ -2779,7 +2779,7 @@
         "supervision_reports_what": "Each teacher’s monthly report: a PDF with the written feedback of the classes supervised in the month, one card per supervision and a summary of strengths and areas to work on.",
         "supervision_reports_how": "The month is the class's. The PDF is in Spanish. Download it or e-mail it to each teacher from here.",
         "supervision_report_own_what": "The monthly summary of the feedback from your classes' supervisions, one per month: the same PDF the coordination sent you by e-mail.",
-        "supervision_report_own_how": "It shows up when the coordination sends the month's report. If they remake it, you keep seeing the one you received until they send you the new one.",
+        "supervision_report_own_how": "It shows up when the coordination sends the month's report. If they remake it, you keep seeing the one sent to you until they send you the new one.",
         "supervision_reports_month_open_what": "Reports cover a closed month of classes: the button to generate them shows up once the month ends, Lima time.",
         "supervision_reports_generate_what": "Saves version 1 of the report of every teacher of the month who has none yet. Those who already have a report stay as they are.",
         "supervision_reports_generate_how": "The report is frozen: correcting a supervision afterwards does not change it by itself. That is what Remake is for.",
@@ -3894,7 +3894,7 @@
     },
     "own_supervision_report": {
       "title": "My supervision reports",
-      "subtitle": "The monthly feedback report on your supervised classes, as it reached you by e-mail.",
+      "subtitle": "The monthly feedback report on your supervised classes, the same one sent to you by e-mail.",
       "sent_on": "Sent on {date}",
       "download": "Download",
       "downloading": "Preparing…",

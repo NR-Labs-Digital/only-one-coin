@@ -2779,7 +2779,7 @@
         "supervision_reports_what": "El reporte mensual de cada docente: un PDF con el feedback escrito de las clases supervisadas en el mes, una tarjeta por supervisión y un resumen de fortalezas y aspectos a trabajar.",
         "supervision_reports_how": "El mes es el de la clase. El PDF sale en español. Lo descargas o lo envías por correo a cada docente desde aquí.",
         "supervision_report_own_what": "El resumen mensual del feedback de las supervisiones de tus clases, uno por mes: el mismo PDF que la coordinación te envió por correo.",
-        "supervision_report_own_how": "Aparece cuando la coordinación envía el reporte del mes. Si lo rehace, aquí sigues viendo el que te llegó hasta que te envíen el nuevo.",
+        "supervision_report_own_how": "Aparece cuando la coordinación envía el reporte del mes. Si lo rehace, aquí sigues viendo el que se te envió hasta que te envíen el nuevo.",
         "supervision_reports_month_open_what": "Los reportes son del mes de clases ya cerrado: el botón para generarlos aparece cuando el mes termina en hora de Lima.",
         "supervision_reports_generate_what": "Guarda la versión 1 del reporte de cada docente del mes que todavía no tiene uno. Los que ya tienen reporte quedan como están.",
         "supervision_reports_generate_how": "El reporte queda congelado: corregir una supervisión después no lo cambia solo. Para eso está Rehacer.",
@@ -3894,7 +3894,7 @@
     },
     "own_supervision_report": {
       "title": "Mis reportes de supervisión",
-      "subtitle": "El reporte mensual de feedback de tus clases supervisadas, tal como te llegó por correo.",
+      "subtitle": "El reporte mensual de feedback de tus clases supervisadas, el mismo que se te envió por correo.",
       "sent_on": "Enviado el {date}",
       "download": "Descargar",
       "downloading": "Preparando…",
