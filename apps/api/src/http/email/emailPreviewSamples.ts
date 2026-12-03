@@ -193,6 +193,7 @@ export const EMAIL_PREVIEW_SAMPLES: EmailTemplateVars = {
     answer:
       "Revisamos tu caso con la coordinación académica. El acceso a tu aula ya está habilitado en el portal.\nSi vuelves a tener un problema, escríbenos por WhatsApp.",
   },
+  supervision_report: { recipientName: "Ana", teacherName: "Ana Pérez Rojas", month: "2026-11" },
   portal_credentials: {
     recipientName: "María Fernanda",
     loginEmail: "maria.quispe@gmail.com",
@@ -218,4 +219,5 @@ export const EMAIL_PREVIEW_SAMPLES: EmailTemplateVars = {
 export const EMAIL_PREVIEW_RECIPIENTS = {
   student: "maria.quispe@gmail.com",
   staff: "lucia.ramirez@example.com",
+  teacher: "ana.perez@example.com",
 } as const;

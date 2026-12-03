@@ -431,6 +431,8 @@
         "supervision_report_generated": "Reportes de supervisión generados",
         "supervision_report_regenerated": "Reporte de supervisión rehecho",
         "supervision_report_downloaded": "Reporte de supervisión descargado",
+        "supervision_report_sent": "Reporte de supervisión enviado al docente",
+        "supervision_report_proof_sent": "Prueba de reportes de supervisión enviada",
         "supervision_report_topic_created": "Tema del reporte creado",
         "supervision_report_topic_updated": "Tema del reporte editado",
         "supervision_report_topic_retired": "Tema del reporte retirado",
@@ -996,7 +998,8 @@
       "grade_updated_did_not_sit": "Resultado actualizado a DA",
       "grade_official": "Nota oficial",
       "grade_official_did_not_sit": "Resultado oficial: DA",
-      "complaint_answered": "Respuesta a la hoja de reclamación"
+      "complaint_answered": "Respuesta a la hoja de reclamación",
+      "supervision_report": "Reporte de supervisión al docente"
     },
     "email_trigger": {
       "enrollment_received": "Al recibir los datos de matrícula, después de que el alumno llena el formulario.",
@@ -1034,11 +1037,13 @@
       "grade_updated_did_not_sit": "El docente cambia una nota a DA antes de que el registro sea oficial",
       "grade_official": "La coordinación confirma el registro de notas",
       "grade_official_did_not_sit": "La coordinación confirma el registro con el módulo como DA",
-      "complaint_answered": "Al responder el equipo una hoja del Libro de Reclamaciones."
+      "complaint_answered": "Al responder el equipo una hoja del Libro de Reclamaciones.",
+      "supervision_report": "Al enviar la coordinación de supervisión el reporte mensual del docente, con el PDF adjunto."
     },
     "email_audience": {
       "student": "Alumno",
-      "staff": "Coordinación"
+      "staff": "Coordinación",
+      "teacher": "Docente"
     },
     "email_stage": {
       "submitted": "Matrícula enviada",
@@ -2732,7 +2737,7 @@
     },
     "help": {
         "supervision_reports_what": "El reporte mensual de cada docente: un PDF con el feedback escrito de las clases supervisadas en el mes, una tarjeta por supervisión y un resumen de fortalezas y aspectos a trabajar.",
-        "supervision_reports_how": "El mes es el de la clase. El PDF sale en español y la plataforma no lo envía: lo descargas y se lo mandas al docente.",
+        "supervision_reports_how": "El mes es el de la clase. El PDF sale en español. Lo descargas o lo envías por correo a cada docente desde aquí.",
         "supervision_reports_month_open_what": "Los reportes son del mes de clases ya cerrado: el botón para generarlos aparece cuando el mes termina en hora de Lima.",
         "supervision_reports_generate_what": "Guarda la versión 1 del reporte de cada docente del mes que todavía no tiene uno. Los que ya tienen reporte quedan como están.",
         "supervision_reports_generate_how": "El reporte queda congelado: corregir una supervisión después no lo cambia solo. Para eso está Rehacer.",
@@ -2740,6 +2745,13 @@
         "supervision_reports_supervisions_how": "Una supervisión cuyo texto solo tiene saludos o despedidas no cuenta. Un docente sin ninguna no tiene reporte.",
         "supervision_reports_state_what": "Sin generar: el docente aún no tiene reporte este mes. Generado: el reporte coincide con las supervisiones de hoy. Desactualizado: después de generarlo se corrigió, agregó o eliminó una supervisión.",
         "supervision_reports_state_how": "Descargar imprime siempre la versión actual. Rehacer guarda una versión nueva con lo de hoy; las anteriores se conservan. Cambiar los temas no desactualiza un reporte.",
+        "supervision_reports_send_state_what": "Si el reporte llegó al correo personal del docente. Sin enviar: todavía no salió. Versión nueva o Correo cambiado: se rehízo el reporte o se corrigió el correo después del envío, y puede salir de nuevo. Sin correo personal: complétalo en la ficha.",
+        "supervision_reports_send_state_how": "Después del envío ves lo que dijo el proveedor: En cola, Enviado, Entregado, Rebotado, Bloqueado o No enviado. Si rebotó, fue bloqueado o no salió, aparece Reenviar.",
+        "supervision_reports_off_board_what": "El docente ya salió del cuadro, pero las clases del reporte las dio él: recibe el reporte igual.",
+        "supervision_reports_proof_what": "Te manda a tu propio correo los tres primeros reportes del mes, con el PDF adjunto y el asunto marcado como prueba, para revisarlos antes de enviarlos a los docentes.",
+        "supervision_reports_proof_how": "La prueba no cuenta como envío: los docentes no reciben nada.",
+        "supervision_reports_send_lot_what": "Envía a cada docente, al correo personal de su ficha, su reporte del mes con el PDF adjunto.",
+        "supervision_reports_send_lot_how": "Solo sale lo que nunca se envió a ese correo en esa versión: rehacer el reporte o corregir el correo permite enviarlo de nuevo. Un correo que rebotó se reenvía uno por uno, con Reenviar. El envío no se deshace.",
         "supervision_report_topics_what": "Los temas con los que el resumen del reporte agrupa lo que escribió la supervisora: cada punto toma el primer tema, en orden, cuya palabra clave aparece en él.",
         "supervision_report_topics_how": "Un cambio vale para los reportes que se generen o rehagan desde ahora: los ya generados no cambian.",
         "supervision_report_keywords_what": "Separadas por comas, sin importar mayúsculas ni tildes. Con * al final, la palabra coincide con cualquier palabra que empiece así (puntual* encuentra puntual y puntualidad); sin *, solo con la palabra o frase entera.",
@@ -3769,7 +3781,8 @@
           "assign": "Asignar a las supervisoras las aulas que supervisan",
           "configure": "Editar los bloques de horario, los tipos de incidencia, las reglas de la pirámide de riesgo y del panel de métricas, y los temas del reporte de la supervisión",
           "metrics": "Ver la pirámide de riesgo y el panel de métricas de la supervisión",
-          "reports": "Generar, rehacer y descargar los reportes mensuales de supervisión a docentes"
+          "reports": "Generar, rehacer y descargar los reportes mensuales de supervisión a docentes",
+          "reports_send": "Enviar por correo los reportes mensuales de supervisión a cada docente"
         }
       },
       "new_profile": "Nuevo cargo",
@@ -4612,6 +4625,37 @@
           "regenerate_title": "¿Rehacer el reporte de {name}?",
           "regenerate_body": "Se guardará la versión {version} con las supervisiones de hoy, y será la que se descargue. La versión anterior se conserva.",
           "regenerate_confirm": "Rehacer",
+          "col_send": "Envío",
+          "off_board": "Fuera del cuadro",
+          "send": "Enviar",
+          "resend": "Reenviar",
+          "send_state": {
+            "unsent": "Sin enviar",
+            "new_version": "Versión nueva sin enviar",
+            "email_changed": "Correo cambiado sin enviar",
+            "without_email": "Sin correo personal"
+          },
+          "delivery": {
+            "queued": "En cola",
+            "sent": "Enviado",
+            "delivered": "Entregado",
+            "bounced": "Rebotado",
+            "blocked": "Bloqueado",
+            "failed": "No enviado"
+          },
+          "sent_at": "Versión {version} · intento {attempt} · {date}",
+          "regenerate_already_sent": "Este reporte ya fue enviado al docente: la versión nueva queda sin enviar hasta que la envíes.",
+          "proof": "Enviar prueba a mí",
+          "proof_result": "{count, plural, one {Te enviamos # reporte de prueba.} other {Te enviamos # reportes de prueba.}}",
+          "send_lot": "{count, plural, one {Enviar # reporte del mes} other {Enviar # reportes del mes}}",
+          "send_lot_title": "{count, plural, one {¿Enviar # reporte por correo?} other {¿Enviar # reportes por correo?}}",
+          "send_lot_body": "Cada docente recibe su reporte, con el PDF adjunto, en el correo personal de su ficha. Lo que ya se envió no vuelve a salir.",
+          "send_lot_without_email": "{count, plural, one {# docente no tiene correo personal y queda fuera.} other {# docentes no tienen correo personal y quedan fuera.}}",
+          "send_lot_stale": "{count, plural, one {# reporte está desactualizado y sale como está. Si quieres, rehazlo antes.} other {# reportes están desactualizados y salen como están. Si quieres, rehazlos antes.}}",
+          "send_lot_off_board": "{count, plural, one {# docente ya está fuera del cuadro y también lo recibe.} other {# docentes ya están fuera del cuadro y también lo reciben.}}",
+          "send_lot_confirm": "Enviar",
+          "sending": "Enviando…",
+          "sent_result": "{count, plural, =0 {No había reportes por enviar.} one {Se envió # reporte.} other {Se enviaron # reportes.}}",
           "regenerating": "Rehaciendo…",
           "cancel": "Cancelar",
           "errors": {
@@ -4624,7 +4668,9 @@
             "last_topic": "Debe quedar al menos un tema.",
             "field_invalid": "Revisa el nombre, las palabras clave y el orden.",
             "unavailable": "El generador de PDF no está disponible ahora. Intenta de nuevo en unos minutos.",
-            "failed": "No se pudo completar. Intenta de nuevo."
+            "failed": "No se pudo completar. Intenta de nuevo.",
+            "already_sent": "Este reporte ya se envió a este correo. Solo se puede reenviar si el correo rebotó o no salió.",
+            "teacher_without_email": "El docente no tiene correo personal en su ficha."
           }
         },
         "report_topics": {

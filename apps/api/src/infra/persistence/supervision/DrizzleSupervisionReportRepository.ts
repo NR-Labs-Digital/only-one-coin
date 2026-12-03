@@ -1,7 +1,12 @@
-import { auditLog, supervisionReportTopics, supervisionReports, teachers } from "@ooc/db";
+import { auditLog, outbox, supervisionReportSends, supervisionReportTopics, supervisionReports, teachers } from "@ooc/db";
 import {
   SupervisionReportDataSchema,
+  reportDeliveryOf,
+  supervisionReportEmail,
+  type EmailDeliveryStatus,
   type ISupervisionReportRepository,
+  type MonthReportSend,
+  type ReportTeacherContact,
   type ReportTeacher,
   type ReportTopic,
   type ReportTopicFields,
@@ -9,8 +14,10 @@ import {
   type SupervisionRecord,
   type SupervisionReportData,
 } from "@ooc/domain";
+import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
+import type { OutboxAttachmentRef } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
 import { DrizzleSupervisionRepository } from "./DrizzleSupervisionRepository.js";
 
 /**
@@ -257,6 +264,139 @@ export class DrizzleSupervisionReportRepository implements ISupervisionReportRep
       action: "supervision.report.downloaded",
       targetId: input.report.id,
       metadata: { teacherId: input.report.teacherId, month: input.report.month, version: input.report.version },
+    });
+  }
+
+  // Sending (OOC-177) -------------------------------------------------------------
+
+  async reportById(id: string): Promise<StoredReport | null> {
+    const [row] = await this.db
+      .select({ report: supervisionReports, createdByName })
+      .from(supervisionReports)
+      .where(eq(supervisionReports.id, id))
+      .limit(1);
+    return row ? toReport(row.report, row.createdByName) : null;
+  }
+
+  async teacherContacts(ids: string[]): Promise<ReportTeacherContact[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.db
+      .select({ id: teachers.id, personalEmail: teachers.personalEmail, status: teachers.status })
+      .from(teachers)
+      .where(inArray(teachers.id, ids));
+    return rows.map((row) => ({ teacherId: row.id, personalEmail: row.personalEmail, active: row.status === "active" }));
+  }
+
+  async monthSends(month: string): Promise<MonthReportSend[]> {
+    const rows = await this.db
+      .select({
+        teacherId: supervisionReportSends.teacherId,
+        reportId: supervisionReportSends.reportId,
+        version: supervisionReports.version,
+        recipient: supervisionReportSends.recipient,
+        attempt: supervisionReportSends.attempt,
+        sentAt: supervisionReportSends.createdAt,
+        sentByName: sql<string | null>`(select u."name" from "user" u where u.id = ${supervisionReportSends.sentByUserId})`,
+        status: outbox.status,
+        deliveryStatus: outbox.deliveryStatus,
+      })
+      .from(supervisionReportSends)
+      .innerJoin(supervisionReports, eq(supervisionReports.id, supervisionReportSends.reportId))
+      .innerJoin(outbox, eq(outbox.id, supervisionReportSends.outboxId))
+      .where(eq(supervisionReportSends.month, month));
+    return rows.map(({ status, deliveryStatus, ...row }) => ({
+      ...row,
+      delivery: reportDeliveryOf(status as "pending" | "sent" | "blocked" | "failed", deliveryStatus as EmailDeliveryStatus | null),
+    }));
+  }
+
+  async recordSends(input: {
+    actorId: string;
+    month: string;
+    sends: { report: StoredReport; recipient: string; attempt: number }[];
+    lot: boolean;
+  }): Promise<number> {
+    if (input.sends.length === 0) return 0;
+    return this.db.transaction(async (tx) => {
+      let written = 0;
+      for (const send of input.sends) {
+        const email = supervisionReportEmail({ reportId: send.report.id, data: send.report.data, to: send.recipient, attempt: send.attempt });
+        const attachment: OutboxAttachmentRef = { kind: "supervision_report", reportId: send.report.id };
+        // The dedupe key names version, address and attempt: a second click
+        // finds the row there and writes nothing.
+        const [row] = await tx
+          .insert(outbox)
+          .values({
+            channel: "email",
+            templateKey: email.templateKey,
+            recipient: email.to,
+            locale: email.locale,
+            vars: email.vars,
+            dedupeKey: email.dedupeKey,
+            attachment,
+          })
+          .onConflictDoNothing({ target: outbox.dedupeKey })
+          .returning({ id: outbox.id });
+        if (!row) continue;
+        const [sent] = await tx
+          .insert(supervisionReportSends)
+          .values({
+            reportId: send.report.id,
+            teacherId: send.report.teacherId,
+            month: input.month,
+            recipient: email.to,
+            attempt: send.attempt,
+            outboxId: row.id,
+            sentByUserId: input.actorId,
+          })
+          .returning({ id: supervisionReportSends.id });
+        // Never the address (CLAUDE.md §8): the version and the attempt say which.
+        await tx.insert(auditLog).values({
+          actorId: input.actorId,
+          action: "supervision.report.sent",
+          targetId: send.report.id,
+          metadata: {
+            teacherId: send.report.teacherId,
+            month: input.month,
+            version: send.report.version,
+            attempt: send.attempt,
+            lot: input.lot,
+            sendId: sent!.id,
+          },
+        });
+        written++;
+      }
+      return written;
+    });
+  }
+
+  async recordProof(input: { actorId: string; month: string; to: string; reports: StoredReport[] }): Promise<number> {
+    if (input.reports.length === 0) return 0;
+    return this.db.transaction(async (tx) => {
+      await tx.insert(outbox).values(
+        input.reports.map((report) => {
+          const email = supervisionReportEmail({ reportId: report.id, data: report.data, to: input.to, attempt: 1 });
+          const attachment: OutboxAttachmentRef = { kind: "supervision_report", reportId: report.id };
+          return {
+            channel: "email",
+            templateKey: email.templateKey,
+            recipient: email.to,
+            locale: email.locale,
+            vars: email.vars,
+            // Every proof is its own message: asking twice sends twice.
+            dedupeKey: `supervision_report_proof:${randomUUID()}`,
+            isProof: true,
+            attachment,
+          };
+        }),
+      );
+      await tx.insert(auditLog).values({
+        actorId: input.actorId,
+        action: "supervision.report.proof_sent",
+        targetId: "supervision_reports",
+        metadata: { month: input.month, count: input.reports.length },
+      });
+      return input.reports.length;
     });
   }
 }

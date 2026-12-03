@@ -307,6 +307,14 @@ describe("application role (GRANT layer)", () => {
     expect(await answerTo(deleteFrom("supervision_reports"))).toBe(DENIED_BY_GRANT);
   });
 
+  it("refuses UPDATE on supervision_report_sends", async () => {
+    expect(await answerTo(`update supervision_report_sends set month = month where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses DELETE on supervision_report_sends", async () => {
+    expect(await answerTo(deleteFrom("supervision_report_sends"))).toBe(DENIED_BY_GRANT);
+  });
+
   it("refuses TRUNCATE on audit_log", async () => {
     expect(await answerTo("truncate audit_log")).toBe(DENIED_BY_GRANT);
   });
@@ -581,9 +589,23 @@ describe("table owner (TRIGGER layer)", () => {
     expect(await answerTo(deleteFrom("supervision_reports"))).toBe(DENIED_BY_TRIGGER);
   });
 
-  // Nothing points to supervision_reports, so the trigger is what refuses.
+  // supervision_report_sends points to the report, so a plain TRUNCATE stops
+  // at the foreign key; the cascade is what reaches the trigger.
   it("blocks TRUNCATE on supervision_reports", async () => {
-    expect(await answerTo("truncate supervision_reports")).toBe(DENIED_BY_TRIGGER);
+    expect(await answerTo("truncate supervision_reports cascade")).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses UPDATE on supervision_report_sends", async () => {
+    expect(await answerTo(`update supervision_report_sends set month = month where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses DELETE on supervision_report_sends", async () => {
+    expect(await answerTo(deleteFrom("supervision_report_sends"))).toBe(DENIED_BY_TRIGGER);
+  });
+
+  // Nothing points to supervision_report_sends, so the trigger is what refuses.
+  it("blocks TRUNCATE on supervision_report_sends", async () => {
+    expect(await answerTo("truncate supervision_report_sends")).toBe(DENIED_BY_TRIGGER);
   });
 
   // supervision_risk_results points to the month, so a plain TRUNCATE stops at

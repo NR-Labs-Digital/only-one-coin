@@ -142,6 +142,9 @@ import {
   createReportTopicRoute,
   downloadSupervisionReportRoute,
   generateSupervisionReportsRoute,
+  sendSupervisionReportProofRoute,
+  sendSupervisionReportRoute,
+  sendSupervisionReportsRoute,
   listReportTopicsRoute,
   listSupervisionReportsRoute,
   regenerateSupervisionReportRoute,
@@ -474,6 +477,10 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(generateSupervisionReportsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(regenerateSupervisionReportRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(downloadSupervisionReportRoute);
+        // Sending them by e-mail (OOC-177).
+        instance.withTypeProvider<ZodTypeProvider>().route(sendSupervisionReportsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(sendSupervisionReportRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(sendSupervisionReportProofRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listReportTopicsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(createReportTopicRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateReportTopicRoute);

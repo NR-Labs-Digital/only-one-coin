@@ -109,6 +109,13 @@ function placeholderValues(
       const date = new Date(value);
       if (Number.isNaN(date.getTime())) throw new TemplateRenderError(`Var "${name}" is not a date`);
       values[name] = new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: TIME_ZONE }).format(date);
+    } else if (name === "month" && typeof value === "string") {
+      // A month of classes (YYYY-MM): "noviembre de 2026", read in UTC on the
+      // 1st so no time zone moves it to the month before.
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) throw new TemplateRenderError(`Var "${name}" is not a month`);
+      values.month = new Intl.DateTimeFormat(intlLocale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+        new Date(`${value}-01T00:00:00Z`),
+      );
     } else if ((name === "grade" || name === "passingGrade") && typeof value === "number") {
       // A grade as typed, up to two decimals, in the reader's convention (13.5 / 13,5).
       values[name] = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2 }).format(value);

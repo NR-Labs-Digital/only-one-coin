@@ -7,7 +7,15 @@ export type OutgoingEmail = Omit<EmailNotification, "dedupeKey"> & {
   /** The words to write it with (OOC-60): a version published in the
    * backoffice, or a draft's for a proof. Absent, the repository's. */
   copy?: EmailCopy;
+  /** Files sent with the e-mail (OOC-177), built by the worker at send time —
+   * never stored. */
+  attachments?: EmailAttachment[];
 };
+
+export interface EmailAttachment {
+  fileName: string;
+  content: Uint8Array;
+}
 
 /**
  * The only thing the rest of the platform knows about e-mail delivery

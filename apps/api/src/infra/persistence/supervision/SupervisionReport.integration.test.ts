@@ -5,7 +5,9 @@ import {
   classGroupModules,
   classGroups,
   courses,
+  outbox,
   supervisionAssignments,
+  supervisionReportSends,
   supervisionReports,
   supervisions,
   teachers,
@@ -220,6 +222,68 @@ describe("DrizzleSupervisionReportRepository", () => {
       await expect(new RetireReportTopicUseCase(repo).run({ actorId: MARIA, id: topics[0]!.id })).rejects.toBeInstanceOf(
         SupervisionReportTopicLastError,
       );
+    });
+  });
+
+  it("records each send with its outbox row carrying the PDF as a reference, once per attempt (OOC-177)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      await tx.update(teachers).set({ personalEmail: "Ana.Personal@mail.com", status: "inactive" }).where(eq(teachers.id, ANA));
+      const repo = new DrizzleSupervisionReportRepository(tx);
+      await repo.insertFirstVersions({ actorId: MARIA, month: "2026-11", reports: [{ teacherId: ANA, data: data("2026-11"), inputKey: "k" }] });
+      const report = (await repo.latestReport(ANA, "2026-11"))!;
+
+      expect(await repo.teacherContacts([ANA])).toEqual([{ teacherId: ANA, personalEmail: "Ana.Personal@mail.com", active: false }]);
+      expect(await repo.reportById(report.id)).toMatchObject({ id: report.id, version: 1 });
+
+      const send = { report, recipient: "Ana.Personal@mail.com", attempt: 1 };
+      expect(await repo.recordSends({ actorId: MARIA, month: "2026-11", sends: [send], lot: true })).toBe(1);
+      // A second click with the same attempt, in another case: nothing new.
+      expect(
+        await repo.recordSends({ actorId: MARIA, month: "2026-11", sends: [{ ...send, recipient: "ana.personal@MAIL.com" }], lot: true }),
+      ).toBe(0);
+
+      const rows = await tx.select().from(supervisionReportSends).where(eq(supervisionReportSends.teacherId, ANA));
+      expect(rows).toHaveLength(1);
+      const [row] = await tx.select().from(outbox).where(eq(outbox.id, rows[0]!.outboxId));
+      expect(row).toMatchObject({
+        templateKey: "supervision_report",
+        recipient: "Ana.Personal@mail.com",
+        locale: "es-PE",
+        isProof: false,
+        pushStatus: null,
+        attachment: { kind: "supervision_report", reportId: report.id },
+        dedupeKey: `supervision_report:${report.id}:ana.personal@mail.com:1`,
+      });
+
+      const [sent] = await repo.monthSends("2026-11");
+      expect(sent).toMatchObject({ teacherId: ANA, reportId: report.id, version: 1, attempt: 1, delivery: "queued", sentByName: "María Coordinadora" });
+      await tx.update(outbox).set({ status: "sent", deliveryStatus: "hard_bounced" }).where(eq(outbox.id, rows[0]!.outboxId));
+      expect((await repo.monthSends("2026-11"))[0]!.delivery).toBe("bounced");
+      expect(await repo.recordSends({ actorId: MARIA, month: "2026-11", sends: [{ ...send, attempt: 2 }], lot: false })).toBe(1);
+      expect((await repo.monthSends("2026-11")).map((s) => s.attempt).sort()).toEqual([1, 2]);
+
+      const entries = await auditOf(tx, "supervision.report.sent");
+      expect(entries).toHaveLength(2);
+      expect(entries[0]!.metadata).toMatchObject({ teacherId: ANA, month: "2026-11", version: 1, attempt: 1, lot: true });
+      expect(JSON.stringify(entries).toLowerCase()).not.toContain("ana.personal");
+    });
+  });
+
+  it("writes proofs to the outbox only, marked, each with its own key (OOC-177)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionReportRepository(tx);
+      await repo.insertFirstVersions({ actorId: MARIA, month: "2026-11", reports: [{ teacherId: ANA, data: data("2026-11"), inputKey: "k" }] });
+      const report = (await repo.latestReport(ANA, "2026-11"))!;
+      expect(await repo.recordProof({ actorId: MARIA, month: "2026-11", to: "coord@ooc.pe", reports: [report] })).toBe(1);
+      expect(await repo.recordProof({ actorId: MARIA, month: "2026-11", to: "coord@ooc.pe", reports: [report] })).toBe(1);
+      const proofs = await tx.select().from(outbox).where(eq(outbox.recipient, "coord@ooc.pe"));
+      expect(proofs).toHaveLength(2);
+      expect(proofs[0]).toMatchObject({ isProof: true, attachment: { kind: "supervision_report", reportId: report.id } });
+      expect(await tx.select().from(supervisionReportSends)).toHaveLength(0);
+      const [entry] = await auditOf(tx, "supervision.report.proof_sent");
+      expect(entry!.metadata).toEqual({ month: "2026-11", count: 1 });
     });
   });
 });

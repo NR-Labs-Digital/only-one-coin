@@ -22,10 +22,11 @@ export type EmailStage = (typeof EMAIL_STAGES)[number];
 
 /**
  * Who the template is written to. `staff` is internal: nobody outside the
- * institution receives it. A minor's guardian gets a copy of the enrollment
+ * institution receives it. `teacher` goes to a teacher's personal e-mail
+ * (OOC-177), never to a student. A minor's guardian gets a copy of the enrollment
  * e-mails (`enrollmentRecipients`), but none is written to the guardian.
  */
-export const EMAIL_AUDIENCES = ["student", "staff"] as const;
+export const EMAIL_AUDIENCES = ["student", "staff", "teacher"] as const;
 
 export type EmailAudience = (typeof EMAIL_AUDIENCES)[number];
 
@@ -111,6 +112,9 @@ export const EMAIL_CATALOG = {
   complaint_answered: { audience: "student", stage: null, conditional: false, emitted: true },
   email_verification_code: { audience: "student", stage: null, conditional: false, emitted: true },
   portal_password_reset: { audience: "student", stage: null, conditional: true, emitted: true },
+  /* The monthly supervision report (OOC-177), the PDF attached, to the
+     teacher's personal e-mail — sent by the supervision coordination. */
+  supervision_report: { audience: "teacher", stage: null, conditional: false, emitted: true },
   staff_invite: { audience: "staff", stage: null, conditional: false, emitted: true },
   staff_password_reset: { audience: "staff", stage: null, conditional: true, emitted: true },
   staff_mfa_code: { audience: "staff", stage: null, conditional: false, emitted: true },

@@ -149,6 +149,14 @@
       ],
       "action": "Create a new password"
     },
+    "supervision_report": {
+      "subject": "Supervision report · {teacherName} · {month}",
+      "preheader": "Your feedback on the classes supervised in {month}.",
+      "paragraphs": [
+        "Attached, as a PDF, is the feedback report on the classes the supervision team observed in {month}.",
+        "Thank you for your dedication to your students. Supervision Team · Only One Coin."
+      ]
+    },
     "staff_invite": {
       "subject": "You were invited to the Only One Coin panel",
       "preheader": "Create your password to sign in. The link is valid for seven days.",

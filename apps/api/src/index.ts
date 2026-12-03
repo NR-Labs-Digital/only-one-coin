@@ -106,6 +106,7 @@ const sendEmailWorker = startSendEmailWorker(connection, logger, {
   store: notifications.outbox,
   provider: notifications.provider,
   wording: notifications.wording,
+  attachments: notifications.attachments,
 });
 // Push (OOC-51): the same outbox rows, a second way, only with the VAPID
 // secrets set. Without them the relay never offers a push.

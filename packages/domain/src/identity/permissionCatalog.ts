@@ -182,6 +182,8 @@ export const PERMISSION_CATALOG = [
   // The monthly teacher reports (OOC-174): generate, remake and download. Feedback text,
   // not metrics, so the analyst stays out. Their themes are edited with `configure`.
   { key: "supervision.reports", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  // Sending those reports to each teacher's personal e-mail, with the PDF attached (OOC-177).
+  { key: "supervision.reports_send", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
   // Supervision settings: time blocks (OOC-172), incident types (OOC-173) the risk pyramid rules (OOC-214) and the report themes (OOC-174).
   { key: "supervision.configure", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
 

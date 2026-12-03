@@ -9,7 +9,11 @@ import {
 } from "@ooc/notifications";
 import { describe, expect, it, vi } from "vitest";
 import type { IOutboxStore, OutboxEmailRow } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
-import { deliverOutboxEmail, type PublishedEmailWording } from "@/workers/deliverOutboxEmail.js";
+import { deliverOutboxEmail, type OutboxAttachmentResolver, type PublishedEmailWording } from "@/workers/deliverOutboxEmail.js";
+import { DocumentRenderUnavailableError } from "@/documents/DocumentPreviewService.js";
+import { SupervisionReportAttachmentResolver } from "@/documents/supervisionReport/SupervisionReportAttachmentResolver.js";
+import type { SupervisionReportPdf } from "@/documents/supervisionReport/SupervisionReportPdf.js";
+import type { StoredReport } from "@ooc/domain";
 import type { EmailCopy, EmailTemplateContent } from "@ooc/domain";
 
 /**
@@ -167,6 +171,17 @@ describe("BrevoNotificationProvider", () => {
     expect(body.tags).toEqual(["payment_rejected"]);
   });
 
+  it("posts attachments base64-encoded, and no attachment key without them (OOC-177)", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(jsonResponse(201, { messageId: "<abc@smtp>" }));
+    const provider = new BrevoNotificationProvider({ ...config, fetch });
+
+    await provider.sendEmail({ ...AN_EMAIL, attachments: [{ fileName: "r.pdf", content: new Uint8Array([1, 2, 3]) }] });
+    await provider.sendEmail(AN_EMAIL);
+
+    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string).attachment).toEqual([{ name: "r.pdf", content: "AQID" }]);
+    expect(JSON.parse(fetch.mock.calls[1]![1]!.body as string)).not.toHaveProperty("attachment");
+  });
+
   it("classifies 5xx and 429 as retryable, keeping only Brevo's error code", async () => {
     for (const status of [429, 500, 503]) {
       const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
@@ -232,6 +247,7 @@ function pendingRow(): OutboxEmailRow {
     attempts: 0,
     isProof: false,
     templateCopy: null,
+    attachment: null,
   };
 }
 
@@ -350,5 +366,103 @@ describe("deliverOutboxEmail", () => {
       deliverOutboxEmail("id", { store: last, provider: failingWith(transient), isFinalAttempt: true, wording: NO_WORDING }),
     ).resolves.toBe("failed");
     expect(last.calls).toEqual(["attempt:brevo_http_503:final"]);
+  });
+});
+
+describe("deliverOutboxEmail with an attachment (OOC-177)", () => {
+  const REF = { kind: "supervision_report", reportId: "report-1" } as const;
+  const FILE = { fileName: "reporte.pdf", content: new Uint8Array([7]) };
+  const attachedRow = (): OutboxEmailRow => ({ ...pendingRow(), attachment: REF });
+  const resolverOf = (resolve: OutboxAttachmentResolver["resolve"]): OutboxAttachmentResolver => ({ resolve });
+
+  it("sends the resolved file with the e-mail", async () => {
+    const store = new FakeOutboxStore(attachedRow());
+    const provider = new RecordingProvider();
+    const attachments = resolverOf(vi.fn().mockResolvedValue(FILE));
+
+    await expect(
+      deliverOutboxEmail("id", { store, provider, isFinalAttempt: false, wording: NO_WORDING, attachments }),
+    ).resolves.toBe("sent");
+    expect(provider.sent[0]!.attachments).toEqual([FILE]);
+    expect(attachments.resolve).toHaveBeenCalledWith(REF);
+  });
+
+  it("fails for good when the reference points at nothing, never sending without the file", async () => {
+    const store = new FakeOutboxStore(attachedRow());
+    const provider = new RecordingProvider();
+
+    await expect(
+      deliverOutboxEmail("id", { store, provider, isFinalAttempt: false, wording: NO_WORDING, attachments: resolverOf(() => Promise.resolve(null)) }),
+    ).resolves.toBe("failed");
+    expect(provider.sent).toHaveLength(0);
+    expect(store.calls).toEqual(["attempt:attachment_missing:final"]);
+  });
+
+  it("retries when the PDF cannot be rendered now, and fails the row on the last attempt", async () => {
+    const down = () => Promise.reject(new DocumentRenderUnavailableError(new Error("weasyprint")));
+    const retrying = new FakeOutboxStore(attachedRow());
+    const provider = new RecordingProvider();
+
+    await expect(
+      deliverOutboxEmail("id", { store: retrying, provider, isFinalAttempt: false, wording: NO_WORDING, attachments: resolverOf(down) }),
+    ).rejects.toBeInstanceOf(DocumentRenderUnavailableError);
+    expect(retrying.calls).toEqual(["attempt:attachment_render:retry"]);
+
+    const last = new FakeOutboxStore(attachedRow());
+    await expect(
+      deliverOutboxEmail("id", { store: last, provider, isFinalAttempt: true, wording: NO_WORDING, attachments: resolverOf(down) }),
+    ).resolves.toBe("failed");
+    expect(last.calls).toEqual(["attempt:attachment_render:final"]);
+    expect(provider.sent).toHaveLength(0);
+  });
+
+  it("never asks for an attachment for a row without one", async () => {
+    const resolve = vi.fn();
+    await deliverOutboxEmail("id", {
+      store: new FakeOutboxStore(pendingRow()),
+      provider: new RecordingProvider(),
+      isFinalAttempt: false,
+      wording: NO_WORDING,
+      attachments: resolverOf(resolve),
+    });
+    expect(resolve).not.toHaveBeenCalled();
+  });
+});
+
+describe("SupervisionReportAttachmentResolver (OOC-177)", () => {
+  const report = { id: "report-1", data: { teacherName: "Ana" } } as unknown as StoredReport;
+
+  it("renders one PDF at a time", async () => {
+    const order: string[] = [];
+    let releaseFirst!: () => void;
+    const first = new Promise<void>((resolve) => (releaseFirst = resolve));
+    let calls = 0;
+    const pdf = {
+      render: async () => {
+        const n = ++calls;
+        order.push(`start:${n}`);
+        if (n === 1) await first;
+        order.push(`end:${n}`);
+        return { pdf: new Uint8Array([n]), fileName: `r${n}.pdf` };
+      },
+    } as unknown as SupervisionReportPdf;
+    const resolver = new SupervisionReportAttachmentResolver({ reportById: () => Promise.resolve(report) }, pdf);
+
+    const a = resolver.resolve({ kind: "supervision_report", reportId: "report-1" });
+    const b = resolver.resolve({ kind: "supervision_report", reportId: "report-1" });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual(["start:1"]);
+    releaseFirst();
+    await expect(Promise.all([a, b])).resolves.toEqual([
+      { fileName: "r1.pdf", content: new Uint8Array([1]) },
+      { fileName: "r2.pdf", content: new Uint8Array([2]) },
+    ]);
+    expect(order).toEqual(["start:1", "end:1", "start:2", "end:2"]);
+  });
+
+  it("answers null for a report that does not exist", async () => {
+    const pdf = { render: vi.fn() } as unknown as SupervisionReportPdf;
+    const resolver = new SupervisionReportAttachmentResolver({ reportById: () => Promise.resolve(null) }, pdf);
+    await expect(resolver.resolve({ kind: "supervision_report", reportId: "gone" })).resolves.toBeNull();
   });
 });

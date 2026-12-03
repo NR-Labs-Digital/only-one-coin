@@ -64,6 +64,35 @@ export async function downloadSupervisionReport(teacherId: string, month: string
   }
 }
 
+/** E-mails the current report of every teacher not yet sent at their current address (OOC-177). */
+export function sendSupervisionReports(month: string): Promise<Result<{ sent: number; withoutEmail: number; stale: number }>> {
+  return send('supervision/reports/send', 'POST', { month }, async (response) => {
+    const body = (await response.json().catch(() => null)) as { sent?: number; withoutEmail?: number; stale?: number } | null
+    return { sent: body?.sent ?? 0, withoutEmail: body?.withoutEmail ?? 0, stale: body?.stale ?? 0 }
+  })
+}
+
+/** E-mails one teacher's current report: a first send, or one more attempt after a bounce. */
+export function sendSupervisionReport(teacherId: string, month: string): Promise<Result<{ attempt: number }>> {
+  return send(
+    `supervision/reports/${encodeURIComponent(teacherId)}/${encodeURIComponent(month)}/send`,
+    'POST',
+    undefined,
+    async (response) => {
+      const body = (await response.json().catch(() => null)) as { attempt?: number } | null
+      return { attempt: body?.attempt ?? 1 }
+    },
+  )
+}
+
+/** The month's first three reports to the session's own e-mail, marked as a proof. */
+export function sendSupervisionReportProof(month: string): Promise<Result<{ sent: number }>> {
+  return send('supervision/reports/proof', 'POST', { month }, async (response) => {
+    const body = (await response.json().catch(() => null)) as { sent?: number } | null
+    return { sent: body?.sent ?? 0 }
+  })
+}
+
 export function createReportTopic(body: ReportTopicBody): Promise<Result> {
   return send('supervision/report-topics', 'POST', body, async () => ({}))
 }
