@@ -12,15 +12,18 @@ import { ClassDoors } from '@/components/docente/class-doors'
 import { ClassWhenLabel } from '@/components/docente/class-when'
 import { OwnGradeRegisters } from './own-grade-registers'
 import { OwnGradeRecords } from './own-grade-records'
+import { OwnSupervisionReports } from './own-supervision-reports'
 import { OwnClassroomAccess } from './own-classroom-access'
 import { WeekStrip } from './week-strip'
 import { listOwnGradeRecords } from '@/lib/grade-records/server'
+import { listOwnSupervisionReports } from '@/lib/supervision-reports/own'
 
 /**
  * The home a teacher gets — the class-day screen (redesign of 30/11/2026).
  * It opens on the class happening now or the next one, with the Meet as the
  * main button, then the week, then what has a deadline: the grade registers
- * still open (OOC-170) and the actas (OOC-176).
+ * still open (OOC-170), the actas (OOC-176) and the monthly supervision
+ * reports sent to them (OOC-178).
  *
  * Read from `/teaching/class-groups`, `/teaching/grade-registers` and the
  * actas, all scoped by the session in the API (CLAUDE.md §8). "Today" and
@@ -33,7 +36,10 @@ export async function TeacherHome({
   today,
   nowMinutes,
   classLinks,
+  supervisionReports,
 }: {
+  /** `teacher.supervision_reports`: draws "Mis reportes de supervisión" (OOC-178). */
+  supervisionReports: boolean
   /** `teacher.class_links`: the Meet, Classroom and material doors. */
   classLinks: boolean
   staff: StaffUser
@@ -46,10 +52,11 @@ export async function TeacherHome({
   nowMinutes: number
 }) {
   const t = await getTranslations('bo')
-  const [classGroups, registers, records] = await Promise.all([
+  const [classGroups, registers, records, reports] = await Promise.all([
     listOwnClassGroups(),
     listOwnGradeRegisters(),
     listOwnGradeRecords(),
+    supervisionReports ? listOwnSupervisionReports() : Promise.resolve([]),
   ])
 
   /* The teacher's own Classroom login (OOC-196) sits by the greeting: it is
@@ -86,6 +93,7 @@ export async function TeacherHome({
     <>
       <OwnGradeRegisters registers={registers} locale={locale} />
       <OwnGradeRecords records={records} locale={locale} />
+      <OwnSupervisionReports reports={reports} locale={locale} />
     </>
   )
 

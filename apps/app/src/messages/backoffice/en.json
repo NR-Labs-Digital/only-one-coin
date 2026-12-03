@@ -2778,6 +2778,8 @@
         "intensive_how": "Only counts on a course with an assessment scheme. Like the scheme, it is fixed once a grade is posted by exam.",
         "supervision_reports_what": "Each teacher’s monthly report: a PDF with the written feedback of the classes supervised in the month, one card per supervision and a summary of strengths and areas to work on.",
         "supervision_reports_how": "The month is the class's. The PDF is in Spanish. Download it or e-mail it to each teacher from here.",
+        "supervision_report_own_what": "The monthly summary of the feedback from your classes' supervisions, one per month: the same PDF the coordination sent you by e-mail.",
+        "supervision_report_own_how": "It shows up when the coordination sends the month's report. If they remake it, you keep seeing the one you received until they send you the new one.",
         "supervision_reports_month_open_what": "Reports cover a closed month of classes: the button to generate them shows up once the month ends, Lima time.",
         "supervision_reports_generate_what": "Saves version 1 of the report of every teacher of the month who has none yet. Those who already have a report stay as they are.",
         "supervision_reports_generate_how": "The report is frozen: correcting a supervision afterwards does not change it by itself. That is what Remake is for.",
@@ -3774,7 +3776,8 @@
           "own_class_groups": "See their own class groups and students",
           "own_grades": "Post and submit the grades of their own class groups",
           "onboarding": "Complete their own file on first sign-in",
-          "own_classroom_access": "See their own Classroom login"
+          "own_classroom_access": "See their own Classroom login",
+          "own_feedback": "See their own supervision reports"
         },
         "teachers": {
           "view": "See the teacher roster",
@@ -3888,6 +3891,16 @@
       "access_partly": "partly",
       "access_detail": "{count} of {total, plural, one {# action} other {# actions}} · details",
       "access_intro": "Each area has two switches: View and Edit."
+    },
+    "own_supervision_report": {
+      "title": "My supervision reports",
+      "subtitle": "The monthly feedback report on your supervised classes, as it reached you by e-mail.",
+      "sent_on": "Sent on {date}",
+      "download": "Download",
+      "downloading": "Preparing…",
+      "load_error": "Your supervision reports could not be loaded.",
+      "failure_unavailable": "The PDF is not available right now. Try again in a few minutes.",
+      "failure_generic": "The report could not be downloaded."
     },
     "grade_record": {
       "title": "Grade records",

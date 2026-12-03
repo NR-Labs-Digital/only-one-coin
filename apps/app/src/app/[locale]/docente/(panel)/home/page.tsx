@@ -17,6 +17,7 @@ export default async function TeacherHomePage({
   const staff = await getTeacherSession()
   /* Today and now in Lima, read here so server and browser agree (`lib/docente/schedule.ts`). */
   const now = isoToLimaDateTime(new Date().toISOString())
+  const teacherFlags = await getFeatureFlags('teacher')
   return (
     <TeacherHome
       staff={staff}
@@ -24,7 +25,8 @@ export default async function TeacherHomePage({
       classroomAccess={await isFeatureEnabled('backoffice.classroom_accounts')}
       today={now.slice(0, 10)}
       nowMinutes={toMinutes(now.slice(11, 16))}
-      classLinks={(await getFeatureFlags('teacher'))['teacher.class_links']}
+      classLinks={teacherFlags['teacher.class_links']}
+      supervisionReports={teacherFlags['teacher.supervision_reports']}
     />
   )
 }
