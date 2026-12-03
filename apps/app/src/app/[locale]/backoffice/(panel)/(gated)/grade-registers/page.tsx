@@ -122,11 +122,13 @@ export default async function GradeRegistersPage({
     <div className="flex flex-col gap-5">
       <PageHeader title={t('nav.academic')} />
       <AcademicTabs />
-      <p className="text-sm text-muted-foreground">
-        {t('grade_register.list_intro', {
-          hours: result?.submissionHours ?? 48,
-        })}
-      </p>
+      {/* The hours come from the settings the API read; a failed read shows the
+          error state below, never a made-up number (CLAUDE.md §5). */}
+      {result !== null && (
+        <p className="text-sm text-muted-foreground">
+          {t('grade_register.list_intro', { hours: result.submissionHours })}
+        </p>
+      )}
 
       <form method="get" className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
