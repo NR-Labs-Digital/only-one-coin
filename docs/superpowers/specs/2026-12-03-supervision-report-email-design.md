@@ -1,6 +1,6 @@
 # Envio do reporte de supervisão por e-mail (OOC-177) — design
 
-Data: 03/12/2026 · Estado: desenho, a aprovar (decisões de 03/12/2026 com o Miguel) · Ticket: [OOC-177](https://nr-hub.fly.dev/w/software-house/issues/OOC-177) · Fase: Módulo de Supervisión
+Data: 03/12/2026 · Estado: construído (03/12/2026, decisões com o Miguel — a confirmar com o dono) · Ticket: [OOC-177](https://nr-hub.fly.dev/w/software-house/issues/OOC-177) · Fase: Módulo de Supervisión
 
 Constrói sobre os reportes mensais (OOC-174, `2026-12-02-supervision-teacher-reports-design.md`): o reporte já existe congelado por versão em `supervision_reports`, com PDF montado na hora pelo WeasyPrint. Tudo atrás da flag `backoffice.supervision`, desligada em produção.
 
