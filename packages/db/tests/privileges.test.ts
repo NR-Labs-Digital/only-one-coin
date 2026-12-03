@@ -273,6 +273,16 @@ describe("application role (GRANT layer)", () => {
     expect(await answerTo(deleteFrom("supervision_forms"))).toBe(DENIED_BY_GRANT);
   });
 
+  // An assessment scheme (OOC-181) is what every grade computed with it points
+  // to: never rewritten.
+  it("refuses UPDATE on assessment_schemes", async () => {
+    expect(await answerTo(`update assessment_schemes set name = name where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses DELETE on assessment_schemes", async () => {
+    expect(await answerTo(deleteFrom("assessment_schemes"))).toBe(DENIED_BY_GRANT);
+  });
+
   // The risk pyramid's adjustments, closed months and their frozen results
   // (OOC-214): a closed month is a record, never rewritten.
   it("refuses UPDATE on supervision_risk_adjustments", async () => {
@@ -555,6 +565,19 @@ describe("table owner (TRIGGER layer)", () => {
   // the cascade is what reaches the trigger.
   it("blocks TRUNCATE on supervision_forms", async () => {
     expect(await answerTo("truncate supervision_forms cascade")).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses UPDATE on assessment_schemes", async () => {
+    expect(await answerTo(`update assessment_schemes set name = name where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses DELETE on assessment_schemes", async () => {
+    expect(await answerTo(deleteFrom("assessment_schemes"))).toBe(DENIED_BY_TRIGGER);
+  });
+
+  // courses and grades point to it, so the cascade is what reaches the trigger.
+  it("blocks TRUNCATE on assessment_schemes", async () => {
+    expect(await answerTo("truncate assessment_schemes cascade")).toBe(DENIED_BY_TRIGGER);
   });
 
   it("refuses UPDATE on supervision_risk_adjustments", async () => {
