@@ -19,4 +19,6 @@ export interface ICourseRepository {
   update(course: Course): Promise<Course>;
   /** The live course linked to that landing page, if any — retired ones let go of it. */
   findLiveByLandingKey(key: LandingCourseKey): Promise<Course | null>;
+  /** Whether any class group of the course has a grade posted by exam (OOC-181) — it fixes the scheme. */
+  hasExamGrades(courseId: string): Promise<boolean>;
 }

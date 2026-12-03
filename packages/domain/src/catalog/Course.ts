@@ -105,6 +105,13 @@ export const CoursePropsSchema = SoftDeletableModelPropsSchema.extend({
    * otherwise — hence the default.
    */
   allowsEnrollmentTransfer: z.boolean().default(true),
+  /**
+   * How the module's grade is made (OOC-181): an assessment scheme's exams,
+   * summed; null = a single final grade, typed (OOC-38).
+   */
+  assessmentSchemeId: z.string().uuid().nullable().default(null),
+  /** Intensive groups never get DA: an exam not sat is worth 0 (OOC-181). */
+  intensive: z.boolean().default(false),
   landingKey: LandingCourseKeySchema.nullable(),
 });
 
@@ -123,6 +130,8 @@ export const CourseOptionsSchema = z.object({
   allowsFreeze: z.boolean(),
   allowsTransfer: z.boolean(),
   allowsEnrollmentTransfer: z.boolean(),
+  assessmentSchemeId: z.string().uuid().nullable(),
+  intensive: z.boolean(),
 });
 
 /**
@@ -156,6 +165,8 @@ export class Course extends SoftDeletableModel {
   public allowsFreeze: boolean;
   public allowsTransfer: boolean;
   public allowsEnrollmentTransfer: boolean;
+  public assessmentSchemeId: string | null;
+  public intensive: boolean;
   public landingKey: LandingCourseKey | null;
 
   constructor(props: CourseProps) {
@@ -173,6 +184,8 @@ export class Course extends SoftDeletableModel {
     this.allowsFreeze = props.allowsFreeze;
     this.allowsTransfer = props.allowsTransfer;
     this.allowsEnrollmentTransfer = props.allowsEnrollmentTransfer;
+    this.assessmentSchemeId = props.assessmentSchemeId;
+    this.intensive = props.intensive;
     this.landingKey = props.landingKey;
   }
 

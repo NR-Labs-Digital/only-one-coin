@@ -4,6 +4,7 @@ import { gradeEmails } from "../notification/gradeEmails.js";
 import type { IPlatformSettingsRepository } from "../platform/ports/IPlatformSettingsRepository.js";
 import { ConflictError } from "../shared/base/errors/ConflictError.js";
 import { UnableToProcessEntryError } from "../shared/base/errors/UnableToProcessEntryError.js";
+import { resolveGradeInput, type GradeInput, type IAssessmentSchemeRepository } from "./assessment.js";
 import { isValidScore, type GradeEntry, type IGradeRepository, type RecordGradesResult } from "./Grade.js";
 
 /**
@@ -16,6 +17,13 @@ export const GRADING_OPEN: ReadonlySet<ClassGroupStatus> = new Set(["in_progress
 export interface GradePostingDeps {
   grades: IGradeRepository;
   settings: IPlatformSettingsRepository;
+  assessments: IAssessmentSchemeRepository;
+}
+
+/** One seat's grade as sent: the final grade, or the exams (OOC-181). */
+export interface GradeEntryInput {
+  enrollmentId: string;
+  input: GradeInput;
 }
 
 /**
@@ -62,7 +70,7 @@ export async function postGrades(
   deps: GradePostingDeps,
   group: GradingScope,
   actorId: string,
-  entries: GradeEntry[],
+  inputs: GradeEntryInput[],
   byTeacher: boolean,
 ): Promise<RecordGradesResult> {
   if (!GRADING_OPEN.has(group.status)) {
@@ -72,9 +80,18 @@ export async function postGrades(
     });
   }
 
-  if (entries.length === 0) {
+  if (inputs.length === 0) {
     throw new UnableToProcessEntryError({ reason: "teaching.no_grades", message: "Nothing to post." });
   }
+
+  // How the course grades today (OOC-181): by exam with a scheme, by a
+  // single final grade without. The exams' final grade is computed here, the
+  // same function the sheet runs on screen.
+  const assessment = await deps.assessments.ofClassGroup(group.classGroupId);
+  const entries: GradeEntry[] = inputs.map((entry) => ({
+    enrollmentId: entry.enrollmentId,
+    ...resolveGradeInput(assessment, entry.input),
+  }));
 
   const seats = new Set(group.seatIds);
   const seen = new Set<string>();

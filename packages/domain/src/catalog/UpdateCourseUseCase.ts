@@ -1,7 +1,14 @@
+import type { IAssessmentSchemeRepository } from "../teaching/assessment.js";
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
 import type { IAuditLogRepository } from "../identity/ports/IAuditLogRepository.js";
 import type { Course, UpdateCourseDTO } from "./Course.js";
-import { CourseNotFoundError, LandingKeyTakenError, LanguageNotFoundError } from "./errors.js";
+import {
+  AssessmentSchemeNotFoundError,
+  CourseAssessmentLockedError,
+  CourseNotFoundError,
+  LandingKeyTakenError,
+  LanguageNotFoundError,
+} from "./errors.js";
 import type { ILanguageRepository } from "./ports/ILanguageRepository.js";
 import type { ICourseRepository } from "./ports/ICourseRepository.js";
 
@@ -22,6 +29,7 @@ export class UpdateCourseUseCase extends BaseUseCase<UpdateCourseInput, Course> 
     private readonly courses: ICourseRepository,
     private readonly languages: ILanguageRepository,
     private readonly auditLog: IAuditLogRepository,
+    private readonly assessments: IAssessmentSchemeRepository,
   ) {
     super();
   }
@@ -40,6 +48,17 @@ export class UpdateCourseUseCase extends BaseUseCase<UpdateCourseInput, Course> 
       const language = await this.languages.findById(patch.languageId);
       if (!language || language.isDeleted) throw new LanguageNotFoundError();
       patch.language = language.name;
+    }
+
+    // Checked before the course changes (OOC-181): a scheme that exists, and
+    // neither scheme nor intensive moving once a grade was posted by exam.
+    const schemeMoves = patch.assessmentSchemeId !== undefined && patch.assessmentSchemeId !== course.assessmentSchemeId;
+    const intensiveMoves = patch.intensive !== undefined && patch.intensive !== course.intensive;
+    if (schemeMoves && patch.assessmentSchemeId && !(await this.assessments.byId(patch.assessmentSchemeId))) {
+      throw new AssessmentSchemeNotFoundError();
+    }
+    if ((schemeMoves || intensiveMoves) && (await this.courses.hasExamGrades(course.id))) {
+      throw new CourseAssessmentLockedError();
     }
 
     const changed = course.update(patch);

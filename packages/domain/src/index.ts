@@ -125,7 +125,33 @@ export {
   type RecordedGrade,
   type RecordGradesResult,
 } from "./teaching/Grade.js";
-export { GRADING_OPEN, postGrades, type GradingScope } from "./teaching/gradePosting.js";
+export { GRADING_OPEN, postGrades, type GradeEntryInput, type GradingScope } from "./teaching/gradePosting.js";
+export {
+  ASSESSMENT_SECTIONS,
+  assessmentOfGrade,
+  checkExamScores,
+  computeExamGrade,
+  examMaxPoints,
+  examPoints,
+  isValidExamScore,
+  resolveGradeInput,
+  sameExamScores,
+  schemesOfGrades,
+  type AssessmentExam,
+  type AssessmentScheme,
+  type AssessmentSection,
+  type ExamGradeReason,
+  type ExamGradeResult,
+  type ExamScore,
+  type ExamScores,
+  type GradeAssessment,
+  type GradeExams,
+  type GradeInput,
+  type IAssessmentSchemeRepository,
+  type ResolvedGrade,
+  type ScoreBand,
+} from "./teaching/assessment.js";
+export { ListAssessmentSchemesUseCase } from "./teaching/ListAssessmentSchemesUseCase.js";
 export {
   ApplyProgressionUseCase,
   PreviewProgressionUseCase,
@@ -910,6 +936,8 @@ export {
   WaitlistEntryNotFoundError,
   LandingKeyTakenError,
   CourseCopyNameUnchangedError,
+  AssessmentSchemeNotFoundError,
+  CourseAssessmentLockedError,
   ModuleMaterialsIncompleteError,
   ModuleMaterialInvalidError,
   ClassroomUrlInvalidError,
