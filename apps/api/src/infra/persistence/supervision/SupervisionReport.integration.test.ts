@@ -270,6 +270,101 @@ describe("DrizzleSupervisionReportRepository", () => {
     });
   });
 
+  describe("the teacher's own sent reports (OOC-178)", () => {
+    const BETO = "018f2b5c-1780-7000-8000-000000000006";
+
+    async function seedBeto(tx: Db) {
+      await tx.insert(teachers).values({
+        id: BETO,
+        firstName: "Beto",
+        lastName: "Docente",
+        email: "91780002@test.local",
+        nationalIdType: "DNI",
+        nationalId: "91780002",
+        phone: "+51900000001",
+        nationality: "PE",
+        addressLine: "Av. Siempre Viva 2",
+        city: "Lima",
+        country: "PE",
+      });
+    }
+
+    async function firstVersions(repo: DrizzleSupervisionReportRepository, month: string, teacherIds: string[]) {
+      await repo.insertFirstVersions({
+        actorId: MARIA,
+        month,
+        reports: teacherIds.map((teacherId) => ({ teacherId, data: data(month), inputKey: "k" })),
+      });
+    }
+
+    async function sendTo(repo: DrizzleSupervisionReportRepository, report: Parameters<typeof repo.auditDownload>[0]["report"], attempt = 1) {
+      await repo.recordSends({ actorId: MARIA, month: report.month, sends: [{ report, recipient: "x@mail.com", attempt }], lot: false });
+    }
+
+    it("lists only versions with a send, the last sent per month, newest month first", async () => {
+      await inRolledBackTransaction(async (tx) => {
+        await seed(tx);
+        await seedBeto(tx);
+        const repo = new DrizzleSupervisionReportRepository(tx);
+        // October: v1 sent twice (attempt 1 and 2), then v2 remade and never sent.
+        await firstVersions(repo, "2026-10", [ANA, BETO]);
+        const octV1 = (await repo.latestReport(ANA, "2026-10"))!;
+        await sendTo(repo, octV1, 1);
+        await sendTo(repo, octV1, 2);
+        await repo.insertNextVersion({ actorId: MARIA, teacherId: ANA, month: "2026-10", data: data("2026-10"), inputKey: "k2" });
+        // September: v1 sent, then v2 remade and sent too.
+        await firstVersions(repo, "2026-09", [ANA]);
+        await sendTo(repo, (await repo.latestReport(ANA, "2026-09"))!);
+        const sepV2 = await repo.insertNextVersion({ actorId: MARIA, teacherId: ANA, month: "2026-09", data: data("2026-09"), inputKey: "k2" });
+        await sendTo(repo, sepV2);
+        // November: generated and only proofed.
+        await firstVersions(repo, "2026-11", [ANA]);
+        await repo.recordProof({ actorId: MARIA, month: "2026-11", to: "coord@ooc.pe", reports: [(await repo.latestReport(ANA, "2026-11"))!] });
+        // Beto's October report is sent, and is not Ana's.
+        await sendTo(repo, (await repo.latestReport(BETO, "2026-10"))!);
+
+        const sends = await tx.select().from(supervisionReportSends).where(eq(supervisionReportSends.reportId, octV1.id));
+        const firstSentAt = sends.map((s) => s.createdAt).sort((a, b) => a.getTime() - b.getTime())[0];
+
+        const rows = await repo.sentReportsOf(ANA);
+        expect(rows.map((r) => [r.month, r.version])).toEqual([
+          ["2026-10", 1],
+          ["2026-09", 2],
+        ]);
+        expect(rows[0]).toEqual({ id: octV1.id, month: "2026-10", version: 1, sentAt: firstSentAt });
+      });
+    });
+
+    it("keeps a sent version whose e-mail failed", async () => {
+      await inRolledBackTransaction(async (tx) => {
+        await seed(tx);
+        const repo = new DrizzleSupervisionReportRepository(tx);
+        await firstVersions(repo, "2026-10", [ANA]);
+        await sendTo(repo, (await repo.latestReport(ANA, "2026-10"))!);
+        const [send] = await tx.select().from(supervisionReportSends).where(eq(supervisionReportSends.teacherId, ANA));
+        await tx.update(outbox).set({ status: "failed" }).where(eq(outbox.id, send!.outboxId));
+
+        expect((await repo.sentReportsOf(ANA)).map((r) => r.version)).toEqual([1]);
+      });
+    });
+
+    it("serves one version only to its own teacher, and only once sent", async () => {
+      await inRolledBackTransaction(async (tx) => {
+        await seed(tx);
+        await seedBeto(tx);
+        const repo = new DrizzleSupervisionReportRepository(tx);
+        await firstVersions(repo, "2026-10", [ANA]);
+        const v1 = (await repo.latestReport(ANA, "2026-10"))!;
+        await sendTo(repo, v1);
+        const v2 = await repo.insertNextVersion({ actorId: MARIA, teacherId: ANA, month: "2026-10", data: data("2026-10"), inputKey: "k2" });
+
+        expect(await repo.sentReportOf(ANA, v1.id)).toMatchObject({ id: v1.id, teacherId: ANA, version: 1, data: data("2026-10") });
+        expect(await repo.sentReportOf(ANA, v2.id)).toBeNull();
+        expect(await repo.sentReportOf(BETO, v1.id)).toBeNull();
+      });
+    });
+  });
+
   it("writes proofs to the outbox only, marked, each with its own key (OOC-177)", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);

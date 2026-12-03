@@ -1604,6 +1604,7 @@ export type {
   MonthReportSend,
   ReportTeacher,
   ReportTeacherContact,
+  SentReport,
   StoredReport,
 } from "./supervision/ports/ISupervisionReportRepository.js";
 export {
@@ -1617,7 +1618,9 @@ export {
 export {
   CreateReportTopicUseCase,
   GenerateSupervisionReportsUseCase,
+  GetOwnSupervisionReportUseCase,
   GetSupervisionReportUseCase,
+  ListOwnSupervisionReportsUseCase,
   ListReportTopicsUseCase,
   ListSupervisionReportsUseCase,
   RegenerateSupervisionReportUseCase,

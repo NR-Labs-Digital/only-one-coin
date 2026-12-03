@@ -10,6 +10,7 @@ import {
   type ReportTeacher,
   type ReportTopic,
   type ReportTopicFields,
+  type SentReport,
   type StoredReport,
   type SupervisionRecord,
   type SupervisionReportData,
@@ -28,6 +29,9 @@ import { DrizzleSupervisionRepository } from "./DrizzleSupervisionRepository.js"
  */
 
 const createdByName = sql<string | null>`(select u."name" from "user" u where u.id = ${supervisionReports.createdByUserId})`;
+
+/** The version has a send record: it reached its teacher's portal (OOC-178). */
+const wasSent = sql`exists (select 1 from ${supervisionReportSends} s where s.report_id = ${supervisionReports.id})`;
 
 const toTopic = (row: typeof supervisionReportTopics.$inferSelect): ReportTopic => ({
   id: row.id,
@@ -256,6 +260,34 @@ export class DrizzleSupervisionReportRepository implements ISupervisionReportRep
       .from(supervisionReports)
       .where(eq(supervisionReports.id, id));
     return toReport(row!.report, row!.createdByName);
+  }
+
+  // The teacher's portal (OOC-178) ------------------------------------------------
+
+  async sentReportsOf(teacherId: string): Promise<SentReport[]> {
+    // Qualified by hand: in a select list Drizzle writes the column bare, and a
+    // bare "id" inside the subquery would bind to the send row's own id.
+    const sentAt = sql<Date>`(select min(s.created_at) from ${supervisionReportSends} s where s.report_id = ${supervisionReports}."id")`;
+    const rows = await this.db
+      .selectDistinctOn([supervisionReports.month], {
+        id: supervisionReports.id,
+        month: supervisionReports.month,
+        version: supervisionReports.version,
+        sentAt: sentAt.mapWith((value: string | Date) => new Date(value)),
+      })
+      .from(supervisionReports)
+      .where(and(eq(supervisionReports.teacherId, teacherId), wasSent))
+      .orderBy(desc(supervisionReports.month), desc(supervisionReports.version));
+    return rows;
+  }
+
+  async sentReportOf(teacherId: string, reportId: string): Promise<StoredReport | null> {
+    const [row] = await this.db
+      .select({ report: supervisionReports, createdByName })
+      .from(supervisionReports)
+      .where(and(eq(supervisionReports.id, reportId), eq(supervisionReports.teacherId, teacherId), wasSent))
+      .limit(1);
+    return row ? toReport(row.report, row.createdByName) : null;
   }
 
   async auditDownload(input: { actorId: string; report: StoredReport }): Promise<void> {
