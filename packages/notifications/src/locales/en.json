@@ -157,6 +157,18 @@
         "Thank you for your dedication to your students. Supervision Team · Only One Coin."
       ]
     },
+    "class_group_almost_full": {
+      "subject": "Class group almost full: {courseName} · {classGroupCode}",
+      "preheader": "{seatsTaken} of {capacity} seats taken.",
+      "paragraphs": [
+        "Class group {classGroupCode} of {courseName} ({periodName}) reached {percent}% of its capacity: {seatsTaken} of {capacity} seats are taken.",
+        "Schedule: {slots}.",
+        "The seats counted include those held while a student pays. If needed, you can open another class group at the same time or raise the capacity from the panel.",
+        "This notice is sent only once per class group."
+      ],
+      "action": "Open the class group",
+      "missing": "no schedule recorded"
+    },
     "staff_invite": {
       "subject": "You were invited to the Only One Coin panel",
       "preheader": "Create your password to sign in. The link is valid for seven days.",

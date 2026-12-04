@@ -29,6 +29,7 @@ import type { Db } from "@/infra/db/client.js";
 import { DrizzlePublicEnrollmentRepository } from "./DrizzlePublicEnrollmentRepository.js";
 import { DrizzleSeatHoldRepository } from "./DrizzleSeatHoldRepository.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The public submit in SQL. It used to require a verified e-mail proof for the
@@ -108,7 +109,7 @@ async function seed(tx: Db): Promise<{ holdId: string; receiptUploadId: string }
     capacity: 5,
   });
   await seedModuleRuns(tx);
-  const claimed = await new DrizzleSeatHoldRepository(tx).claim({ classGroupId: GROUP, origin: "web", holdMinutes: 15 });
+  const claimed = await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).claim({ classGroupId: GROUP, origin: "web", holdMinutes: 15 });
   if (claimed.kind !== "held") throw new Error("fixture hold not taken");
   const holdId = claimed.hold.id;
   const [upload] = await tx
@@ -157,7 +158,7 @@ function submitParams(holdId: string, receiptUploadId: string, operationNumber =
 
 /** Another seat on the same class group, for a lot (OOC-158). */
 async function secondHold(tx: Db): Promise<string> {
-  const claimed = await new DrizzleSeatHoldRepository(tx).claim({ classGroupId: GROUP, origin: "web", holdMinutes: 15 });
+  const claimed = await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).claim({ classGroupId: GROUP, origin: "web", holdMinutes: 15 });
   if (claimed.kind !== "held") throw new Error("fixture hold not taken");
   return claimed.hold.id;
 }
@@ -209,7 +210,7 @@ describe("DrizzlePublicEnrollmentRepository.submit", () => {
       const { holdId, receiptUploadId } = await seed(tx);
       const params = submitParams(holdId, receiptUploadId);
 
-      const result = await new DrizzlePublicEnrollmentRepository(tx).submit(params);
+      const result = await new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(params);
 
       expect(result.enrollments.map((enrollment) => enrollment.id)).toEqual([params.items[0]!.enrollment.id]);
       // An ordinary payment writes no lot row.
@@ -252,7 +253,7 @@ describe("DrizzlePublicEnrollmentRepository.submit", () => {
       });
 
       const params = submitParams(holdId, receiptUploadId, "99900002");
-      await expect(new DrizzlePublicEnrollmentRepository(tx).submit(params)).rejects.toBeInstanceOf(OperationNumberAlreadyUsedError);
+      await expect(new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(params)).rejects.toBeInstanceOf(OperationNumberAlreadyUsedError);
 
       expect(await tx.select().from(enrollments).where(eq(enrollments.id, params.items[0]!.enrollment.id))).toHaveLength(0);
       expect(await tx.select().from(students).where(eq(students.id, params.people[0]!.student.id))).toHaveLength(0);
@@ -266,7 +267,7 @@ describe("DrizzlePublicEnrollmentRepository.submit", () => {
       const siblingHoldId = await secondHold(tx);
       const params = lotParams(holdId, receiptUploadId, siblingHoldId);
 
-      const result = await new DrizzlePublicEnrollmentRepository(tx).submit(params);
+      const result = await new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(params);
 
       expect(result.enrollments.map((enrollment) => enrollment.id)).toEqual(params.items.map((item) => item.enrollment.id));
       expect(result.students).toHaveLength(2);
@@ -284,7 +285,7 @@ describe("DrizzlePublicEnrollmentRepository.submit", () => {
       expect(covered.map((row) => row.enrollmentId).sort()).toEqual(params.items.map((item) => item.enrollment.id).sort());
 
       // A retry with the same key returns the same lot, writing nothing new.
-      const again = await new DrizzlePublicEnrollmentRepository(tx).submit(params);
+      const again = await new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(params);
       expect(again.enrollments.map((enrollment) => enrollment.id)).toEqual(result.enrollments.map((enrollment) => enrollment.id));
       expect(again.payment.id).toBe(result.payment.id);
     });
@@ -294,10 +295,10 @@ describe("DrizzlePublicEnrollmentRepository.submit", () => {
     await inRolledBackTransaction(async (tx) => {
       const { holdId, receiptUploadId } = await seed(tx);
       const siblingHoldId = await secondHold(tx);
-      await new DrizzleSeatHoldRepository(tx).release(siblingHoldId);
+      await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).release(siblingHoldId);
       const params = lotParams(holdId, receiptUploadId, siblingHoldId);
 
-      await expect(new DrizzlePublicEnrollmentRepository(tx).submit(params)).rejects.toBeInstanceOf(SeatHoldExpiredError);
+      await expect(new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(params)).rejects.toBeInstanceOf(SeatHoldExpiredError);
 
       expect(await tx.select().from(students).where(eq(students.id, params.people[0]!.student.id))).toHaveLength(0);
       expect(await holdStatus(tx, holdId)).toBe("active");

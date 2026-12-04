@@ -460,6 +460,7 @@
         "supervision_metrics_settings_updated": "Configuración del panel de métricas cambiada"
       },
       "field": {
+        "class_group_almost_full_percent": "Aviso de aula casi llena",
         "first_name": "Nombre",
         "last_name": "Apellido",
         "id_type": "Tipo de documento",
@@ -985,6 +986,7 @@
       "hybrid": "Híbrida"
     },
     "email_template": {
+      "class_group_almost_full": "Aula casi llena",
       "enrollment_received": "Matrícula recibida",
       "payment_under_review": "Comprobante en revisión",
       "payment_approved": "Pago aprobado",
@@ -1024,6 +1026,7 @@
       "supervision_report": "Reporte de supervisión al docente"
     },
     "email_trigger": {
+      "class_group_almost_full": "Cuando un aula en matrícula o en curso llega al porcentaje de vacantes ocupadas de Configuración, una sola vez por aula, a quien recibe el aviso de aula casi llena.",
       "enrollment_received": "Al recibir los datos de matrícula, después de que el alumno llena el formulario.",
       "payment_under_review": "Cuando el comprobante pasa a revisión humana.",
       "payment_approved": "Cuando el pago queda aprobado.",
@@ -1247,6 +1250,8 @@
       "review_html": "Archivo"
     },
     "class_groups": {
+      "filter_almost_full": "Solo aulas casi llenas",
+      "almost_full": "Casi llena",
       "title": "Aulas",
       "col_class_group": "Aula",
       "col_teacher": "Docente",
@@ -2250,6 +2255,9 @@
       "not_built_body": "Las cifras se calculan una vez por noche. La primera vuelta todavía no terminó: vuelve en unos minutos."
     },
     "settings": {
+      "percent_value": "{percent} %",
+      "almost_full_hint": "Porcentaje de vacantes ocupadas a partir del cual un aula se marca como casi llena y el equipo recibe un correo, una sola vez por aula. Cuentan las vacantes reservadas mientras el alumno paga y el sobrecupo.",
+      "almost_full_label": "Aviso de aula casi llena",
       "title": "Configuración",
       "locked_title": "Solo administración",
       "locked_body": "Aquí se define la nota que decide quién se certifica y la tolerancia con la que la plataforma marca un comprobante como conforme. Lo cambia solo quien administra la plataforma.",
@@ -2766,6 +2774,8 @@
       "col_actions": "Acciones"
     },
     "help": {
+        "almost_full_how": "Quien recibe el aviso de aula casi llena recibe un correo una sola vez por aula y ve el número junto a Académico en el menú, de todos los periodos. Si amplías la capacidad y el aula queda por debajo del porcentaje, el aviso vuelve a enviarse cuando se llene de nuevo.",
+        "almost_full_what": "Un aula en matrícula o en curso cuyas vacantes ocupadas llegaron al porcentaje de «Aviso de aula casi llena» en Configuración. Cuentan las vacantes reservadas mientras el alumno paga y el sobrecupo.",
         "exam_section_regular_what": "Los exámenes de participación; su suma es P. En un grupo regular, faltar a dos o más es DA; si falta a uno solo, ese vale 0.",
         "exam_section_final_what": "Los exámenes finales. En un grupo regular, no rendir cualquiera de ellos es DA; en uno intensivo, vale 0.",
         "exam_scores_what": "Este curso se califica por examen: se registra el puntaje de cada examen —el del Forms o la nota directa— o «No rindió», y la plataforma lo convierte en puntos y suma la nota final.",
@@ -3751,6 +3761,7 @@
           "view_contact": "Ver el celular del alumno en la cola de comprobantes"
         },
         "catalog": {
+          "almost_full_alerts": "Recibir aviso de aula casi llena (correo y contador del menú)",
           "view": "Ver cursos, periodos, aulas y sus alumnos",
           "courses_edit": "Editar los datos del curso (nombre, idioma, nivel, resumen)",
           "course_options": "Editar las opciones del curso (módulos, material, procedimientos)",

@@ -20,6 +20,7 @@ const BodySchema = z
     complaintResponseBusinessDays: z.number().int(),
     progressionRequiresPassingGrade: z.boolean(),
     classroomAccountMaxTeachers: z.number().int(),
+    classGroupAlmostFullPercent: z.number().int(),
   })
   .partial()
   .strict();

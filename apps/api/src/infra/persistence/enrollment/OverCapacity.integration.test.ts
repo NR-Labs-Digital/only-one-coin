@@ -38,6 +38,7 @@ import { DrizzleEnrollmentRepository } from "./DrizzleEnrollmentRepository.js";
 import { DrizzlePlanPriceLookup } from "./DrizzlePlanPriceLookup.js";
 import { DrizzlePublicEnrollmentRepository } from "./DrizzlePublicEnrollmentRepository.js";
 import { DrizzleSeatHoldRepository } from "./DrizzleSeatHoldRepository.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * Seats above capacity (OOC-155) and the staff move (OOC-84), in SQL:
@@ -174,7 +175,7 @@ async function counters(tx: Db, id: string): Promise<{ taken: number; over: numb
 }
 
 async function claim(tx: Db, classGroupId = GROUP_A): Promise<string> {
-  const claimed = await new DrizzleSeatHoldRepository(tx).claim({ classGroupId, origin: "web", holdMinutes: 15 });
+  const claimed = await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).claim({ classGroupId, origin: "web", holdMinutes: 15 });
   if (claimed.kind !== "held") throw new Error(`hold not taken: ${claimed.kind}`);
   return claimed.hold.id;
 }
@@ -182,7 +183,7 @@ async function claim(tx: Db, classGroupId = GROUP_A): Promise<string> {
 /** The clock ran out on the database; with `sweep`, the sweep also passed and gave the seat back. */
 async function runOut(tx: Db, holdId: string, sweep: boolean): Promise<void> {
   await tx.update(seatHolds).set({ expiresAt: sql`now() - interval '1 minute'` }).where(eq(seatHolds.id, holdId));
-  if (sweep) await new DrizzleSeatHoldRepository(tx).expireDue(100);
+  if (sweep) await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).expireDue(100);
 }
 
 async function submitParams(tx: Db, holdId: string): Promise<SubmitPublicEnrollmentParams> {
@@ -242,7 +243,7 @@ async function manual(
     amountCents: 9900,
     operationNumber: `OC155-${crypto.randomUUID().slice(0, 8)}`,
   });
-  const created = await new DrizzleEnrollmentRepository(tx).createWithPayment({
+  const created = await new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({
     enrollment,
     payment,
     notifications: [],
@@ -260,7 +261,7 @@ async function manual(
 
 function moveUseCase(tx: Db): MoveEnrollmentUseCase {
   return new MoveEnrollmentUseCase(
-    new DrizzleEnrollmentMoveRepository(tx),
+    new DrizzleEnrollmentMoveRepository(tx, TEST_ALMOST_FULL_ALERT),
     new DrizzlePlanPriceLookup(tx),
     new DrizzleAuditLogRepository(tx),
   );
@@ -275,7 +276,7 @@ describe("an expired checkout hold that comes back paid (OOC-155, case 1)", () =
       await claim(tx); // somebody else takes the seat that came back
       expect(await counters(tx, GROUP_A)).toEqual({ taken: 1, over: 0 });
 
-      const result = await new DrizzlePublicEnrollmentRepository(tx).submit(await submitParams(tx, late));
+      const result = await new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(await submitParams(tx, late));
 
       expect(result.enrollments[0]!.classGroupId).toBe(GROUP_A);
       expect(result.enrollments[0]!.overCapacity).toBe(true);
@@ -292,7 +293,7 @@ describe("an expired checkout hold that comes back paid (OOC-155, case 1)", () =
       await runOut(tx, late, true);
       await claim(tx); // fills A again
 
-      const result = await new DrizzlePublicEnrollmentRepository(tx).submit(await submitParams(tx, late));
+      const result = await new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(await submitParams(tx, late));
 
       expect(result.enrollments[0]!.classGroupId).toBe(GROUP_B);
       expect(result.enrollments[0]!.overCapacity).toBe(false);
@@ -307,7 +308,7 @@ describe("an expired checkout hold that comes back paid (OOC-155, case 1)", () =
       const late = await claim(tx);
       await runOut(tx, late, false);
 
-      const result = await new DrizzlePublicEnrollmentRepository(tx).submit(await submitParams(tx, late));
+      const result = await new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(await submitParams(tx, late));
 
       expect(result.enrollments[0]!.overCapacity).toBe(false);
       expect(await counters(tx, GROUP_A)).toEqual({ taken: 1, over: 0 });
@@ -318,10 +319,10 @@ describe("an expired checkout hold that comes back paid (OOC-155, case 1)", () =
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
       const let_go = await claim(tx);
-      await new DrizzleSeatHoldRepository(tx).release(let_go);
+      await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).release(let_go);
 
       await expect(
-        new DrizzlePublicEnrollmentRepository(tx).submit(await submitParams(tx, let_go)),
+        new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).submit(await submitParams(tx, let_go)),
       ).rejects.toBeInstanceOf(SeatHoldExpiredError);
       expect(await counters(tx, GROUP_A)).toEqual({ taken: 0, over: 0 });
     });
@@ -348,7 +349,7 @@ describe("a class group above capacity", () => {
       });
       expect(await counters(tx, GROUP_A)).toEqual({ taken: 0, over: 1 });
 
-      const claimed = await new DrizzleSeatHoldRepository(tx).claim({ classGroupId: GROUP_A, origin: "web", holdMinutes: 15 });
+      const claimed = await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).claim({ classGroupId: GROUP_A, origin: "web", holdMinutes: 15 });
       expect(claimed.kind).toBe("full");
       const catalog = await new GetPublicCatalogQuery(tx).run();
       const listed = catalog.classGroups.find((group) => group.id === GROUP_A);

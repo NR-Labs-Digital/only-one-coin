@@ -533,6 +533,11 @@ export interface ClassGroupItem {
   seatsTaken: number
   /** Seats held above capacity (OOC-155) — the "+2" of "30/30 +2". */
   seatsOver: number
+  /**
+   * The seats it holds reached `class_group_almost_full_percent` of its
+   * capacity, while selling or running (OOC-216) — the "Casi llena" badge.
+   */
+  almostFull: boolean
   status: ClassGroupStatus
   /** False once retired from the catalog — the row stays, off sale. */
   active: boolean

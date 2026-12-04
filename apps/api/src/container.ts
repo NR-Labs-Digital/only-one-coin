@@ -282,6 +282,7 @@ import { DrizzleEnrollmentTransferRepository } from "./infra/persistence/enrollm
 import { DrizzlePublicEnrollmentRepository } from "./infra/persistence/enrollment/DrizzlePublicEnrollmentRepository.js";
 import { DrizzlePlanPriceLookup } from "./infra/persistence/enrollment/DrizzlePlanPriceLookup.js";
 import { DrizzleEmailVerificationRepository } from "./infra/persistence/enrollment/DrizzleEmailVerificationRepository.js";
+import { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 import { DrizzleSeatHoldRepository } from "./infra/persistence/enrollment/DrizzleSeatHoldRepository.js";
 import {
   DrizzleReceiptUploadRepository,
@@ -356,7 +357,7 @@ import { DrizzleProgressionRepository } from "@/infra/persistence/teaching/Drizz
 import { DrizzleClassGroupRepository } from "./infra/persistence/catalog/DrizzleClassGroupRepository.js";
 import { DrizzleWaitlistRepository } from "./infra/persistence/catalog/DrizzleWaitlistRepository.js";
 import { ListPeriodsQuery } from "./infra/persistence/catalog/ListPeriodsQuery.js";
-import { ListClassGroupsQuery } from "./infra/persistence/catalog/ListClassGroupsQuery.js";
+import { CountAlmostFullClassGroupsQuery, ListClassGroupsQuery } from "./infra/persistence/catalog/ListClassGroupsQuery.js";
 import { ListWaitlistQuery } from "./infra/persistence/catalog/ListWaitlistQuery.js";
 import { ClassGroupRosterQuery } from "./infra/persistence/catalog/ClassGroupRosterQuery.js";
 import { ClassGroupMonthlyQuery } from "./infra/persistence/catalog/ClassGroupMonthlyQuery.js";
@@ -745,6 +746,7 @@ export interface AppQueries {
   getCourse: GetCourseQuery;
   listPeriods: ListPeriodsQuery;
   listClassGroups: ListClassGroupsQuery;
+  countAlmostFullClassGroups: CountAlmostFullClassGroupsQuery;
   listWaitlist: ListWaitlistQuery;
   classGroupRoster: ClassGroupRosterQuery;
   classGroupMonthly: ClassGroupMonthlyQuery;
@@ -880,10 +882,12 @@ function buildContainer(): AppContainer {
   const studentRepository = new DrizzleStudentRepository(db);
   const guardianRepository = new DrizzleGuardianRepository(db);
   const teacherRepository = new DrizzleTeacherRepository(db);
-  const enrollmentRepository = new DrizzleEnrollmentRepository(db);
-  const publicEnrollmentRepository = new DrizzlePublicEnrollmentRepository(db);
+  // OOC-216: every seat taken tells the team when it leaves the class group almost full.
+  const almostFullAlert = new ClassGroupAlmostFullAlert(config.BACKOFFICE_PUBLIC_URL);
+  const enrollmentRepository = new DrizzleEnrollmentRepository(db, almostFullAlert);
+  const publicEnrollmentRepository = new DrizzlePublicEnrollmentRepository(db, almostFullAlert);
   const planPriceLookup = new DrizzlePlanPriceLookup(db);
-  const seatHoldRepository = new DrizzleSeatHoldRepository(db);
+  const seatHoldRepository = new DrizzleSeatHoldRepository(db, almostFullAlert);
   const emailVerificationRepository = new DrizzleEmailVerificationRepository(db);
   const receiptUploadRepository = new DrizzleReceiptUploadRepository(db);
   const receiptScreeningRepository = new DrizzleReceiptScreeningRepository(db);
@@ -960,9 +964,9 @@ function buildContainer(): AppContainer {
   const credentialCipher = new AesGcmCredentialCipher(config.BETTER_AUTH_SECRET);
   const completeTeacherOnboarding = new CompleteTeacherOnboardingUseCase(teacherRepository, auditLogRepository);
   const updateTeacherAvailability = new UpdateTeacherAvailabilityUseCase(teacherRepository, auditLogRepository);
-  const freezeRepository = new DrizzleEnrollmentFreezeRepository(db);
+  const freezeRepository = new DrizzleEnrollmentFreezeRepository(db, almostFullAlert);
   const moveEnrollment = new MoveEnrollmentUseCase(
-    new DrizzleEnrollmentMoveRepository(db),
+    new DrizzleEnrollmentMoveRepository(db, almostFullAlert),
     planPriceLookup,
     auditLogRepository,
   );
@@ -1689,6 +1693,7 @@ function buildContainer(): AppContainer {
       getCourse,
       listPeriods,
       listClassGroups,
+      countAlmostFullClassGroups: new CountAlmostFullClassGroupsQuery(db),
       listWaitlist,
       classGroupRoster,
       classGroupMonthly: new ClassGroupMonthlyQuery(db),

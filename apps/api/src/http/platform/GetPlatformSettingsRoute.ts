@@ -19,6 +19,8 @@ export const PlatformSettingsResponseSchema = z.object({
   progressionRequiresPassingGrade: z.boolean(),
   /** OOC-196: teachers per shared Classroom account at a time. */
   classroomAccountMaxTeachers: z.number().int(),
+  /** OOC-216: the occupancy percentage that makes a class group almost full. */
+  classGroupAlmostFullPercent: z.number().int(),
 });
 
 /**

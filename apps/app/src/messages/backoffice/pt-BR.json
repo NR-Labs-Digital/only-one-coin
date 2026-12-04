@@ -460,6 +460,7 @@
         "supervision_metrics_settings_updated": "Configuração do painel de métricas alterada"
       },
       "field": {
+        "class_group_almost_full_percent": "Aviso de turma quase cheia",
         "first_name": "Nome",
         "last_name": "Sobrenome",
         "id_type": "Tipo de documento",
@@ -985,6 +986,7 @@
       "hybrid": "Híbrida"
     },
     "email_template": {
+      "class_group_almost_full": "Turma quase cheia",
       "enrollment_received": "Matrícula recebida",
       "payment_under_review": "Comprovante em revisão",
       "payment_approved": "Pagamento aprovado",
@@ -1024,6 +1026,7 @@
       "supervision_report": "Relatório de supervisão ao docente"
     },
     "email_trigger": {
+      "class_group_almost_full": "Quando uma turma em matrícula ou em andamento chega ao percentual de vagas ocupadas de Configuração, uma única vez por turma, para quem recebe o aviso de turma quase cheia.",
       "enrollment_received": "Ao receber os dados da matrícula, depois que o aluno preenche o formulário.",
       "payment_under_review": "Quando o comprovante vai para revisão humana.",
       "payment_approved": "Quando o pagamento é aprovado.",
@@ -1247,6 +1250,8 @@
       "review_html": "Arquivo"
     },
     "class_groups": {
+      "filter_almost_full": "Só turmas quase cheias",
+      "almost_full": "Quase cheia",
       "title": "Turmas",
       "col_class_group": "Turma",
       "col_teacher": "Docente",
@@ -2250,6 +2255,9 @@
       "not_built_body": "Os números são calculados uma vez por noite. A primeira rodada ainda não terminou: volte em alguns minutos."
     },
     "settings": {
+      "percent_value": "{percent} %",
+      "almost_full_hint": "Percentual de vagas ocupadas a partir do qual uma turma é marcada como quase cheia e a equipe recebe um e-mail, uma única vez por turma. Contam as vagas reservadas enquanto o aluno paga e o sobrecupo.",
+      "almost_full_label": "Aviso de turma quase cheia",
       "title": "Configuração",
       "locked_title": "Só administração",
       "locked_body": "Aqui se define a nota que decide quem é certificado e a tolerância com que a plataforma marca um comprovante como conforme. Só quem administra a plataforma muda isso.",
@@ -2766,6 +2774,8 @@
       "col_actions": "Ações"
     },
     "help": {
+        "almost_full_how": "Quem recebe o aviso de turma quase cheia recebe um e-mail uma única vez por turma e vê o número ao lado de Acadêmico no menu, de todos os períodos. Se você aumentar a capacidade e a turma ficar abaixo do percentual, o aviso volta a ser enviado quando ela encher de novo.",
+        "almost_full_what": "Uma turma em matrícula ou em andamento cujas vagas ocupadas chegaram ao percentual de «Aviso de turma quase cheia» em Configuração. Contam as vagas reservadas enquanto o aluno paga e o sobrecupo.",
         "exam_section_regular_what": "Os exames de participação; a soma deles é P. Num grupo regular, faltar a dois ou mais é DA; se faltar a um só, esse vale 0.",
         "exam_section_final_what": "Os exames finais. Num grupo regular, não fazer qualquer um deles é DA; num intensivo, vale 0.",
         "exam_scores_what": "Este curso é avaliado por exame: lança-se a pontuação de cada exame — a do Forms ou a nota direta — ou «Não fez», e a plataforma converte em pontos e soma a nota final.",
@@ -3751,6 +3761,7 @@
           "view_contact": "Ver o celular do aluno na fila de comprovantes"
         },
         "catalog": {
+          "almost_full_alerts": "Receber aviso de turma quase cheia (e-mail e contador do menu)",
           "view": "Ver cursos, períodos, turmas e os alunos delas",
           "courses_edit": "Editar os dados do curso (nome, idioma, nível, resumo)",
           "course_options": "Editar as opções do curso (módulos, material, procedimentos)",

@@ -203,6 +203,20 @@ export const EMAIL_PREVIEW_SAMPLES: EmailTemplateVars = {
     recipientName: "María Fernanda",
     resetUrl: "https://example.com/access/sample",
   },
+  class_group_almost_full: {
+    recipientName: "Lucía",
+    courseName: "Inglés Básico",
+    classGroupCode: "A-00042",
+    periodName: "2027-I",
+    slots: [
+      { weekday: "mon", startTime: "19:00", endTime: "20:30" },
+      { weekday: "wed", startTime: "19:00", endTime: "20:30" },
+    ],
+    seatsTaken: 24,
+    capacity: 30,
+    percent: 80,
+    classGroupUrl: "https://example.com/backoffice/class-groups/sample",
+  },
   staff_invite: {
     recipientName: "Lucía Ramírez",
     accessUrl: "https://example.com/backoffice/invite/sample",

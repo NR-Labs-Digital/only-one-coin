@@ -299,6 +299,7 @@ export type {
   EmailTemplateKey,
   EmailTemplateVars,
   LotEmailItem,
+  EmailScheduleSlot,
   EmailNotification,
 } from "./notification/EmailNotification.js";
 export {
@@ -1694,3 +1695,6 @@ export {
   SupervisionMetricsMonthInvalidError,
   SupervisionMetricsSettingsInvalidError,
 } from "./supervision/errors.js";
+
+export { isAlmostFull, almostFullEmails, ALMOST_FULL_STATUSES } from "./catalog/almostFull.js";
+export type { AlmostFullClassGroupFacts, AlmostFullRecipient } from "./catalog/almostFull.js";

@@ -10,7 +10,7 @@ import {
   type IClassGroupRepository,
   type WeeklySlot,
 } from "@ooc/domain";
-import { academicPeriods, classGroupModules, classGroups, courses, enrollments } from "@ooc/db";
+import { academicPeriods, classGroupModules, classGroups, courses, enrollments, platformSettings } from "@ooc/db";
 import { aliasedTable, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { scheduleTextFromSlots } from "./scheduleText.js";
@@ -183,6 +183,18 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
         enrollmentOpensAt: group.enrollmentOpensAt,
         enrollmentClosesAt: group.enrollmentClosesAt,
         capacity: group.capacity,
+        // Re-arms the almost-full alert (OOC-216) only when the capacity was
+        // raised and the class group is back below the threshold: the team
+        // grew it, and filling it again is news. Seats given back, or any
+        // other edit, never re-arm it — a hold expiring and coming back would
+        // otherwise e-mail the team twice about the same class group.
+        almostFullNotifiedAt: sql`case
+          when ${group.capacity} > ${classGroups.capacity}
+           and 100 * (${classGroups.seatsTaken} + ${classGroups.seatsOver})
+             < (select ${platformSettings.classGroupAlmostFullPercent} from ${platformSettings} limit 1) * ${group.capacity}
+          then null
+          else ${classGroups.almostFullNotifiedAt}
+        end`,
         status: group.status,
         updatedAt: group.updatedAt,
       })

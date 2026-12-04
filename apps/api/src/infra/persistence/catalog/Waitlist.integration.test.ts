@@ -11,6 +11,7 @@ import { DrizzleWaitlistRepository } from "./DrizzleWaitlistRepository.js";
 import { ListWaitlistQuery } from "./ListWaitlistQuery.js";
 import { seedManualReceipt } from "@/tests/fixtures/manualReceipt.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The manual waitlist (OOC-35), checked where it is written: the same student
@@ -227,7 +228,7 @@ describe("waitlist", { timeout: 30_000 }, () => {
         operationNumber: "WAITLISTINTEG0001",
       });
       const { receipt } = await seedManualReceipt(tx, "usr_waitlist_integ");
-      await new DrizzleEnrollmentRepository(tx).createWithPayment({ enrollment, payment, notifications: [], receipt });
+      await new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({ enrollment, payment, notifications: [], receipt });
 
       const [row] = await tx.select().from(waitlistEntries).where(eq(waitlistEntries.id, entry.id));
       expect(row?.leftReason).toBe("enrolled");

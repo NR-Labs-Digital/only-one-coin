@@ -217,6 +217,9 @@ export function ClassGroupTableRow({
           {closedBecause && (
             <StatusBadge tone="neutral" label={t(`class_groups.pending_reason_${closedBecause}`)} />
           )}
+          {/* The seats it holds reached the almost-full percentage of
+              Configuración, while selling or running (OOC-216). */}
+          {row.almostFull && <StatusBadge tone="warning" label={t('class_groups.almost_full')} />}
           {!row.active && <StatusBadge tone="neutral" label={t('class_groups.retired')} />}
           {!row.courseActive && (
             <StatusBadge tone="warning" label={t('class_groups.course_off_catalog')} />

@@ -114,6 +114,17 @@ const SAMPLE_VARS: EmailTemplateVars = {
     recipientName: "Ana Quispe",
     resetUrl: "https://student.onlyonecoin.edu.pe/access/abc123",
   },
+  class_group_almost_full: {
+    recipientName: "Rosa",
+    courseName: "Inglés Básico",
+    classGroupCode: "A-00042",
+    periodName: "2027-I",
+    slots: [{ weekday: "tue", startTime: "18:00", endTime: "19:30" }],
+    seatsTaken: 24,
+    capacity: 30,
+    percent: 80,
+    classGroupUrl: "https://backoffice.onlyonecoin.edu.pe/backoffice/class-groups/abc123",
+  },
   staff_invite: {
     recipientName: "Rosa Quispe",
     accessUrl: "https://backoffice.onlyonecoin.edu.pe/backoffice/invite/abc123",

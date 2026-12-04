@@ -14,6 +14,7 @@ import { DrizzleEmailResendRepository } from "./DrizzleEmailResendRepository.js"
 import { EmailDeliveryQuery } from "./EmailDeliveryQuery.js";
 import { seedManualReceipt } from "@/tests/fixtures/manualReceipt.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The undelivered e-mails screen (OOC-90) against a real, migrated Postgres:
@@ -117,7 +118,7 @@ async function seed(tx: Db): Promise<{ enrollmentRow: string; paymentRow: string
 
   const { actorId, receiptUploadId } = await seedManualReceipt(tx, "staff-integration");
   const { enrollment, payment } = await new CreateManualEnrollmentUseCase(
-    new DrizzleEnrollmentRepository(tx),
+    new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT),
     new DrizzlePlanPriceLookup(tx),
     new DrizzleEnrollmentEmailContextLookup(tx),
     new DrizzleAuditLogRepository(tx),

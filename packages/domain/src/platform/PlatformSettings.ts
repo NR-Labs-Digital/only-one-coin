@@ -44,6 +44,12 @@ export interface PlatformSettings {
    */
   classroomAccountMaxTeachers: number;
   /**
+   * A class group is almost full once the seats it holds — within capacity
+   * and above it — reach this percentage of its capacity (OOC-216): the team
+   * is e-mailed once and the panel marks it. Compared in integers.
+   */
+  classGroupAlmostFullPercent: number;
+  /**
    * Advancing a student to the next module asks for the pass mark (OOC-156).
    * Coordination may still advance below it, with a reason; off, any posted
    * grade lets the student advance. On by default.
@@ -60,7 +66,7 @@ export type PlatformNumberKey = Exclude<PlatformSettingKey, PlatformFlagKey>;
 
 /**
  * Bounds of each setting, mirrored by the CHECKs on `platform_settings`
- * (migrations 0014, 0020, 0021, 0032) and by the backoffice inputs. Whole
+ * (migrations 0014, 0020, 0021, 0032 and on, 0097) and by the backoffice inputs. Whole
  * numbers only: cents, minutes, days, percent, grade points.
  */
 export const PLATFORM_SETTING_BOUNDS = {
@@ -82,6 +88,8 @@ export const PLATFORM_SETTING_BOUNDS = {
   complaintResponseBusinessDays: { min: 1, max: 60 },
   // A login shared by more than 50 people is no longer a shared login.
   classroomAccountMaxTeachers: { min: 1, max: 50 },
+  // 100 is "only when it is full"; below 1 every seat would be news.
+  classGroupAlmostFullPercent: { min: 1, max: 100 },
 } as const satisfies Record<PlatformNumberKey, { min: number; max: number }>;
 
 export const PLATFORM_NUMBER_KEYS = Object.keys(PLATFORM_SETTING_BOUNDS) as PlatformNumberKey[];
@@ -101,6 +109,7 @@ export const PLATFORM_SETTING_COLUMNS: Record<PlatformSettingKey, string> = {
   gradeSubmissionHours: "grade_submission_hours",
   complaintResponseBusinessDays: "complaint_response_business_days",
   classroomAccountMaxTeachers: "classroom_account_max_teachers",
+  classGroupAlmostFullPercent: "class_group_almost_full_percent",
   progressionRequiresPassingGrade: "progression_requires_passing_grade",
 };
 

@@ -116,6 +116,10 @@ export const PERMISSION_CATALOG = [
   { key: "catalog.view", area: "catalog", access: "view", defaultRoles: ["master", "admin", "analyst", "enrollment_supervisor", "academic_supervisor", "academic_assistant", "sales", "support"] },
   // No route of its own: document, e-mail and phone on a class group's roster (OOC-71).
   { key: "catalog.roster_contact", area: "catalog", access: "view", defaultRoles: ["master", "admin", "enrollment_supervisor"] },
+  /* Who is told a class group is almost full (OOC-216): the e-mail goes to
+     every live account whose cargo holds it, and the same cargos see the
+     count beside Académico in the menu. */
+  { key: "catalog.almost_full_alerts", area: "catalog", access: "view", defaultRoles: ["master", "admin", "enrollment_supervisor"] },
   { key: "catalog.courses_create", area: "catalog", access: "edit", defaultRoles: ["master", "admin"] },
   { key: "catalog.courses_edit", area: "catalog", access: "edit", defaultRoles: ["master", "admin"] },
   { key: "catalog.course_options", area: "catalog", access: "edit", defaultRoles: ["master", "admin", "enrollment_supervisor"] },

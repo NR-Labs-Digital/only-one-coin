@@ -10,6 +10,7 @@ import type { Db } from "@/infra/db/client.js";
 import { DrizzleEmailVerificationRepository, consumeVerifiedEmail } from "./DrizzleEmailVerificationRepository.js";
 import { DrizzleSeatHoldRepository } from "./DrizzleSeatHoldRepository.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The checkout's e-mail proof in SQL (spec 2026-10-07): the code row and its
@@ -65,7 +66,7 @@ beforeEach(async () => {
     capacity: 5,
   });
   await seedModuleRuns(db);
-  const claimed = await new DrizzleSeatHoldRepository(db).claim({ classGroupId: GROUP, origin: "web", holdMinutes: 15 });
+  const claimed = await new DrizzleSeatHoldRepository(db, TEST_ALMOST_FULL_ALERT).claim({ classGroupId: GROUP, origin: "web", holdMinutes: 15 });
   if (claimed.kind !== "held") throw new Error("fixture hold not taken");
   holdId = claimed.hold.id;
 });

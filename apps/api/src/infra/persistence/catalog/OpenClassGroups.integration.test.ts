@@ -12,6 +12,7 @@ import { GetPublicCatalogQuery } from "./GetPublicCatalogQuery.js";
 import { ListOpenClassGroupsQuery } from "./ListOpenClassGroupsQuery.js";
 import { seedManualReceipt } from "@/tests/fixtures/manualReceipt.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * What "on sale" means (OOC-35), checked where it is written: a draft, a
@@ -140,7 +141,7 @@ describe("class groups on sale", () => {
   it("a draft class group never takes a seat", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const result = await new DrizzleSeatHoldRepository(tx).claim({ classGroupId: DRAFT, origin: "web", holdMinutes: 15 });
+      const result = await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).claim({ classGroupId: DRAFT, origin: "web", holdMinutes: 15 });
       expect(result.kind).toBe("not_found");
 
       const [draft] = await tx.select({ seatsTaken: classGroups.seatsTaken }).from(classGroups).where(eq(classGroups.id, DRAFT));
@@ -153,7 +154,7 @@ describe("class groups on sale", () => {
       await seed(tx);
       // Same course, period, dates and week as ON_SALE: one schedule. Naming
       // the closed one still sells the schedule — through ON_SALE (OOC-145).
-      const holds = new DrizzleSeatHoldRepository(tx);
+      const holds = new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT);
       for (const outside of [WINDOW_CLOSED, WINDOW_NOT_OPEN]) {
         const result = await holds.claim({ classGroupId: outside, origin: "web", holdMinutes: 15 });
         expect(result.kind === "held" ? result.hold.classGroupId : result.kind).toBe(ON_SALE);
@@ -173,7 +174,7 @@ describe("class groups on sale", () => {
   it("a class group in a retired period never takes a seat at checkout", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const result = await new DrizzleSeatHoldRepository(tx).claim({
+      const result = await new DrizzleSeatHoldRepository(tx, TEST_ALMOST_FULL_ALERT).claim({
         classGroupId: RETIRED_PERIOD,
         origin: "web",
         holdMinutes: 15,
@@ -216,7 +217,7 @@ describe("class groups on sale", () => {
       const { receipt } = await seedManualReceipt(tx, "usr_open_cg_draft");
 
       await expect(
-        new DrizzleEnrollmentRepository(tx).createWithPayment({ enrollment, payment, notifications: [], receipt }),
+        new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({ enrollment, payment, notifications: [], receipt }),
       ).rejects.toBeInstanceOf(ClassGroupFullError);
     });
   });

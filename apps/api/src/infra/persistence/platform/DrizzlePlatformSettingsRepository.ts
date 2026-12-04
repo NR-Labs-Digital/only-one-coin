@@ -22,6 +22,7 @@ const DEFAULTS: PlatformSettings = {
   complaintResponseBusinessDays: 15,
   progressionRequiresPassingGrade: true,
   classroomAccountMaxTeachers: 7,
+  classGroupAlmostFullPercent: 80,
 };
 
 export class DrizzlePlatformSettingsRepository implements IPlatformSettingsRepository {
@@ -42,6 +43,7 @@ export class DrizzlePlatformSettingsRepository implements IPlatformSettingsRepos
         complaintResponseBusinessDays: platformSettings.complaintResponseBusinessDays,
         progressionRequiresPassingGrade: platformSettings.progressionRequiresPassingGrade,
         classroomAccountMaxTeachers: platformSettings.classroomAccountMaxTeachers,
+        classGroupAlmostFullPercent: platformSettings.classGroupAlmostFullPercent,
       })
       .from(platformSettings)
       .limit(1);

@@ -74,6 +74,7 @@ export default async function SettingsPage({
           complaintResponseBusinessDays: settings.complaintResponseBusinessDays,
           progressionRequiresPassingGrade: settings.progressionRequiresPassingGrade,
           classroomAccountMaxTeachers: settings.classroomAccountMaxTeachers,
+          classGroupAlmostFullPercent: settings.classGroupAlmostFullPercent,
         }}
         showClassroomCap={await isFeatureEnabled('backoffice.classroom_accounts')}
       />

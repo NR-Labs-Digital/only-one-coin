@@ -8,6 +8,7 @@ import { DrizzlePlatformSettingsRepository } from "@/infra/persistence/platform/
 import { DrizzleSeatHoldRepository } from "./DrizzleSeatHoldRepository.js";
 import type { Db } from "@/infra/db/client.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The checkout hold's SQL (apps/api/CLAUDE.md, "Dois relógios") — the part
@@ -59,7 +60,7 @@ let repository: DrizzleSeatHoldRepository;
 beforeAll(async () => {
   pool = new Pool({ connectionString: DATABASE_URL, max: 6 });
   db = drizzle(pool, { schema, casing: "snake_case" });
-  repository = new DrizzleSeatHoldRepository(db);
+  repository = new DrizzleSeatHoldRepository(db, TEST_ALMOST_FULL_ALERT);
 });
 
 afterAll(async () => {
@@ -322,6 +323,7 @@ describe("DrizzlePlatformSettingsRepository", () => {
       [
         "certificateDeadlineBusinessDays",
         "checkoutHoldMinutes",
+        "classGroupAlmostFullPercent",
         "classroomAccountMaxTeachers",
         "complaintResponseBusinessDays",
         "contractAlertDays",
@@ -338,6 +340,8 @@ describe("DrizzlePlatformSettingsRepository", () => {
     expect(settings.progressionRequiresPassingGrade).toBe(true);
     // 0081 (OOC-196): seven teachers per shared Classroom account.
     expect(settings.classroomAccountMaxTeachers).toBe(7);
+    // 0097 (OOC-216): a class group is almost full at 80% of its capacity.
+    expect(settings.classGroupAlmostFullPercent).toBe(80);
   });
 
   it("writes only the changed columns over the one row, with their audit entries", async () => {
