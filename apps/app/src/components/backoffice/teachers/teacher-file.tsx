@@ -16,6 +16,7 @@ import { COUNTRIES, countryName, flagEmoji } from '@/lib/geo'
 import {
   formatDate,
   formatDateRange,
+  formatDateStart,
   initials,
   type Locale,
 } from '@/lib/format'
@@ -816,9 +817,11 @@ export function TeacherFile({
                     >
                       <span className="flex flex-col leading-tight">
                         <span>{group.academicPeriodName}</span>
-                        {group.startsOn && group.endsOn && (
+                        {group.startsOn && (
                           <span className="text-xs tabular-nums">
-                            {formatDateRange(group.startsOn, group.endsOn, locale)}
+                            {group.endsOn
+                              ? formatDateRange(group.startsOn, group.endsOn, locale)
+                              : t('class_groups.dates_from', { start: formatDateStart(group.startsOn, locale) })}
                           </span>
                         )}
                       </span>

@@ -52,13 +52,18 @@ export default async function VerifyCodePage({ params }: { params: Promise<{ loc
             <dl className="mt-5 grid gap-3 text-sm">
               <Field label={t('field.student')} value={outcome.document.studentName} />
               <Field label={t('field.course')} value={outcome.document.courseName} />
-              {outcome.document.startsOn && outcome.document.endsOn && (
+              {outcome.document.startsOn && (
                 <Field
                   label={t('field.period')}
-                  value={t('period_value', {
-                    from: formatDate(outcome.document.startsOn, appLocale),
-                    to: formatDate(outcome.document.endsOn, appLocale),
-                  })}
+                  value={
+                    outcome.document.endsOn
+                      ? t('period_value', {
+                          from: formatDate(outcome.document.startsOn, appLocale),
+                          to: formatDate(outcome.document.endsOn, appLocale),
+                        })
+                      : // A class group without an end date (OOC-218).
+                        t('period_from', { from: formatDate(outcome.document.startsOn, appLocale) })
+                  }
                 />
               )}
               <Field label={t('field.issued_at')} value={formatDate(outcome.document.issuedAt, appLocale)} />

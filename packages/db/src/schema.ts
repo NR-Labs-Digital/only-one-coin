@@ -385,10 +385,9 @@ export const classGroups = pgTable(
       "class_groups_status_check",
       sql`${table.status} in ('draft', 'enrolling', 'in_progress', 'finished', 'closed')`,
     ),
-    check(
-      "class_groups_dates_check",
-      sql`${table.status} = 'draft' or (${table.startsOn} is not null and ${table.endsOn} is not null)`,
-    ),
+    // A published class group needs its start date; the end date is optional
+    // (OOC-218, 0096) — a class group may be sold with only the start.
+    check("class_groups_dates_check", sql`${table.status} = 'draft' or ${table.startsOn} is not null`),
     check(
       "class_groups_enrollment_window_check",
       sql`${table.enrollmentOpensAt} is null or ${table.enrollmentClosesAt} is null or ${table.enrollmentOpensAt} < ${table.enrollmentClosesAt}`,

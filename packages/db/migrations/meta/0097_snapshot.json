@@ -1,6 +1,6 @@
 {
   "id": "683f4622-df20-4005-b510-3eb3dd3af66a",
-  "prevId": "4b9944bd-14e6-4586-a6fc-86a352c722c0",
+  "prevId": "ddfb3d9c-0fa7-4b5b-8b86-64623e016af2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -962,7 +962,7 @@
         },
         "class_groups_dates_check": {
           "name": "class_groups_dates_check",
-          "value": "\"class_groups\".\"status\" = 'draft' or (\"class_groups\".\"starts_on\" is not null and \"class_groups\".\"ends_on\" is not null)"
+          "value": "\"class_groups\".\"status\" = 'draft' or \"class_groups\".\"starts_on\" is not null"
         },
         "class_groups_enrollment_window_check": {
           "name": "class_groups_enrollment_window_check",

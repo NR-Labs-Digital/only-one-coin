@@ -46,6 +46,15 @@ describe('groupOffers (OOC-145)', () => {
     expect(offers).toHaveLength(4)
   })
 
+  it('groups class groups without an end date together, never with a dated one (OOC-218)', () => {
+    const offers = groupOffers([
+      member({ id: 'a', code: 'A-1', endsOn: null }),
+      member({ id: 'b', code: 'A-2', endsOn: null }),
+      member({ id: 'dated', code: 'A-3' }),
+    ])
+    expect(offers.map((offer) => offer.members.map((item) => item.code))).toEqual([['A-1', 'A-2'], ['A-3']])
+  })
+
   it('lists the run of the class group the seat is in first', () => {
     const offers = groupOffers(
       [

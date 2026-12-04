@@ -7,6 +7,7 @@ import {
   getClassGroupMonthly,
   getClassGroupRoster,
   listCatalogCourses,
+  listCatalogPeriods,
   listCatalogWaitlist,
   listTeacherOptions,
 } from '@/lib/backoffice/catalog'
@@ -89,7 +90,7 @@ export default async function ClassGroupDetailPage({
   /* The waitlist carries each student's national id, so the API answers it
      only to who runs class groups (the GET /students rule). Everyone else
      never asks: the card is simply not there, same as a failed read. */
-  const [roster, monthly, waitlist, courses, teachers, settings, gradeSheet, gradeRegisters] = await Promise.all([
+  const [roster, monthly, waitlist, courses, teachers, settings, gradeSheet, gradeRegisters, periods] = await Promise.all([
     // Every catalog reader gets the roster; which columns is the API's call.
     getClassGroupRoster(group.id),
     // The same readers as the roster (OOC-86).
@@ -101,6 +102,8 @@ export default async function ClassGroupDetailPage({
     readsGrades ? getClassGroupGradeSheet(group.id) : Promise.resolve(null),
     // The grade registers (OOC-180): the same readers as the sheet.
     readsGrades ? getClassGroupGradeRegisters(group.id) : Promise.resolve(null),
+    // "Abrir otra aula en este horario" (OOC-217) offers the period picker.
+    canManage ? listCatalogPeriods() : Promise.resolve(null),
   ])
   const runLabels = Object.fromEntries(
     group.modules.map((run) => [
@@ -197,9 +200,16 @@ export default async function ClassGroupDetailPage({
               ? formatDate(group.startsOn, locale as Locale)
               : t('class_groups.no_dates')}
           </Field>
-          <Field label={t('class_group.field_end')}>
-            {group.endsOn ? formatDate(group.endsOn, locale as Locale) : t('class_groups.no_dates')}
-          </Field>
+          <HintedField
+            label={t('class_group.field_end')}
+            hint={<HelpHint what={t('help.cg_end_what')} how={t('help.cg_end_how')} />}
+          >
+            {group.endsOn
+              ? formatDate(group.endsOn, locale as Locale)
+              : group.startsOn
+                ? t('class_groups.no_end_date')
+                : t('class_groups.no_dates')}
+          </HintedField>
           <HintedField
             label={t('class_group.field_window')}
             hint={<HelpHint what={t('help.cg_window_what')} how={t('help.cg_window_how')} />}
@@ -259,6 +269,7 @@ export default async function ClassGroupDetailPage({
       <ClassGroupActions
         group={group}
         courses={courses ?? []}
+        periods={periods ?? []}
         teachers={teachers}
         // A retired class group still gets the card: it is where it comes back.
         canManage={canManage}

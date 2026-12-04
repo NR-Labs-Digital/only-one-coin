@@ -56,7 +56,7 @@ export class InvalidStatusTransitionError extends ConflictError {
 
 export class ClassGroupIncompleteError extends UnableToProcessEntryError {
   constructor(params?: { path?: string; cause?: unknown }) {
-    super({ reason: "catalog.class_group_incomplete", message: "Only a draft may lack start and end dates.", ...params });
+    super({ reason: "catalog.class_group_incomplete", message: "Only a draft may lack a start date.", ...params });
   }
 }
 

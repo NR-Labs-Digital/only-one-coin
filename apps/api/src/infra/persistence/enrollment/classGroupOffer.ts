@@ -28,7 +28,7 @@ function offerFields(row: { courseId: string; startsOn: Date | null; endsOn: Dat
   return {
     courseId: row.courseId,
     startsOn: row.startsOn?.toISOString() ?? "",
-    endsOn: row.endsOn?.toISOString() ?? "",
+    endsOn: row.endsOn?.toISOString() ?? null,
     slots,
   };
 }
@@ -56,8 +56,9 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
     .from(classGroups)
     .where(eq(classGroups.id, classGroupId))
     .limit(1);
-  // A draft has no dates and is never on sale; nothing can be its sibling.
-  if (!named?.startsOn || !named.endsOn) return [];
+  // A draft may have no start and is never on sale; nothing can be its sibling.
+  // The end date is optional (OOC-218): siblings share it, or share having none.
+  if (!named?.startsOn) return [];
 
   const siblings = await tx
     .select({
@@ -76,7 +77,7 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
         // another period at the same dates is a different sale.
         eq(classGroups.academicPeriodId, named.academicPeriodId),
         eq(classGroups.startsOn, named.startsOn),
-        eq(classGroups.endsOn, named.endsOn),
+        named.endsOn === null ? isNull(classGroups.endsOn) : eq(classGroups.endsOn, named.endsOn),
         sellableClassGroup(),
       ),
     );
@@ -167,7 +168,7 @@ export async function moveOfferOf(
     .innerJoin(classGroups, eq(classGroups.id, classGroupModules.classGroupId))
     .where(eq(classGroupModules.id, params.runId))
     .limit(1);
-  if (!named?.startsOn || !named.endsOn) return [];
+  if (!named?.startsOn) return [];
 
   const runs = await tx
     .select(runFields)
@@ -178,7 +179,7 @@ export async function moveOfferOf(
         eq(classGroups.courseId, named.courseId),
         eq(classGroups.academicPeriodId, named.academicPeriodId),
         eq(classGroups.startsOn, named.startsOn),
-        eq(classGroups.endsOn, named.endsOn),
+        named.endsOn === null ? isNull(classGroups.endsOn) : eq(classGroups.endsOn, named.endsOn),
         isNull(classGroupModules.deletedAt),
         ne(classGroupModules.id, params.fromRunId),
         movableClassGroup(),

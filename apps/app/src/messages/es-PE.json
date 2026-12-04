@@ -303,6 +303,7 @@
       "issued_at": "Fecha de emisión"
     },
     "period_value": "Del {from} al {to}",
+    "period_from": "Desde el {from}",
     "check_another": "Verificar otro código"
   },
   "complaints": {

@@ -162,6 +162,7 @@
       "result_did_not_attempt": "No rendiste el examen final, así que el módulo quedó registrado como DA.",
       "enrolled_on": "Matriculada el {date}",
       "period_dates": "Del {start} al {end}",
+      "period_from": "Desde el {start}",
       "classroom": "Classroom",
       "join_meet": "Entrar al Meet",
       "result_official": "Oficial",

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type {
+  AcademicPeriodItem,
   CatalogErrorKey,
   ClassGroupItem,
   ClassGroupStatus,
@@ -25,7 +26,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { ClassGroupForm } from '../class-group-form'
+import { canOpenSibling } from '@/lib/backoffice/class-group-prefill'
+import { ClassGroupForm, type ClassGroupFormOutcome } from '../class-group-form'
+import { OpenSiblingSheet } from '../open-sibling-sheet'
 
 const primaryButtonClass =
   'inline-flex min-h-tap items-center gap-1.5 rounded-lg bg-brand-blue px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-blue-deep disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-brand-blue'
@@ -82,12 +85,15 @@ type Confirming = 'advance' | 'retire' | 'restore' | 'delete' | null
 export function ClassGroupActions({
   group,
   courses,
+  periods,
   teachers,
   canManage,
   canRetire,
 }: {
   group: ClassGroupItem
   courses: CourseRow[]
+  /** The periods the "another class group at this hour" wizard offers (OOC-217). */
+  periods: AcademicPeriodItem[]
   /** The roster for the edit form's teacher picker; null when unreadable. */
   teachers: TeacherOption[] | null
   canManage: boolean
@@ -100,16 +106,20 @@ export function ClassGroupActions({
   const [confirming, setConfirming] = useState<Confirming>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<CatalogErrorKey | null>(null)
-  const [editing, setEditing] = useState(false)
+  /** The edit sheet: closed, the whole form, or the form with the cursor on the seats (OOC-217). */
+  const [editing, setEditing] = useState<false | 'all' | 'capacity'>(false)
+  /** The wizard for another class group at this one's hour (OOC-217). */
+  const [openingSibling, setOpeningSibling] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
 
   if (!canManage) return null
 
   const next = NEXT_CLASS_GROUP_STATUS[group.status]
-  // Publishing needs both dates (API: `catalog.class_group_incomplete`); the
+  // Publishing needs the start date (API: `catalog.class_group_incomplete`;
+  // the end is optional, OOC-218); the
   // button says why it is off instead of failing on click.
-  const missingDates = group.status === 'draft' && (!group.startsOn || !group.endsOn)
+  const missingDates = group.status === 'draft' && !group.startsOn
 
   async function advance(to: ClassGroupStatus) {
     setPending(true)
@@ -260,6 +270,19 @@ export function ClassGroupActions({
     router.refresh()
   }
 
+  function siblingsOpened(_id: string, outcome: ClassGroupFormOutcome) {
+    setOpeningSibling(false)
+    setToast(
+      outcome.count > 1
+        ? t(
+            outcome.status === 'draft' ? 'class_groups.created_many_draft' : 'class_groups.created_many_open',
+            { count: outcome.count },
+          )
+        : t(outcome.status === 'draft' ? 'class_groups.created_draft' : 'class_groups.created_open'),
+    )
+    router.refresh()
+  }
+
   return (
     <Card className="p-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -279,7 +302,7 @@ export function ClassGroupActions({
         )}
         <button
           type="button"
-          onClick={() => setEditing(true)}
+          onClick={() => setEditing('all')}
           className={secondaryButtonClass}
         >
           <BoIcon name="edit" size={16} />
@@ -339,8 +362,41 @@ export function ClassGroupActions({
 
       <p className="mt-3 text-xs text-muted-foreground">{t('class_group_actions.forward_only')}</p>
 
+      {/* A schedule selling well (OOC-217): more seats in this class group, or
+          more class groups at this hour — both existing paths, side by side. */}
+      {canOpenSibling(group) && (
+        <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+            {t('class_group_actions.grow_title')}
+            <HelpHint what={t('help.cg_grow_what')} how={t('help.cg_grow_how')} />
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {/* Without the periods and courses the wizard could not keep the source's. */}
+            {periods.length > 0 && courses.length > 0 && (
+              <button type="button" onClick={() => setOpeningSibling(true)} className={secondaryButtonClass}>
+                <BoIcon name="plus" size={16} />
+                {t('class_group_actions.open_sibling')}
+              </button>
+            )}
+            <button type="button" onClick={() => setEditing('capacity')} className={secondaryButtonClass}>
+              <BoIcon name="seat" size={16} />
+              {t('class_group_actions.raise_capacity')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <OpenSiblingSheet
+        source={openingSibling ? group : null}
+        courses={courses}
+        periods={periods}
+        teachers={teachers}
+        onDone={siblingsOpened}
+        onClose={() => setOpeningSibling(false)}
+      />
+
       <Sheet
-        open={editing}
+        open={editing !== false}
         onOpenChange={(open) => {
           if (!open) setEditing(false)
         }}
@@ -348,6 +404,10 @@ export function ClassGroupActions({
         <SheetContent
           side="right"
           closeLabel={t('class_group_actions.close')}
+          // "Ampliar vacantes" puts the cursor on the seats itself (OOC-217).
+          onOpenAutoFocus={(event) => {
+            if (editing === 'capacity') event.preventDefault()
+          }}
           className="w-full gap-0 overflow-y-auto bg-white p-0 sm:max-w-xl"
         >
           {/* The form carries its own visible title; this one names the
@@ -368,6 +428,7 @@ export function ClassGroupActions({
               periods={[]}
               teachers={teachers}
               initial={group}
+              focus={editing === 'capacity' ? 'capacity' : undefined}
               onDone={saved}
               onCancel={() => setEditing(false)}
             />

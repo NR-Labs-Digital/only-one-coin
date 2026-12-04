@@ -144,6 +144,17 @@ describe("DrizzleCourseEndingRenewalRepository", () => {
     });
   });
 
+  it("sends nothing for a class group without an end date (OOC-218)", async () => {
+    await rolledBack(async (tx) => {
+      await seed(tx);
+      await enrolled(tx, ENDING, "confirmed");
+      // The 0096 check lets a published class group drop its end date.
+      await tx.update(classGroups).set({ endsOn: null }).where(eq(classGroups.id, ENDING));
+      const send = new SendCourseEndingRenewalUseCase(new DrizzleCourseEndingRenewalRepository(tx as unknown as Db));
+      expect(await send.run({ locale: "es-PE", now: NOW })).toEqual({ queued: 0 });
+    });
+  });
+
   it("leaves a retired class group out", async () => {
     await rolledBack(async (tx) => {
       await seed(tx);
