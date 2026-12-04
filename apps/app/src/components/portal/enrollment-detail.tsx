@@ -131,12 +131,15 @@ export async function EnrollmentDetail({
                 </li>
               ))}
             </ul>
-            {classGroup.startDate && classGroup.endDate && (
+            {classGroup.startDate && (
               <p className="mt-3 text-xs text-muted-foreground">
-                {t('course_detail.period_dates', {
-                  start: formatDate(classGroup.startDate, locale),
-                  end: formatDate(classGroup.endDate, locale),
-                })}
+                {classGroup.endDate
+                  ? t('course_detail.period_dates', {
+                      start: formatDate(classGroup.startDate, locale),
+                      end: formatDate(classGroup.endDate, locale),
+                    })
+                  : // No end date (OOC-218): only the start is shown.
+                    t('course_detail.period_from', { start: formatDate(classGroup.startDate, locale) })}
               </p>
             )}
           </Card>

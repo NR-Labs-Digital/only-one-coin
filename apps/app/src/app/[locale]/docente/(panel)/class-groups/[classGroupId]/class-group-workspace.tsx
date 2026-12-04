@@ -32,7 +32,7 @@ import {
   writePendingGrades,
   type PendingGrade,
 } from '@/lib/docente/grade-outbox'
-import { formatDateRange, formatNumber, type Locale } from '@/lib/format'
+import { formatDateRange, formatDateStart, formatNumber, type Locale } from '@/lib/format'
 import { downloadCsv } from '@/lib/backoffice/csv'
 import { gradeReportCsv } from '@/lib/backoffice/grade-report'
 import { EmptyState, StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffice/ui'
@@ -432,10 +432,14 @@ export function ClassGroupWorkspace({
             </span>
             <span aria-hidden="true">·</span>
             <span>{slotsLabel(group.slots, t)}</span>
-            {group.startsOn && group.endsOn && (
+            {group.startsOn && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>{formatDateRange(isoToLimaDate(group.startsOn), isoToLimaDate(group.endsOn), locale)}</span>
+                <span>
+                  {group.endsOn
+                    ? formatDateRange(isoToLimaDate(group.startsOn), isoToLimaDate(group.endsOn), locale)
+                    : t('class_groups.dates_from', { start: formatDateStart(isoToLimaDate(group.startsOn), locale) })}
+                </span>
               </>
             )}
             <span aria-hidden="true">·</span>

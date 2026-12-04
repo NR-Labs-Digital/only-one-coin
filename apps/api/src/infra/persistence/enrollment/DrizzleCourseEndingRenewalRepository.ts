@@ -38,7 +38,8 @@ export class DrizzleCourseEndingRenewalRepository implements ICourseEndingRenewa
           sql`(${classGroups.endsOn} at time zone 'America/Lima')::date = ${endsOnDay}::date`,
         ),
       );
-    // `ends_on` is never null on a class group that is not a draft (OOC-35).
+    // A class group without an end date (OOC-218) has no day seven days
+    // before it, so it never matches the date above and gets no renewal e-mail.
     return rows.flatMap((row) => (row.endsOn ? [{ ...row, endsOn: row.endsOn }] : []));
   }
 

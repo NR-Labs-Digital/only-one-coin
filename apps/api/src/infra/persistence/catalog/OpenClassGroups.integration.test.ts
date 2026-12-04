@@ -221,6 +221,18 @@ describe("class groups on sale", () => {
     });
   });
 
+  it("publishes a class group with only its start date (OOC-218)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      await tx
+        .update(classGroups)
+        .set({ status: "enrolling", startsOn: new Date("2026-03-02T05:00:00.000Z"), endsOn: null })
+        .where(eq(classGroups.id, DRAFT));
+      const [row] = await tx.select({ status: classGroups.status }).from(classGroups).where(eq(classGroups.id, DRAFT));
+      expect(row?.status).toBe("enrolling");
+    });
+  });
+
   it("refuses a class group out of draft without dates, and a window that closes before it opens", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);

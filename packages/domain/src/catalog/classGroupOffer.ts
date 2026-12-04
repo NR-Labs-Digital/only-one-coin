@@ -25,7 +25,8 @@ export interface OfferSlot {
 export interface OfferFields {
   courseId: string;
   startsOn: string;
-  endsOn: string;
+  /** Null when the class group has no end date (OOC-218). */
+  endsOn: string | null;
   slots: readonly OfferSlot[];
 }
 
@@ -44,7 +45,7 @@ export function classGroupOfferKey(group: OfferFields): string {
     )
     .map((slot) => `${slot.weekday}@${slot.startTime}-${slot.endTime}`)
     .join("|");
-  return `${group.courseId}#${group.startsOn}#${group.endsOn}#${week}`;
+  return `${group.courseId}#${group.startsOn}#${group.endsOn ?? ""}#${week}`;
 }
 
 /**

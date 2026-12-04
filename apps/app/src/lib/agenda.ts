@@ -94,11 +94,12 @@ export interface AgendaClassGroup {
   /** The run's module material (OOC-100); null when there is none or on coordination's calendar. */
   materialUrl: string | null
   startDate: string
-  endDate: string
+  /** Null when the class group has no end date (OOC-218): it runs on with no last day. */
+  endDate: string | null
 }
 
 export function agendaClassGroup(group: TeachingClassGroup): AgendaClassGroup | null {
-  if (!group.startsOn || !group.endsOn) return null
+  if (!group.startsOn) return null
   return {
     id: group.id,
     pageId: group.id,
@@ -115,21 +116,21 @@ export function agendaClassGroup(group: TeachingClassGroup): AgendaClassGroup | 
     students: group.students,
     materialUrl: group.moduleMaterialUrl,
     startDate: isoToLimaDate(group.startsOn),
-    endDate: isoToLimaDate(group.endsOn),
+    endDate: group.endsOn ? isoToLimaDate(group.endsOn) : null,
   }
 }
 
 /**
  * A catalog class group on coordination's calendar (OOC-99): one entry per
  * module run (OOC-156) with a teacher from the roster, while the class group
- * has both dates — the calendar is the teachers' week, so a run nobody
+ * has its start date (the end is optional, OOC-218) — the calendar is the teachers' week, so a run nobody
  * teaches has nobody's slot to fill. Retired ones are off the catalog and off
  * the calendar.
  */
 export function agendaCatalogClassGroups(group: ClassGroupItem): AgendaClassGroup[] {
-  if (!group.active || !group.startsOn || !group.endsOn) return []
+  if (!group.active || !group.startsOn) return []
   const startDate = isoToLimaDate(group.startsOn)
-  const endDate = isoToLimaDate(group.endsOn)
+  const endDate = group.endsOn ? isoToLimaDate(group.endsOn) : null
   return group.modules.flatMap((run) =>
     run.teacherId === null
       ? []
@@ -168,13 +169,14 @@ export interface AgendaEvent {
 
 /**
  * The classes a set of class groups puts on one day: every slot on that
- * weekday, while the day sits between the group's first and last date.
+ * weekday, while the day sits between the group's first and last date — or
+ * from the first date on, when the group has no end date (OOC-218).
  * Earliest first.
  */
 export function eventsOn(groups: AgendaClassGroup[], day: string): AgendaEvent[] {
   const weekday = weekdayOf(day)
   return groups
-    .filter((group) => group.startDate <= day && day <= group.endDate)
+    .filter((group) => group.startDate <= day && (group.endDate === null || day <= group.endDate))
     .flatMap((group) =>
       group.slots
         .filter((slot) => slot.weekday === weekday)

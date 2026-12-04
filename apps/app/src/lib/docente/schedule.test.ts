@@ -151,3 +151,15 @@ describe('eventWhen', () => {
     expect(eventWhen(mondayClass, '2026-11-29', at(10))).toEqual({ kind: 'tomorrow', time: '19:00' })
   })
 })
+
+describe('eventsOn — a class group without an end date (OOC-218)', () => {
+  const openEnded = group({ endDate: null })
+
+  it('keeps putting its classes on the calendar after any date', () => {
+    expect(eventsOn([openEnded], '2027-06-07')).toHaveLength(1)
+  })
+
+  it('still starts on its first date', () => {
+    expect(eventsOn([openEnded], '2026-10-26')).toEqual([])
+  })
+})

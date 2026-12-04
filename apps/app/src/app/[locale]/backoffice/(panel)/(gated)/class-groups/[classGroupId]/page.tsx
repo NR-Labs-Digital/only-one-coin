@@ -194,9 +194,16 @@ export default async function ClassGroupDetailPage({
               ? formatDate(group.startsOn, locale as Locale)
               : t('class_groups.no_dates')}
           </Field>
-          <Field label={t('class_group.field_end')}>
-            {group.endsOn ? formatDate(group.endsOn, locale as Locale) : t('class_groups.no_dates')}
-          </Field>
+          <HintedField
+            label={t('class_group.field_end')}
+            hint={<HelpHint what={t('help.cg_end_what')} how={t('help.cg_end_how')} />}
+          >
+            {group.endsOn
+              ? formatDate(group.endsOn, locale as Locale)
+              : group.startsOn
+                ? t('class_groups.no_end_date')
+                : t('class_groups.no_dates')}
+          </HintedField>
           <HintedField
             label={t('class_group.field_window')}
             hint={<HelpHint what={t('help.cg_window_what')} how={t('help.cg_window_how')} />}

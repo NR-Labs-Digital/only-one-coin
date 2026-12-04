@@ -174,6 +174,34 @@ describe("the acta de notas kind (OOC-176)", () => {
   });
 });
 
+describe("a class group without an end date (OOC-218)", () => {
+  for (const key of ["enrollment_certificate", "grade_register_record"] as const) {
+    const kind = DOCUMENT_KINDS[key];
+
+    it(`${key}: the starter text passes the check`, () => {
+      expect(compiler.check(key, kind.starterBody)).toEqual([]);
+      expect(compiler.check(key, compiler.sanitize(kind.starterBody))).toEqual([]);
+    });
+
+    it(`${key}: prints the whole range when the class group has an end`, async () => {
+      const html = await engine.render(kind.kind, kind.starterBody, kind.kind.sample, { locale: "es-PE" });
+      expect(html).toMatch(/con clases del \d+ de \w+ de \d{4} al \d+ de \w+ de \d{4}/);
+    });
+
+    it(`${key}: prints only the start when the end is empty`, async () => {
+      const sample = kind.kind.sample as { classGroup: Record<string, unknown> };
+      const html = await engine.render(
+        kind.kind,
+        kind.starterBody,
+        { ...sample, classGroup: { ...sample.classGroup, endsOn: "" } } as typeof kind.kind.sample,
+        { locale: "es-PE" },
+      );
+      expect(html).toMatch(/con clases desde el \d+ de \w+ de \d{4}/);
+      expect(html).not.toContain(" al ,");
+    });
+  }
+});
+
 describe("DocumentTemplateCompiler.sanitize", () => {
   it("keeps structure, emphasis and alignment", () => {
     const html = '<h1 style="text-align: center">T</h1><p style="text-align: justify"><strong>a</strong> <em>b</em> <u>c</u></p><ul><li>x</li></ul>';
