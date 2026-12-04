@@ -23,7 +23,14 @@ import { BoIcon } from '@/components/backoffice/icons'
 import { Toast } from '@/components/backoffice/controls'
 import { FiltersDropdown } from '@/components/backoffice/filters-dropdown'
 import { ClassGroupForm, type ClassGroupFormOutcome } from './class-group-form'
-import { ClassGroupTable, ClassGroupTableRow, classGroupColumnCount } from './class-group-table'
+import {
+  ClassGroupRowActionsContext,
+  ClassGroupTable,
+  ClassGroupTableRow,
+  classGroupColumnCount,
+  type ClassGroupRowActions,
+} from './class-group-table'
+import { OpenSiblingSheet } from './open-sibling-sheet'
 import {
   ClassGroupSelectionBar,
   ClassGroupSelectionContext,
@@ -129,6 +136,8 @@ export function ClassGroupsView({
   const [closedPage, setClosedPage] = useState(0)
   const [draftsOpen, setDraftsOpen] = useState(false)
   const [creating, setCreating] = useState(false)
+  /** The row whose hour gets another class group (OOC-217); null = sheet closed. */
+  const [siblingOf, setSiblingOf] = useState<ClassGroupItem | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   /** Rows ticked to retire or delete together (23/11/2026). */
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -273,7 +282,9 @@ export function ClassGroupsView({
           }),
       }
     : null
-  const columnCount = classGroupColumnCount(selection !== null)
+  /* "Abrir otra aula en este horario" on each row, for who opens class groups (OOC-217). */
+  const rowActions: ClassGroupRowActions | null = canManage ? { openSibling: setSiblingOf } : null
+  const columnCount = classGroupColumnCount(selection !== null, rowActions !== null)
   /* The header checkbox ticks what is on screen: a folded language stays as it is. */
   const activeVisibleIds = activeByLanguage.flatMap((entry) =>
     narrowed || opened.includes(entry.id) ? entry.groups.map((row) => row.id) : [],
@@ -323,6 +334,7 @@ export function ClassGroupsView({
 
   function created(_id: string, outcome: ClassGroupFormOutcome) {
     setCreating(false)
+    setSiblingOf(null)
     // A new class group hidden by the search, a filter or a closed fold would
     // read as "nothing happened". Clear the view and open its language.
     setQuery('')
@@ -531,6 +543,7 @@ export function ClassGroupsView({
       )}
 
       <ClassGroupSelectionContext.Provider value={selection}>
+      <ClassGroupRowActionsContext.Provider value={rowActions}>
       {/* Enrolling and running, folded by language */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
@@ -686,7 +699,17 @@ export function ClassGroupsView({
         </Card>
       </section>
 
+      </ClassGroupRowActionsContext.Provider>
       </ClassGroupSelectionContext.Provider>
+
+      <OpenSiblingSheet
+        source={siblingOf}
+        courses={courses}
+        periods={periods}
+        teachers={teachers}
+        onDone={created}
+        onClose={() => setSiblingOf(null)}
+      />
 
       <Toast message={toast} onDismiss={() => setToast(null)} />
     </div>

@@ -1,0 +1,114 @@
+import { classGroupOfferKey } from '@ooc/domain/class-group-offer'
+import type { ClassGroupItem, WeeklySlotItem } from './types'
+
+/**
+ * "Abrir otra aula en este horario" (OOC-217): the new class group wizard,
+ * filled in from a class group that is selling well. A shortcut, not a rule —
+ * every field stays editable, and what is saved goes through the same
+ * `POST /class-groups` as any new class group.
+ *
+ * What makes the copies one choice in the checkout (OOC-140) is the offer key
+ * (`@ooc/domain/class-group-offer`): same course, same dates, same week of
+ * the entry run — and, on the server, the same period (`offerOf`). So the
+ * prefill keeps those values *exactly* as the source holds them: the week is
+ * the source's own slots (a class group whose days run at different hours
+ * would otherwise be flattened to the first slot's hours by the form), and
+ * the dates are the source's instants (a legacy row stored at some other
+ * hour than Lima's midnight would not survive a round trip through a date
+ * input). Only a field the person changes is replaced by what they typed.
+ *
+ * Teacher, Classroom and Meet are one class group's each, so they are not
+ * copied; the code comes from the API's sequence.
+ */
+export interface ClassGroupPrefill {
+  /** The source's code — what the wizard and its review name. */
+  sourceCode: string
+  courseId: string
+  academicPeriodId: string
+  /** The entry run's module (OOC-156): where a new student starts. */
+  module: number | null
+  fullCourse: boolean
+  /** The entry run's week, as stored. */
+  slots: WeeklySlotItem[]
+  startsOn: string | null
+  endsOn: string | null
+  enrollmentOpensAt: string | null
+  enrollmentClosesAt: string | null
+  capacity: number
+}
+
+/** The wizard's starting values for another class group at the source's hour. */
+export function siblingPrefillOf(source: ClassGroupItem): ClassGroupPrefill {
+  return {
+    sourceCode: source.code,
+    courseId: source.courseId,
+    academicPeriodId: source.academicPeriodId,
+    module: source.module,
+    fullCourse: source.fullCourse,
+    slots: source.slots.map((slot) => ({ ...slot })),
+    startsOn: source.startsOn,
+    endsOn: source.endsOn,
+    enrollmentOpensAt: source.enrollmentOpensAt,
+    enrollmentClosesAt: source.enrollmentClosesAt,
+    capacity: source.capacity,
+  }
+}
+
+/** Who may open another class group at this hour: a class group still on sale or about to be. */
+export function canOpenSibling(group: ClassGroupItem): boolean {
+  return (
+    group.active &&
+    group.courseActive &&
+    (group.status === 'draft' || group.status === 'enrolling' || group.status === 'in_progress')
+  )
+}
+
+/** The schedule fields a create sends, as the form decided them. */
+export interface CreateScheduleFields {
+  academicPeriodId: string
+  courseId: string
+  slots: WeeklySlotItem[]
+  startsOn: string | null
+  endsOn: string | null
+}
+
+/**
+ * What the create sends for the week and the dates: the source's stored values
+ * while the person has not touched them, what they typed once they have.
+ */
+export function scheduleToSend(
+  prefill: ClassGroupPrefill | undefined,
+  typed: { slots: WeeklySlotItem[]; startsOn: string | null; endsOn: string | null },
+  touched: { schedule: boolean; startsOn: boolean; endsOn: boolean },
+): { slots: WeeklySlotItem[]; startsOn: string | null; endsOn: string | null } {
+  if (!prefill) return typed
+  return {
+    slots: touched.schedule ? typed.slots : prefill.slots,
+    startsOn: touched.startsOn ? typed.startsOn : prefill.startsOn,
+    endsOn: touched.endsOn ? typed.endsOn : prefill.endsOn,
+  }
+}
+
+/**
+ * Whether what is about to be created is sold together with the source — the
+ * key the checkout groups by, plus the period the API's seat claim narrows to.
+ * A class group without dates is never on sale, so it never joins anything.
+ */
+export function joinsSourceOffer(prefill: ClassGroupPrefill, sent: CreateScheduleFields): boolean {
+  if (!prefill.startsOn || !prefill.endsOn || !sent.startsOn || !sent.endsOn) return false
+  if (sent.academicPeriodId !== prefill.academicPeriodId) return false
+  return (
+    classGroupOfferKey({
+      courseId: sent.courseId,
+      startsOn: sent.startsOn,
+      endsOn: sent.endsOn,
+      slots: sent.slots,
+    }) ===
+    classGroupOfferKey({
+      courseId: prefill.courseId,
+      startsOn: prefill.startsOn,
+      endsOn: prefill.endsOn,
+      slots: prefill.slots,
+    })
+  )
+}

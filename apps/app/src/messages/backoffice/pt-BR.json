@@ -1432,7 +1432,13 @@
       "delete_blocker_checkout": "há uma matrícula em andamento",
       "delete_blocker_copies": "outro período foi copiado dela",
       "delete_blocker_history": "tem histórico na plataforma",
-      "bulk_delete_gone": "{count, plural, one {É apagada da plataforma (ninguém a usou):} other {São apagadas da plataforma (ninguém as usou):}}"
+      "bulk_delete_gone": "{count, plural, one {É apagada da plataforma (ninguém a usou):} other {São apagadas da plataforma (ninguém as usou):}}",
+      "sibling_title": "Abrir outra turma neste horário",
+      "sibling_intro": "Copiado de {code}: mesmo curso, período, horário, datas e vagas. Você pode mudar qualquer dado antes de salvar.",
+      "sibling_joins": "Serão vendidas junto com {code} como uma opção só na matrícula: mesmo curso, período, datas e horário. Cada vaga cai na primeira turma com lugar, pela ordem do código.",
+      "sibling_apart": "Você mudou o curso, o período, as datas ou o horário: estas turmas não serão vendidas junto com {code}, e sim como uma opção à parte na matrícula.",
+      "col_actions": "Ações",
+      "open_sibling_row": "Abrir outra turma no horário de {code}"
     },
     "periods": {
       "label": "Período de matrícula",
@@ -1540,7 +1546,10 @@
       "restored": "Turma de volta ao catálogo",
       "delete": "Excluir",
       "confirm_delete": "Excluir a turma {code} para sempre? Ninguém se matriculou nela. Ela é apagada com os grupos por módulo e não dá para desfazer.",
-      "confirm_erase": "Excluir a turma {code} para sempre? Como ela {reason}, não sai do banco: sai de todas as telas do catálogo e não pode ser reativada. As matrículas e os pagamentos dela ficam, em Matrículas e Pagos."
+      "confirm_erase": "Excluir a turma {code} para sempre? Como ela {reason}, não sai do banco: sai de todas as telas do catálogo e não pode ser reativada. As matrículas e os pagamentos dela ficam, em Matrículas e Pagos.",
+      "grow_title": "O horário está enchendo?",
+      "open_sibling": "Abrir outra turma neste horário",
+      "raise_capacity": "Ampliar vagas"
     },
     "waitlist": {
       "title": "Lista de espera",
@@ -2809,7 +2818,7 @@
       "classroom_how": "Copie o link no Classroom e cole no módulo. Se a turma dá o curso completo, há um por módulo. Pode fazer depois.",
       "capacity_what": "Quantos alunos entram nesta turma. As vagas são de cada turma: 30 vagas são 30 alunos em um mesmo grupo, com seu docente e seu horário.",
       "capacity_how_create": "Mais de um grupo? Aumente a Quantidade de turmas: as vagas podem ser as mesmas para todas ou diferentes em cada uma.",
-      "capacity_how_edit": "Não pode ficar abaixo das vagas já ocupadas. Para abrir outro grupo, use Nova turma na lista.",
+      "capacity_how_edit": "Não pode ficar abaixo das vagas já ocupadas. Para abrir outro grupo no mesmo horário, use Abrir outra turma neste horário, na página da turma.",
       "group_count_what": "Quantas turmas iguais abrir de uma vez: mesmo curso, horário e datas. Cada uma recebe seu próprio código.",
       "group_count_how": "Para outro horário, abra outra turma em Nova turma. Depois dá para editar cada uma na lista.",
       "landing_key_how": "Escolha a página do site que vende este curso. Cada página responde por um só curso: a já ocupada mostra por qual.",
@@ -2857,6 +2866,8 @@
       "cg_cert_deadline_how": "Contam-se dias de segunda a sexta; feriados ainda não são descontados. A emissão é em lote, no cartão Certificados: nada sai sozinho por data.",
       "cg_remove_what": "Tirar do catálogo deixa de oferecer a turma e se desfaz com Voltar ao catálogo. As matrículas já feitas não mudam.",
       "cg_remove_how": "Excluir é para sempre: a turma que ninguém tocou é apagada com seus grupos; a que tem matrículas ou pagamentos sai de todas as telas do catálogo, e suas matrículas e pagamentos continuam em Matrículas e Pagamentos.",
+      "cg_grow_what": "Dois caminhos para continuar vendendo um horário. Ampliar vagas aumenta a capacidade desta mesma turma. Abrir outra turma cria turmas novas com o mesmo curso, período, horário e datas, cada uma com seu código e suas vagas.",
+      "cg_grow_how": "As turmas do mesmo horário são vendidas como uma opção só na matrícula, e uma enche antes de a próxima receber alguém. O docente e o Classroom de cada turma nova são atribuídos depois, em Pendentes.",
       "cg_runs_badges_what": "Avisos de cada grupo. Sem Classroom e Sem Meet: faltam os links que o docente e o aluno com vaga confirmada veem. Sem data de fim: o registro de notas do grupo não tem prazo.",
       "cg_runs_badges_how": "Só avisam, não impedem nada. Complete-os com Editar no grupo. «Entrada» marca o grupo aonde chega cada aluno novo.",
       "cg_progression_what": "Propõe, para cada aluno, passar ao grupo do módulo seguinte ou repetir este módulo numa nova tentativa, conforme a nota oficial. Nada se move até você confirmar.",
