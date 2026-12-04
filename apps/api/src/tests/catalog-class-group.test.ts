@@ -270,7 +270,7 @@ describe("UpdateClassGroupUseCase", () => {
     const group = await groups.create(ClassGroup.create(draftOf(DATES), CODE));
     await new AdvanceClassGroupStatusUseCase(groups, auditLog).run({ actorId: ACTOR, id: group.id, to: "enrolling" });
 
-    await new UpdateClassGroupUseCase(courses, groups, teachers, auditLog).run({
+    await new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans).run({
       actorId: ACTOR,
       id: group.id,
       patch: { endsOn: null },

@@ -747,7 +747,7 @@ describe("the plans a class group sells (OOC-219)", () => {
   it("tells the checkout whether the class group sells the plan", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seedPlans(tx);
-      const repository = new DrizzlePublicEnrollmentRepository(tx);
+      const repository = new DrizzlePublicEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT);
       // A picked nothing: every plan of the course.
       expect((await repository.findContext({ classGroupId: GROUP_A, planId: PLAN }))?.sellsPlan).toBe(true);
       expect((await repository.findContext({ classGroupId: GROUP_A, planId: SHORT_PLAN }))?.sellsPlan).toBe(true);

@@ -358,12 +358,15 @@ export function ClassGroupForm({
      against the live subset, so a selection whose plans were all retired is
      sent back as `[]` and the class group sells again (the screen said "all
      plans" while the stored row hid it from the checkout). */
-  const [storedPlanIds] = useState(() => [...(initial?.planIds ?? [])].sort())
+  /* A copy (OOC-217) starts from the source's plans, so it stays its sibling. */
+  const [sourcePlanIds] = useState(() => [...((initial ?? prefill)?.planIds ?? [])].sort())
+  const [storedPlanIds] = useState(() => (initial ? sourcePlanIds : []))
   const [loadedPlanIds] = useState(() => {
-    const live = new Set(courses.find((item) => item.id === initial?.courseId)?.livePlans.map((plan) => plan.id))
-    return storedPlanIds.filter((id) => live.has(id))
+    const sourceCourseId = (initial ?? prefill)?.courseId
+    const live = new Set(courses.find((item) => item.id === sourceCourseId)?.livePlans.map((plan) => plan.id))
+    return sourcePlanIds.filter((id) => live.has(id))
   })
-  const retiredPlansDropped = loadedPlanIds.length !== storedPlanIds.length
+  const retiredPlansDropped = loadedPlanIds.length !== sourcePlanIds.length
   const [planIds, setPlanIds] = useState<string[]>(loadedPlanIds)
   const plansChanged = planIds.length !== storedPlanIds.length || planIds.some((id, index) => id !== storedPlanIds[index])
   /* A copy opens where the person has something to decide: how many and how big (OOC-217). */
@@ -1377,7 +1380,7 @@ export function ClassGroupForm({
   const sibling = prefill
     ? newPeriod
       ? 'changed'
-      : siblingVerdict(prefill, { ...sentSchedule, academicPeriodId: periodId, courseId })
+      : siblingVerdict(prefill, { ...sentSchedule, academicPeriodId: periodId, courseId, planIds })
     : null
   const noLimit = t('class_groups.review_no_limit')
   const review: [string, string][] = [
