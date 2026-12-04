@@ -1,0 +1,2 @@
+ALTER TABLE "class_groups" DROP CONSTRAINT "class_groups_dates_check";--> statement-breakpoint
+ALTER TABLE "class_groups" ADD CONSTRAINT "class_groups_dates_check" CHECK ("class_groups"."status" = 'draft' or "class_groups"."starts_on" is not null);

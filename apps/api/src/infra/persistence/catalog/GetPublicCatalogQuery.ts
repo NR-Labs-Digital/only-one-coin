@@ -35,7 +35,8 @@ export interface PublicCatalogClassGroup {
   teacherName: string;
   slots: unknown;
   startsOn: Date;
-  endsOn: Date;
+  /** Null when the class group has no end date (OOC-218). */
+  endsOn: Date | null;
   capacity: number;
   seatsTaken: number;
 }
@@ -144,9 +145,9 @@ export class GetPublicCatalogQuery {
 
     const classGroupRows: PublicCatalogClassGroup[] = classGroupResult.map((row) => ({
       ...row,
-      // Never null here: sellableClassGroup excludes drafts, and the 0018 check forbids a non-draft without dates.
+      // Never null here: sellableClassGroup excludes drafts, and the 0018/0096
+      // check forbids a non-draft without a start. The end is optional (OOC-218).
       startsOn: row.startsOn!,
-      endsOn: row.endsOn!,
     }));
 
     const courseIdsWithPrice = new Set(planRows.map((plan) => plan.courseId));
