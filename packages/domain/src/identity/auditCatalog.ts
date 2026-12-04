@@ -76,6 +76,7 @@ export const AUDITED_PLATFORM_SETTINGS = [
   "complaint_response_business_days",
   "progression_requires_passing_grade",
   "classroom_account_max_teachers",
+  "class_group_almost_full_percent",
 ] as const;
 
 /** Columns that were settings once and have entries in the trail: the fee of
@@ -412,6 +413,7 @@ export const AUDIT_FIELDS = {
   complaint_response_business_days: "complaint_response_business_days",
   progression_requires_passing_grade: "progression_requires_passing_grade",
   classroom_account_max_teachers: "classroom_account_max_teachers",
+  class_group_almost_full_percent: "class_group_almost_full_percent",
 } as const;
 
 export type AuditField = (typeof AUDIT_FIELDS)[keyof typeof AUDIT_FIELDS];

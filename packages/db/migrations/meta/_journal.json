@@ -680,6 +680,13 @@
       "when": 1796398531599,
       "tag": "0096_optional_class_group_end_date",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796398689061,
+      "tag": "0097_almost_full_class_groups",
+      "breakpoints": true
     }
   ]
 }

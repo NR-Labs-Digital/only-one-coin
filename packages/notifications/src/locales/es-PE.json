@@ -157,6 +157,18 @@
         "Gracias por tu dedicación con tus estudiantes. Equipo de Supervisión · Only One Coin."
       ]
     },
+    "class_group_almost_full": {
+      "subject": "Aula casi llena: {courseName} · {classGroupCode}",
+      "preheader": "{seatsTaken} de {capacity} vacantes ocupadas.",
+      "paragraphs": [
+        "El aula {classGroupCode} de {courseName} ({periodName}) llegó al {percent} % de su capacidad: tiene {seatsTaken} de {capacity} vacantes ocupadas.",
+        "Horario: {slots}.",
+        "Las vacantes que cuentan incluyen las que están reservadas mientras el alumno paga. Si hace falta, puedes abrir otra aula en el mismo horario o ampliar la capacidad desde el panel.",
+        "Este aviso se envía una sola vez por aula."
+      ],
+      "action": "Ver el aula",
+      "missing": "sin horario registrado"
+    },
     "staff_invite": {
       "subject": "Te invitaron al panel de Only One Coin",
       "preheader": "Crea tu contraseña para entrar. El enlace vale por siete días.",

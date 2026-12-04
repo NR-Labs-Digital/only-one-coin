@@ -12,6 +12,7 @@ import type { Db } from "@/infra/db/client.js";
 import { enrollmentModuleId, MODULE_ORDER } from "./classGroupModuleSql.js";
 import { classGroupDeleteBlockerSql } from "./classGroupDeleteBlocker.js";
 import { pendingTeacherClassGroup } from "./pendingTeacherClassGroup.js";
+import { almostFullClassGroup } from "./almostFullAlert.js";
 
 /** One module run of a class group (OOC-156) — the "sub-turma": its own teacher, schedule and Classroom. */
 export interface ClassGroupModuleItem {
@@ -101,6 +102,11 @@ export interface ClassGroupItem {
   seatsTaken: number;
   /** Seats held above capacity (OOC-155) — the "+2" of "30/30 +2". */
   seatsOver: number;
+  /**
+   * The seats it holds reached `class_group_almost_full_percent` of its
+   * capacity, while enrolling or running (OOC-216) — `almostFullClassGroup()`.
+   */
+  almostFull: boolean;
   status: ClassGroupStatus;
   /** Not retired. */
   active: boolean;
@@ -190,6 +196,7 @@ export class ListClassGroupsQuery {
         periodName: academicPeriods.name,
         waitlistCount,
         deleteBlocker: classGroupDeleteBlockerSql(sql`${classGroups.id}`),
+        almostFull: sql<boolean>`coalesce(${almostFullClassGroup()}, false)`.mapWith(Boolean),
       })
       .from(classGroups)
       .innerJoin(courses, eq(courses.id, classGroups.courseId))
@@ -211,7 +218,7 @@ export class ListClassGroupsQuery {
       new Map(rows.map(({ row, courseModules }) => [row.id, courseModules])),
     );
 
-    return rows.map(({ row, courseName, language, courseDeletedAt, periodName, waitlistCount: waiting, deleteBlocker }) => {
+    return rows.map(({ row, courseName, language, courseDeletedAt, periodName, waitlistCount: waiting, deleteBlocker, almostFull }) => {
       const modules = runs.get(row.id) ?? [];
       const first = modules[0];
       return {
@@ -244,6 +251,7 @@ export class ListClassGroupsQuery {
       capacity: row.capacity,
       seatsTaken: row.seatsTaken,
       seatsOver: row.seatsOver,
+      almostFull,
       status: row.status as ClassGroupStatus,
       active: row.deletedAt === null,
       waitlistCount: waiting,
@@ -306,6 +314,23 @@ export class ListClassGroupsQuery {
       byGroup.set(run.classGroupId, [...(byGroup.get(run.classGroupId) ?? []), item]);
     }
     return byGroup;
+  }
+}
+
+/**
+ * How many class groups are almost full right now (OOC-216) — the count
+ * beside Académico in the menu. Same predicate as the list's badge; erased
+ * and demo class groups never count.
+ */
+export class CountAlmostFullClassGroupsQuery {
+  constructor(private readonly db: Db) {}
+
+  async run(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<number>`count(*)::int`.mapWith(Number) })
+      .from(classGroups)
+      .where(and(isNull(classGroups.erasedAt), almostFullClassGroup()));
+    return row?.total ?? 0;
   }
 }
 

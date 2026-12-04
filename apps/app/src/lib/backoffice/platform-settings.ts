@@ -33,6 +33,12 @@ export interface PlatformSettings {
   progressionRequiresPassingGrade: boolean
   /** How many teachers may share one Classroom account at a time (OOC-196). */
   classroomAccountMaxTeachers: number
+  /**
+   * A class group is almost full once the seats it holds reach this
+   * percentage of its capacity (OOC-216): the team is e-mailed once and the
+   * panel marks it.
+   */
+  classGroupAlmostFullPercent: number
 }
 
 /**

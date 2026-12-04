@@ -168,6 +168,12 @@ export default async function ClassGroupDetailPage({
               label={t(`class_group_status.${group.status}`)}
             />
             <HelpHint what={t('help.cg_status_what')} how={t('help.cg_status_how')} />
+            {group.almostFull && (
+              <>
+                <StatusBadge tone="warning" label={t('class_groups.almost_full')} />
+                <HelpHint what={t('help.almost_full_what')} how={t('help.almost_full_how')} />
+              </>
+            )}
             {!group.active && <StatusBadge tone="neutral" label={t('class_groups.retired')} />}
             {!group.courseActive && (
               <StatusBadge tone="warning" label={t('class_groups.course_off_catalog')} />

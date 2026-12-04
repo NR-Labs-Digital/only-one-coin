@@ -357,6 +357,12 @@ export const classGroups = pgTable(
     // above stays a real net; "room left" is `seats_taken + seats_over <
     // capacity` (apps/api, classGroupHasRoom).
     seatsOver: integer("seats_over").notNull().default(0),
+    // When the team was told the class group is almost full (OOC-216): the
+    // seats it holds crossed `platform_settings.class_group_almost_full_percent`
+    // of its capacity. Set once, in the transaction of the seat that crossed
+    // it — the e-mail goes out once per class group. Cleared only when the
+    // capacity is raised back below the threshold (apps/api, "Aula casi llena").
+    almostFullNotifiedAt: timestamp("almost_full_notified_at", { withTimezone: true }),
     status: text("status").notNull().default("enrolling"),
     ...softDeletable(),
   },
@@ -2360,6 +2366,10 @@ export const platformSettings = pgTable(
     // integers (100 × teachers ≥ percent × supervised). Read and written by
     // the supervision metrics repository, outside the PlatformSettings screen.
     supervisionInstitutionalPercent: integer("supervision_institutional_percent").notNull().default(10),
+    // OOC-216: a class group is almost full once the seats it holds reach
+    // this percentage of its capacity — the team gets an e-mail and the panel
+    // marks it. Compared in integers (100 × seats ≥ percent × capacity).
+    classGroupAlmostFullPercent: integer("class_group_almost_full_percent").notNull().default(80),
     updatedBy: text("updated_by"),
     ...timestamps(),
   },
@@ -2392,6 +2402,10 @@ export const platformSettings = pgTable(
       sql`${table.constanciaFeeCents} between 100 and 100000`,
     ),
     check("platform_settings_contract_alert_days_check", sql`${table.contractAlertDays} between 1 and 180`),
+    check(
+      "platform_settings_class_group_almost_full_percent_check",
+      sql`${table.classGroupAlmostFullPercent} between 1 and 100`,
+    ),
     check(
       "platform_settings_grade_submission_hours_check",
       sql`${table.gradeSubmissionHours} between 1 and 720`,

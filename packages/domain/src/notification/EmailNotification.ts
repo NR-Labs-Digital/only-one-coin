@@ -257,6 +257,25 @@ export interface EmailTemplateVars {
     teacherName: string;
     month: string;
   };
+  /**
+   * A class group crossed the almost-full threshold (OOC-216), to a staff
+   * account. `seatsTaken` counts the seats above capacity too; `percent` is
+   * `class_group_almost_full_percent` of the day. `slots` is the schedule the
+   * class group sells — its first module run's —, written out by the
+   * renderer in the reader's locale. `classGroupUrl` opens its page in the
+   * backoffice.
+   */
+  class_group_almost_full: {
+    recipientName: string;
+    courseName: string;
+    classGroupCode: string;
+    periodName: string;
+    slots: EmailScheduleSlot[];
+    seatsTaken: number;
+    capacity: number;
+    percent: number;
+    classGroupUrl: string;
+  };
   /** The portal account was created: the link sets the first password (never the password itself — outbox.vars is plain text). */
   portal_credentials: {
     recipientName: string;
@@ -292,6 +311,14 @@ export interface EmailTemplateVars {
     recipientName: string;
     code: string;
   };
+}
+
+/** One weekly class of a schedule, as the e-mail carries it: the weekday code
+ * and Lima wall-clock `HH:mm`. Written out by the renderer, never shown raw. */
+export interface EmailScheduleSlot {
+  weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+  startTime: string;
+  endTime: string;
 }
 
 /** One enrollment of a lot, as a lot e-mail lists it: who, what, from when

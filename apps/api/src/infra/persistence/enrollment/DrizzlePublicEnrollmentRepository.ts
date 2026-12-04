@@ -30,6 +30,7 @@ import {
 } from "@ooc/db";
 import { and, asc, eq, inArray, isNull, lte, desc, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
+import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 import { insertOutboxEmails } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
 import { assertOperationNumberUnused } from "./operationNumberGuard.js";
 import { seatForExpiredHold } from "./classGroupOffer.js";
@@ -39,7 +40,11 @@ import { recordMonthlyEntryModules } from "@/infra/persistence/payment/monthlyEn
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export class DrizzlePublicEnrollmentRepository implements IPublicEnrollmentRepository {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    /** Tells the team when a seat taken here leaves the class group almost full (OOC-216). */
+    private readonly alert: ClassGroupAlmostFullAlert,
+  ) {}
 
   async findContext(params: { classGroupId: string; planId: string }): Promise<PublicEnrollmentContext | null> {
     const [classGroupRow] = await this.db
@@ -186,7 +191,7 @@ export class DrizzlePublicEnrollmentRepository implements IPublicEnrollmentRepos
         const seat =
           hold.status === "active"
             ? { classGroupId: hold.classGroupId, overCapacity: false }
-            : await seatForExpiredHold(tx, hold.classGroupId);
+            : await seatForExpiredHold(tx, hold.classGroupId, this.alert);
         if (!seat) {
           throw new SeatHoldExpiredError();
         }

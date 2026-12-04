@@ -157,6 +157,18 @@
         "Obrigado pela sua dedicação aos seus alunos. Equipe de Supervisão · Only One Coin."
       ]
     },
+    "class_group_almost_full": {
+      "subject": "Turma quase cheia: {courseName} · {classGroupCode}",
+      "preheader": "{seatsTaken} de {capacity} vagas ocupadas.",
+      "paragraphs": [
+        "A turma {classGroupCode} de {courseName} ({periodName}) chegou a {percent} % da capacidade: tem {seatsTaken} de {capacity} vagas ocupadas.",
+        "Horário: {slots}.",
+        "As vagas contadas incluem as que estão reservadas enquanto o aluno paga. Se for preciso, você pode abrir outra turma no mesmo horário ou aumentar a capacidade pelo painel.",
+        "Este aviso é enviado uma única vez por turma."
+      ],
+      "action": "Ver a turma",
+      "missing": "sem horário registrado"
+    },
     "staff_invite": {
       "subject": "Você foi convidado para o painel da Only One Coin",
       "preheader": "Crie sua senha para entrar. O link vale por sete dias.",

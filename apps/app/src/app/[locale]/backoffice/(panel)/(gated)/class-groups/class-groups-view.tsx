@@ -22,6 +22,7 @@ import { formatMonthLong, type Locale } from '@/lib/format'
 import { BoIcon } from '@/components/backoffice/icons'
 import { Toast } from '@/components/backoffice/controls'
 import { FiltersDropdown } from '@/components/backoffice/filters-dropdown'
+import { HelpHint } from '@/components/backoffice/help-hint'
 import { ClassGroupForm, type ClassGroupFormOutcome } from './class-group-form'
 import {
   ClassGroupRowActionsContext,
@@ -127,6 +128,8 @@ export function ClassGroupsView({
   const [sort, setSort] = useState<Sort>('newest')
   /** Only the class groups nobody is allocated to yet (OOC-80). */
   const [unassigned, setUnassigned] = useState(false)
+  /** Only the almost-full class groups (OOC-216). */
+  const [almostFull, setAlmostFull] = useState(false)
   /**
    * Language groups the user opened. Everything starts closed: with ~10
    * languages the open list is longer than a screen, and the first thing you
@@ -157,6 +160,7 @@ export function ClassGroupsView({
     setStart(ALL)
     setStatus(ALL)
     setUnassigned(false)
+    setAlmostFull(false)
     setClosedPage(0)
     setSelected(new Set())
   }
@@ -180,7 +184,8 @@ export function ClassGroupsView({
     (language !== ALL ? 1 : 0) +
     (start !== ALL ? 1 : 0) +
     (status !== ALL ? 1 : 0) +
-    (unassigned ? 1 : 0)
+    (unassigned ? 1 : 0) +
+    (almostFull ? 1 : 0)
   const narrowed = query.trim() !== '' || activeFilters > 0
 
   const filtered = useMemo(() => {
@@ -194,6 +199,7 @@ export function ClassGroupsView({
       if (status !== ALL && row.status !== status) return false
       // Some module run with nobody to teach it (OOC-156).
       if (unassigned && !row.teacherMissing) return false
+      if (almostFull && !row.almostFull) return false
       if (!needle) return true
       return [
         row.courseName,
@@ -204,7 +210,7 @@ export function ClassGroupsView({
         .toLowerCase()
         .includes(needle)
     })
-  }, [items, query, language, start, status, unassigned])
+  }, [items, query, language, start, status, unassigned, almostFull])
 
   /** By start date; a draft without dates goes last either way, then by code. */
   const sorted = useMemo(() => {
@@ -330,6 +336,7 @@ export function ClassGroupsView({
     setStart(ALL)
     setStatus(ALL)
     setUnassigned(false)
+    setAlmostFull(false)
   }
 
   function created(_id: string, outcome: ClassGroupFormOutcome) {
@@ -465,6 +472,19 @@ export function ClassGroupsView({
             />
             {t('class_groups.filter_unassigned')}
           </label>
+
+          <span className="flex min-h-tap items-center gap-2 text-sm text-ink">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={almostFull}
+                onChange={(event) => setAlmostFull(event.target.checked)}
+                className="size-4 accent-brand-blue"
+              />
+              {t('class_groups.filter_almost_full')}
+            </label>
+            <HelpHint what={t('help.almost_full_what')} how={t('help.almost_full_how')} />
+          </span>
 
           {activeFilters > 0 && (
             <button

@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { logoutStaff } from '../actions'
 import {
   canBrowseCatalog,
+  canReceiveAlmostFullAlerts,
   canDownloadGradeRecords,
   canBrowseEnrollments,
   canBrowseReports,
@@ -27,6 +28,7 @@ import {
 } from '@/lib/backoffice/permissions'
 import { getReviewQueueHead } from '@/lib/backoffice/dashboard'
 import { getComplaintSummary } from '@/lib/backoffice/complaints'
+import { countAlmostFullClassGroups } from '@/lib/backoffice/catalog'
 import { getBackofficeSession } from '@/lib/backoffice/session'
 import { getFeatureView } from '@/lib/feature-flags/server'
 import { isHiddenFromEverybody, surfaceHasHiddenFlags } from '@/lib/feature-flags/resolve'
@@ -93,9 +95,14 @@ export default async function BackofficePanelLayout({
   /* The complaints book's badge (OOC-58): sheets nobody took yet. Same
      rule as the queue — asked only by who reads the book, and a failed read
      says nothing. Asked together with the queue: one round trip, not two. */
-  const [reviewQueue, complaintSummary] = await Promise.all([
+  /* The almost-full class groups (OOC-216), beside Académico: asked only by
+     who the API e-mails about them — the same permission —, every period. */
+  const [reviewQueue, complaintSummary, almostFullCount] = await Promise.all([
     flags['backoffice.payments'] && canViewPayments(staff) ? getReviewQueueHead() : Promise.resolve(null),
     flags['backoffice.complaints'] && canViewComplaints(staff) ? getComplaintSummary() : Promise.resolve(null),
+    flags['backoffice.academic'] && canBrowseCatalog(staff) && canReceiveAlmostFullAlerts(staff)
+      ? countAlmostFullClassGroups()
+      : Promise.resolve(null),
   ])
   const pendingReview = reviewQueue?.total ?? 0
 
@@ -176,6 +183,7 @@ export default async function BackofficePanelLayout({
           alsoMatches: ['/backoffice/courses', '/backoffice/languages', '/backoffice/pending-class-groups', '/backoffice/grade-registers', '/backoffice/teacher-calendar'],
           label: t('nav.academic'),
           hiddenFromOthers: hidden('backoffice.academic'),
+          badge: almostFullCount ?? 0,
         }] : []),
         ...(flags['backoffice.teachers'] && canManageTeachers(staff)
           ? [

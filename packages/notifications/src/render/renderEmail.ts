@@ -43,6 +43,7 @@ export const ACTION_URL_VAR: Partial<Record<EmailTemplateKey, string>> = {
   portal_password_reset: "resetUrl",
   staff_invite: "accessUrl",
   staff_password_reset: "resetUrl",
+  class_group_almost_full: "classGroupUrl",
 };
 
 /** Intl wants a region to pick date/number conventions; `en` alone is fine. */
@@ -119,6 +120,10 @@ function placeholderValues(
     } else if ((name === "grade" || name === "passingGrade") && typeof value === "number") {
       // A grade as typed, up to two decimals, in the reader's convention (13.5 / 13,5).
       values[name] = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2 }).format(value);
+    } else if (name === "slots") {
+      // A weekly schedule (OOC-216): "lunes 19:00–20:30, miércoles 19:00–20:30",
+      // the weekday written out by Intl in the reader's locale — never a code.
+      values.slots = scheduleText(value, intlLocale, copy);
     } else if (name === "items") {
       // A list, written line by line by `listItems` — never a placeholder.
       continue;
@@ -128,6 +133,30 @@ function placeholderValues(
   }
 
   return values;
+}
+
+/** A Monday at noon UTC: day N of the week is this plus N days, in any time zone. */
+const WEEKDAY_OFFSETS = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 } as const;
+const A_MONDAY = Date.UTC(2024, 0, 1, 12);
+
+function scheduleText(value: unknown, intlLocale: string, copy: TemplateCopy): string {
+  if (!Array.isArray(value)) throw new TemplateRenderError('Var "slots" is not a list');
+  const weekday = new Intl.DateTimeFormat(intlLocale, { weekday: "long", timeZone: "UTC" });
+  const lines = value.map((slot: unknown) => {
+    const entry = slot as { weekday?: unknown; startTime?: unknown; endTime?: unknown } | null;
+    const offset = typeof entry?.weekday === "string" ? WEEKDAY_OFFSETS[entry.weekday as keyof typeof WEEKDAY_OFFSETS] : undefined;
+    if (offset === undefined || typeof entry?.startTime !== "string" || typeof entry.endTime !== "string") {
+      throw new TemplateRenderError('An entry of "slots" is not a weekly slot');
+    }
+    return `${weekday.format(new Date(A_MONDAY + offset * 86_400_000))} ${entry.startTime}–${entry.endTime}`;
+  });
+  // A legacy class group with no structured schedule: the template's word for
+  // it, or a bug when the template has none.
+  if (lines.length === 0) {
+    if (copy.missing === undefined) throw new TemplateRenderError('Var "slots" is empty');
+    return copy.missing;
+  }
+  return lines.join(", ");
 }
 
 /** The paragraph that stands for the list of a template with an `item` line. */

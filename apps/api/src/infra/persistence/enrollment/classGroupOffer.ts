@@ -5,6 +5,7 @@ import type { Db } from "@/infra/db/client.js";
 import { movableClassGroup, sellableClassGroup } from "@/infra/persistence/catalog/sellableClassGroup.js";
 import { classGroupHasRoom } from "@/infra/persistence/catalog/seatCounters.js";
 import { outerEntrySlots } from "@/infra/persistence/catalog/classGroupModuleSql.js";
+import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -106,6 +107,7 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
 export async function seatForExpiredHold(
   tx: Tx,
   classGroupId: string,
+  alert: ClassGroupAlmostFullAlert,
 ): Promise<{ classGroupId: string; overCapacity: boolean } | null> {
   const candidates = await offerOf(tx, classGroupId);
   if (candidates.length === 0) return null;
@@ -116,7 +118,10 @@ export async function seatForExpiredHold(
       .set({ seatsTaken: sql`${classGroups.seatsTaken} + 1` })
       .where(and(eq(classGroups.id, candidateId), sellableClassGroup(), classGroupHasRoom()))
       .returning({ id: classGroups.id });
-    if (seat) return { classGroupId: seat.id, overCapacity: false };
+    if (seat) {
+      await alert.afterSeatTaken(tx, seat.id);
+      return { classGroupId: seat.id, overCapacity: false };
+    }
   }
 
   const [over] = await tx
@@ -124,7 +129,9 @@ export async function seatForExpiredHold(
     .set({ seatsOver: sql`${classGroups.seatsOver} + 1` })
     .where(and(eq(classGroups.id, candidates[0]!), sellableClassGroup()))
     .returning({ id: classGroups.id });
-  return over ? { classGroupId: over.id, overCapacity: true } : null;
+  if (!over) return null;
+  await alert.afterSeatTaken(tx, over.id);
+  return { classGroupId: over.id, overCapacity: true };
 }
 
 /**
