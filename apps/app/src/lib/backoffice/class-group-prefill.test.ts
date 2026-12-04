@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { classGroupOfferKey } from '@ooc/domain/class-group-offer'
 import type { ClassGroupItem } from './types'
 import { limaDateToIso } from './lima-date'
-import { canOpenSibling, joinsSourceOffer, scheduleToSend, siblingPrefillOf } from './class-group-prefill'
+import { canOpenSibling, scheduleToSend, siblingPrefillOf, siblingVerdict } from './class-group-prefill'
 
 function source(overrides: Partial<ClassGroupItem> = {}): ClassGroupItem {
   return {
@@ -64,6 +64,7 @@ describe('siblingPrefillOf (OOC-217)', () => {
       enrollmentOpensAt: '2026-12-01T14:00:00.000Z',
       enrollmentClosesAt: null,
       capacity: 30,
+      sourceOnSale: true,
     })
     expect(prefill).not.toHaveProperty('teacherId')
     expect(prefill).not.toHaveProperty('meetUrl')
@@ -108,7 +109,7 @@ describe('scheduleToSend (OOC-217)', () => {
   })
 })
 
-describe('joinsSourceOffer (OOC-217)', () => {
+describe('siblingVerdict (OOC-217)', () => {
   const prefill = siblingPrefillOf(source())
   const untouched = {
     academicPeriodId: 'period-1',
@@ -118,8 +119,8 @@ describe('joinsSourceOffer (OOC-217)', () => {
     endsOn: prefill.endsOn,
   }
 
-  it('is true for the prefill as it opens — the checkout key of the source', () => {
-    expect(joinsSourceOffer(prefill, untouched)).toBe(true)
+  it('joins for the prefill as it opens from a source on sale — the checkout key of the source', () => {
+    expect(siblingVerdict(prefill, untouched)).toBe('joins')
     expect(
       classGroupOfferKey({ courseId: untouched.courseId, startsOn: untouched.startsOn!, endsOn: untouched.endsOn!, slots: untouched.slots }),
     ).toBe(
@@ -128,34 +129,53 @@ describe('joinsSourceOffer (OOC-217)', () => {
   })
 
   it('ignores the order of the days', () => {
-    expect(joinsSourceOffer(prefill, { ...untouched, slots: [...prefill.slots].reverse() })).toBe(true)
+    expect(siblingVerdict(prefill, { ...untouched, slots: [...prefill.slots].reverse() })).toBe('joins')
   })
 
-  it('is false when the course, period, dates or week change', () => {
-    expect(joinsSourceOffer(prefill, { ...untouched, courseId: 'course-2' })).toBe(false)
-    expect(joinsSourceOffer(prefill, { ...untouched, academicPeriodId: 'period-2' })).toBe(false)
-    expect(joinsSourceOffer(prefill, { ...untouched, endsOn: '2027-03-05T05:00:00.000Z' })).toBe(false)
+  it('joins a source without an end date (OOC-218)', () => {
+    const open = siblingPrefillOf(source({ endsOn: null }))
+    expect(siblingVerdict(open, { ...untouched, endsOn: null })).toBe('joins')
+    expect(siblingVerdict(open, untouched)).toBe('changed')
+  })
+
+  it('is changed when the course, period, dates or week change', () => {
+    expect(siblingVerdict(prefill, { ...untouched, courseId: 'course-2' })).toBe('changed')
+    expect(siblingVerdict(prefill, { ...untouched, academicPeriodId: 'period-2' })).toBe('changed')
+    expect(siblingVerdict(prefill, { ...untouched, endsOn: '2027-03-05T05:00:00.000Z' })).toBe('changed')
+    expect(siblingVerdict(prefill, { ...untouched, startsOn: null })).toBe('changed')
     expect(
-      joinsSourceOffer(prefill, {
+      siblingVerdict(prefill, {
         ...untouched,
         slots: prefill.slots.map((slot) => ({ ...slot, startTime: '09:15' })),
       }),
-    ).toBe(false)
+    ).toBe('changed')
   })
 
-  it('is false without dates: a draft is never on sale', () => {
-    expect(joinsSourceOffer(siblingPrefillOf(source({ startsOn: null, endsOn: null })), { ...untouched, startsOn: null, endsOn: null })).toBe(false)
+  it('says the source is not selling when it is a draft or its window closed', () => {
+    const now = new Date('2026-12-20T00:00:00.000Z')
+    expect(siblingVerdict(siblingPrefillOf(source({ status: 'draft' }), now), untouched)).toBe('source_not_selling')
+    expect(
+      siblingVerdict(siblingPrefillOf(source({ enrollmentClosesAt: '2026-12-10T00:00:00.000Z' }), now), untouched),
+    ).toBe('source_not_selling')
+    expect(
+      siblingVerdict(siblingPrefillOf(source({ enrollmentClosesAt: '2026-12-30T00:00:00.000Z' }), now), untouched),
+    ).toBe('joins')
+  })
+
+  it('says the source has no dates instead of blaming an edit', () => {
+    const undated = siblingPrefillOf(source({ status: 'draft', startsOn: null, endsOn: null }))
+    expect(siblingVerdict(undated, { ...untouched, startsOn: null, endsOn: null })).toBe('source_undated')
   })
 })
 
 describe('canOpenSibling (OOC-217)', () => {
-  it('offers it on a class group still selling, running or about to', () => {
+  it('offers it on a class group selling or about to', () => {
     expect(canOpenSibling(source({ status: 'draft' }))).toBe(true)
     expect(canOpenSibling(source({ status: 'enrolling' }))).toBe(true)
-    expect(canOpenSibling(source({ status: 'in_progress' }))).toBe(true)
   })
 
-  it('not once it is over, off the catalog, or its course is', () => {
+  it('not once it is running or over, off the catalog, or its course is', () => {
+    expect(canOpenSibling(source({ status: 'in_progress' }))).toBe(false)
     expect(canOpenSibling(source({ status: 'finished' }))).toBe(false)
     expect(canOpenSibling(source({ status: 'closed' }))).toBe(false)
     expect(canOpenSibling(source({ active: false }))).toBe(false)

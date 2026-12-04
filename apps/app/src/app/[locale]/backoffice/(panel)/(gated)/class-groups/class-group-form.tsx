@@ -17,7 +17,7 @@ import { catalogWrite } from '@/lib/backoffice/catalog-client'
 import { classroomUrlOf, meetUrlOf } from '@/lib/backoffice/class-links'
 import { allocationWarnings, teachersForLanguage } from '@/lib/backoffice/teacher-allocation'
 import {
-  joinsSourceOffer,
+  siblingVerdict,
   scheduleToSend,
   type ClassGroupPrefill,
 } from '@/lib/backoffice/class-group-prefill'
@@ -1284,10 +1284,11 @@ export function ClassGroupForm({
     { slots, startsOn: dateOrNull(startsOn), endsOn: dateOrNull(endsOn) },
     { schedule: scheduleTouched, startsOn: startsOn !== loaded.startsOn, endsOn: endsOn !== loaded.endsOn },
   )
-  const joinsSource =
-    prefill !== undefined &&
-    !newPeriod &&
-    joinsSourceOffer(prefill, { ...sentSchedule, academicPeriodId: periodId, courseId })
+  const sibling = prefill
+    ? newPeriod
+      ? 'changed'
+      : siblingVerdict(prefill, { ...sentSchedule, academicPeriodId: periodId, courseId })
+    : null
   const noLimit = t('class_groups.review_no_limit')
   const review: [string, string][] = [
     [t('class_groups.field_course'), course ? `${course.name} · ${course.language.name}` : ''],
@@ -1464,7 +1465,7 @@ export function ClassGroupForm({
               ))}
             </dl>
             {prefill &&
-              (joinsSource ? (
+              (sibling === 'joins' ? (
                 <p className="flex items-start gap-2 rounded-lg border border-brand-blue/30 bg-sky-soft p-3.5 text-sm text-ink">
                   <BoIcon name="help" size={18} className="mt-0.5 shrink-0 text-brand-blue" />
                   {t('class_groups.sibling_joins', { code: prefill.sourceCode })}
@@ -1472,7 +1473,11 @@ export function ClassGroupForm({
               ) : (
                 <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800">
                   <BoIcon name="alert" size={18} className="mt-0.5 shrink-0" />
-                  {t('class_groups.sibling_apart', { code: prefill.sourceCode })}
+                  {sibling === 'source_not_selling'
+                    ? t('class_groups.sibling_source_not_selling', { code: prefill.sourceCode })
+                    : sibling === 'source_undated'
+                      ? t('class_groups.sibling_source_undated', { code: prefill.sourceCode })
+                      : t('class_groups.sibling_apart', { code: prefill.sourceCode })}
                 </p>
               ))}
             {severalGroups && (

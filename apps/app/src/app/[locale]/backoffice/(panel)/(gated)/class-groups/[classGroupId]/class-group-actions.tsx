@@ -370,8 +370,8 @@ export function ClassGroupActions({
             <HelpHint what={t('help.cg_grow_what')} how={t('help.cg_grow_how')} />
           </p>
           <div className="flex flex-wrap gap-2">
-            {/* Without the periods the wizard could not keep the source's period. */}
-            {periods.length > 0 && (
+            {/* Without the periods and courses the wizard could not keep the source's. */}
+            {periods.length > 0 && courses.length > 0 && (
               <button type="button" onClick={() => setOpeningSibling(true)} className={secondaryButtonClass}>
                 <BoIcon name="plus" size={16} />
                 {t('class_group_actions.open_sibling')}

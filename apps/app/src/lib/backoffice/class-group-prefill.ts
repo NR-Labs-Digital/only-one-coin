@@ -35,10 +35,16 @@ export interface ClassGroupPrefill {
   enrollmentOpensAt: string | null
   enrollmentClosesAt: string | null
   capacity: number
+  /**
+   * Whether the source is selling right now — enrolling, with its window
+   * open. Only then can the copies be "sold together" with it: a draft or a
+   * closed window sells nothing, whatever the key says.
+   */
+  sourceOnSale: boolean
 }
 
 /** The wizard's starting values for another class group at the source's hour. */
-export function siblingPrefillOf(source: ClassGroupItem): ClassGroupPrefill {
+export function siblingPrefillOf(source: ClassGroupItem, now: Date = new Date()): ClassGroupPrefill {
   return {
     sourceCode: source.code,
     courseId: source.courseId,
@@ -51,16 +57,19 @@ export function siblingPrefillOf(source: ClassGroupItem): ClassGroupPrefill {
     enrollmentOpensAt: source.enrollmentOpensAt,
     enrollmentClosesAt: source.enrollmentClosesAt,
     capacity: source.capacity,
+    sourceOnSale:
+      source.status === 'enrolling' &&
+      (source.enrollmentClosesAt === null || new Date(source.enrollmentClosesAt).getTime() > now.getTime()),
   }
 }
 
-/** Who may open another class group at this hour: a class group still on sale or about to be. */
+/**
+ * Who may open another class group at this hour: a class group on sale or
+ * about to be. A running one is left out — its start date is past, and copies
+ * of it would be born with dates nobody can sell.
+ */
 export function canOpenSibling(group: ClassGroupItem): boolean {
-  return (
-    group.active &&
-    group.courseActive &&
-    (group.status === 'draft' || group.status === 'enrolling' || group.status === 'in_progress')
-  )
+  return group.active && group.courseActive && (group.status === 'draft' || group.status === 'enrolling')
 }
 
 /** The schedule fields a create sends, as the form decided them. */
@@ -90,25 +99,30 @@ export function scheduleToSend(
 }
 
 /**
- * Whether what is about to be created is sold together with the source — the
- * key the checkout groups by, plus the period the API's seat claim narrows to.
- * A class group without dates is never on sale, so it never joins anything.
+ * What the review says about the copies and the source:
+ * - `joins`: sold together with it — same checkout key and period, and the
+ *   source is on sale now;
+ * - `changed`: the person changed the course, period, dates or week;
+ * - `source_not_selling`: same hour, but the source is not selling now
+ *   (draft, or its window closed), so the copies sell on their own;
+ * - `source_undated`: the source has no start date — a draft — so there is no
+ *   offer to join yet.
+ * The end date may be missing (OOC-218): `''` is what the key writes for it.
  */
-export function joinsSourceOffer(prefill: ClassGroupPrefill, sent: CreateScheduleFields): boolean {
-  if (!prefill.startsOn || !prefill.endsOn || !sent.startsOn || !sent.endsOn) return false
-  if (sent.academicPeriodId !== prefill.academicPeriodId) return false
-  return (
-    classGroupOfferKey({
-      courseId: sent.courseId,
-      startsOn: sent.startsOn,
-      endsOn: sent.endsOn,
-      slots: sent.slots,
-    }) ===
-    classGroupOfferKey({
-      courseId: prefill.courseId,
-      startsOn: prefill.startsOn,
-      endsOn: prefill.endsOn,
-      slots: prefill.slots,
-    })
-  )
+export type SiblingVerdict = 'joins' | 'changed' | 'source_not_selling' | 'source_undated'
+
+export function siblingVerdict(prefill: ClassGroupPrefill, sent: CreateScheduleFields): SiblingVerdict {
+  if (!prefill.startsOn) return 'source_undated'
+  const same =
+    sent.startsOn !== null &&
+    sent.academicPeriodId === prefill.academicPeriodId &&
+    classGroupOfferKey({ courseId: sent.courseId, startsOn: sent.startsOn, endsOn: sent.endsOn ?? '', slots: sent.slots }) ===
+      classGroupOfferKey({
+        courseId: prefill.courseId,
+        startsOn: prefill.startsOn,
+        endsOn: prefill.endsOn ?? '',
+        slots: prefill.slots,
+      })
+  if (!same) return 'changed'
+  return prefill.sourceOnSale ? 'joins' : 'source_not_selling'
 }

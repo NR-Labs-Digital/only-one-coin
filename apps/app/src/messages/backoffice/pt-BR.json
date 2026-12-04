@@ -1437,6 +1437,8 @@
       "sibling_intro": "Copiado de {code}: mesmo curso, período, horário, datas e vagas. Você pode mudar qualquer dado antes de salvar.",
       "sibling_joins": "Serão vendidas junto com {code} como uma opção só na matrícula: mesmo curso, período, datas e horário. Cada vaga cai na primeira turma com lugar, pela ordem do código.",
       "sibling_apart": "Você mudou o curso, o período, as datas ou o horário: estas turmas não serão vendidas junto com {code}, e sim como uma opção à parte na matrícula.",
+      "sibling_source_not_selling": "Mesmo horário que {code}, mas {code} não está à venda agora (está em rascunho ou a inscrição fechou): estas turmas serão vendidas sozinhas, como uma opção à parte.",
+      "sibling_source_undated": "{code} ainda não tem datas: estas turmas não serão vendidas junto com ela. Confira as datas antes de criar.",
       "col_actions": "Ações",
       "open_sibling_row": "Abrir outra turma no horário de {code}"
     },

@@ -1437,6 +1437,8 @@
       "sibling_intro": "Copied from {code}: same course, period, schedule, dates and seats. You can change anything before saving.",
       "sibling_joins": "They will be sold together with {code} as one option at enrollment: same course, period, dates and schedule. Each seat lands in the first class group with room, in code order.",
       "sibling_apart": "You changed the course, period, dates or schedule: these class groups will not be sold together with {code}, but as a separate option at enrollment.",
+      "sibling_source_not_selling": "Same schedule as {code}, but {code} is not on sale right now (it is a draft or its enrollment closed): these class groups will be sold on their own, as a separate option.",
+      "sibling_source_undated": "{code} has no dates yet: these class groups will not be sold together with it. Check the dates before creating.",
       "col_actions": "Actions",
       "open_sibling_row": "Open another class group at the time of {code}"
     },
