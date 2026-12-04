@@ -415,6 +415,7 @@ export {
   ReceiptNotRereadableError,
   ReceiptRereadInProgressError,
   PlanPriceNotFoundError,
+  PlanNotSoldByClassGroupError,
   ReceiptNotReadyError,
   ReceiptNotUploadedError,
   ReceiptUploadNotFoundError,
@@ -924,6 +925,7 @@ export {
   ClassGroupIncompleteError,
   CapacityBelowSeatsTakenError,
   ClassGroupCourseLockedError,
+  ClassGroupPlanUnavailableError,
   ClassGroupTeacherUnavailableError,
   ClassGroupTeacherLanguageError,
   PeriodAlreadyDuplicatedError,
@@ -1012,6 +1014,9 @@ export {
   CreateClassGroupSchema,
   UpdateClassGroupSchema,
   NEXT_CLASS_GROUP_STATUS,
+  normalizePlanIds,
+  samePlanIds,
+  classGroupSellsPlan,
   normalizeClassroomUrl,
   normalizeMeetUrl,
   MEET_HOST,
@@ -1028,6 +1033,7 @@ export {
 } from "./catalog/ClassGroup.js";
 export type { IAcademicPeriodRepository } from "./catalog/ports/IAcademicPeriodRepository.js";
 export type { IClassGroupRepository } from "./catalog/ports/IClassGroupRepository.js";
+export { assertPlansOfCourse } from "./catalog/classGroupPlans.js";
 export { CreateAcademicPeriodUseCase, type CreateAcademicPeriodInput } from "./catalog/CreateAcademicPeriodUseCase.js";
 export { UpdateAcademicPeriodUseCase, type UpdateAcademicPeriodInput } from "./catalog/UpdateAcademicPeriodUseCase.js";
 export { CreateClassGroupUseCase, type CreateClassGroupInput } from "./catalog/CreateClassGroupUseCase.js";

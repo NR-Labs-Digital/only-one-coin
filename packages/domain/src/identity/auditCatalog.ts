@@ -399,6 +399,7 @@ export const AUDIT_FIELDS = {
   endsOn: "ends_on",
   enrollmentOpensAt: "enrollment_opens_at",
   enrollmentClosesAt: "enrollment_closes_at",
+  planIds: "plans_sold",
   checkout_hold_minutes: "checkout_hold_minutes",
   receipt_amount_tolerance_cents: "receipt_amount_tolerance_cents",
   receipt_reject_below_percent: "receipt_reject_below_percent",

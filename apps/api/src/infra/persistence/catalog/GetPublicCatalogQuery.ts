@@ -5,6 +5,7 @@ import type { Db } from "@/infra/db/client.js";
 import { sellableClassGroup } from "./sellableClassGroup.js";
 import { entryTeacherName } from "@/infra/persistence/catalog/classGroupTeacherName.js";
 import { entryModules } from "@/infra/persistence/catalog/classGroupModuleSql.js";
+import { outerClassGroupPlanIds } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 
 export interface PublicCatalogCourse {
   id: string;
@@ -38,6 +39,13 @@ export interface PublicCatalogClassGroup {
   endsOn: Date;
   capacity: number;
   seatsTaken: number;
+  /**
+   * The plans it sells (OOC-219), as coordination picked them; empty = every
+   * plan of the course. Sent as picked, not narrowed to the plans on sale:
+   * the checkout groups siblings with it (`classGroupOfferKey`) and must read
+   * the same value the seat claim does.
+   */
+  planIds: string[];
 }
 
 export interface PublicCatalog {
@@ -135,6 +143,7 @@ export class GetPublicCatalogQuery {
         // reader. Capped at capacity so the checkout never reads a negative
         // number of seats left, and `seats_over` itself never leaves the API.
         seatsTaken: sql<number>`least(${classGroups.capacity}, ${classGroups.seatsTaken} + ${classGroups.seatsOver})`.mapWith(Number),
+        planIds: outerClassGroupPlanIds(),
       })
       .from(classGroups)
       .innerJoin(entry, eq(entry.classGroupId, classGroups.id))
@@ -142,12 +151,17 @@ export class GetPublicCatalogQuery {
       // sellableClassGroup, the same rule the picker and the claim read.
       .where(sellableClassGroup());
 
-    const classGroupRows: PublicCatalogClassGroup[] = classGroupResult.map((row) => ({
-      ...row,
-      // Never null here: sellableClassGroup excludes drafts, and the 0018 check forbids a non-draft without dates.
-      startsOn: row.startsOn!,
-      endsOn: row.endsOn!,
-    }));
+    // A class group whose picked plans are all retired or without a price
+    // (OOC-219) has nothing to sell: it is left out like one with no run.
+    const offeredPlanIds = new Set(planRows.map((plan) => plan.id));
+    const classGroupRows: PublicCatalogClassGroup[] = classGroupResult
+      .filter((row) => row.planIds.length === 0 || row.planIds.some((id) => offeredPlanIds.has(id)))
+      .map((row) => ({
+        ...row,
+        // Never null here: sellableClassGroup excludes drafts, and the 0018 check forbids a non-draft without dates.
+        startsOn: row.startsOn!,
+        endsOn: row.endsOn!,
+      }));
 
     const courseIdsWithPrice = new Set(planRows.map((plan) => plan.courseId));
     const courseIdsWithOpenGroup = new Set(classGroupRows.map((group) => group.courseId));

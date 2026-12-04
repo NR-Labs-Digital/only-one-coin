@@ -48,6 +48,8 @@ interface MoveTargetGroup {
   capacity: number
   seatsTaken: number
   seatsOver: number
+  /** The plans its class group sells (OOC-219); empty = every live plan. */
+  planIds: string[]
 }
 
 /** Mirrors MOVE_REASON_MAX_LENGTH in @ooc/domain (the API refuses past it). */
@@ -65,6 +67,7 @@ const KNOWN_ERRORS = new Set([
   'enrollment.move_plan_not_allowed',
   'enrollment.move_reason_required',
   'enrollment.move_conflict',
+  'enrollment.plan_not_sold_by_class_group',
   'enrollment.not_found',
 ])
 
@@ -152,7 +155,14 @@ export function MoveEnrollmentDialog({
   const staysInOwn = seatMembers[0]?.classGroupId === ownClassGroupId
   const courseChanges = group !== null && targets !== null && group.courseId !== targets.courseId
   const coursePlans = useMemo(
-    () => (group && targets ? targets.plans.filter((plan) => plan.courseId === group.courseId) : []),
+    // Only the plans the class group sells (OOC-219) — its siblings sell the same set.
+    () =>
+      group && targets
+        ? targets.plans.filter(
+            (plan) =>
+              plan.courseId === group.courseId && (group.planIds.length === 0 || group.planIds.includes(plan.id)),
+          )
+        : [],
     [group, targets],
   )
   /* Another run of the same class group keeps the seat where it is (OOC-156):

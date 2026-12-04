@@ -504,6 +504,7 @@
         "ends_on": "End",
         "enrollment_opens_at": "Enrollment opens",
         "enrollment_closes_at": "Enrollment closes",
+        "plans_sold": "Plans sold",
         "checkout_hold_minutes": "Seat hold at checkout",
         "receipt_amount_tolerance_cents": "Receipt amount tolerance",
         "receipt_reject_below_percent": "Rejection for a poor receipt reading",
@@ -1247,6 +1248,11 @@
       "review_html": "File"
     },
     "class_groups": {
+      "field_plans": "Plans sold",
+      "plans_all": "Every plan of the course",
+      "plans_some": "{count, plural, one {Sells # plan} other {Sells # plans}}",
+      "plan_no_price": "no price in force",
+      "plans_none_live": "No live plan: the class group is not on sale",
       "title": "Class groups",
       "col_class_group": "Class group",
       "col_teacher": "Teacher",
@@ -2391,6 +2397,7 @@
       "back": "Back to the panel"
     },
     "catalog_errors": {
+      "class_group_plan_unavailable": "One of the chosen plans is no longer live or is not of this course. Pick them again.",
       "assessment_scheme_not_found": "That assessment scheme does not exist. Reload the page and pick another.",
       "course_assessment_locked": "The course already has grades posted by exam: its scheme and intensive flag cannot change.",
       "generic": "Couldn't save. Try again.",
@@ -2766,6 +2773,8 @@
       "col_actions": "Actions"
     },
     "help": {
+        "class_group_plans_what": "Which of the course’s plans can be bought in this class group. For example, the 10:00 class sells only the 40-hour package and the 14:00 one only the 20-hour one.",
+        "class_group_plans_how": "With none ticked, the class group sells every live plan of the course. In /matricula, manual enrollment and Move class only the ticked plans appear. Retire a ticked plan and the class group stops selling it.",
         "exam_section_regular_what": "The participation exams; their sum is P. In a regular group, missing two or more is DA; missing just one makes it 0.",
         "exam_section_final_what": "The final exams. In a regular group, missing either is DA; in an intensive one, it counts 0.",
         "exam_scores_what": "This course is graded by exam: you post each exam's score — the Forms score or the direct grade — or “Did not sit”, and the platform turns it into points and adds up the final grade.",
@@ -3393,6 +3402,7 @@
       "moved": "Enrollment moved to another class group.",
       "moved_over_capacity": "Enrollment moved, above the class group's capacity.",
       "error": {
+        "plan_not_sold_by_class_group": "The target class group does not sell that plan. Pick another plan or class group.",
         "class_group_full": "The class group filled up. Confirm to move above capacity.",
         "move_seat_released": "This enrollment's seat was already released.",
         "move_graded": "This enrollment already has a grade in its class group and cannot be moved.",

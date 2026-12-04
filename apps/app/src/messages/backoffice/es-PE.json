@@ -504,6 +504,7 @@
         "ends_on": "Fin",
         "enrollment_opens_at": "Apertura de inscripción",
         "enrollment_closes_at": "Cierre de inscripción",
+        "plans_sold": "Planes que vende",
         "checkout_hold_minutes": "Reserva de vacante en la matrícula",
         "receipt_amount_tolerance_cents": "Tolerancia del monto del comprobante",
         "receipt_reject_below_percent": "Rechazo por baja lectura del comprobante",
@@ -1247,6 +1248,11 @@
       "review_html": "Archivo"
     },
     "class_groups": {
+      "field_plans": "Planes que vende",
+      "plans_all": "Todos los planes del curso",
+      "plans_some": "{count, plural, one {Vende # plan} other {Vende # planes}}",
+      "plan_no_price": "sin precio vigente",
+      "plans_none_live": "Ningún plan vigente: el aula no se vende",
       "title": "Aulas",
       "col_class_group": "Aula",
       "col_teacher": "Docente",
@@ -2391,6 +2397,7 @@
       "back": "Volver al panel"
     },
     "catalog_errors": {
+      "class_group_plan_unavailable": "Uno de los planes elegidos ya no está vigente o no es de este curso. Vuelve a elegirlos.",
       "assessment_scheme_not_found": "Ese esquema de evaluación no existe. Recarga la página y elige otro.",
       "course_assessment_locked": "El curso ya tiene notas registradas por examen: el esquema y el grupo intensivo no se pueden cambiar.",
       "generic": "No se pudo guardar. Intenta de nuevo.",
@@ -2766,6 +2773,8 @@
       "col_actions": "Acciones"
     },
     "help": {
+        "class_group_plans_what": "Qué planes del curso se pueden comprar en esta aula. Por ejemplo, el aula de las 10:00 vende solo el paquete de 40 horas y la de las 14:00 solo el de 20.",
+        "class_group_plans_how": "Sin ninguno marcado, el aula vende todos los planes vigentes del curso. En /matricula, la matrícula manual y Mover de aula solo aparecen los planes marcados. Si retiras un plan marcado, el aula deja de venderlo.",
         "exam_section_regular_what": "Los exámenes de participación; su suma es P. En un grupo regular, faltar a dos o más es DA; si falta a uno solo, ese vale 0.",
         "exam_section_final_what": "Los exámenes finales. En un grupo regular, no rendir cualquiera de ellos es DA; en uno intensivo, vale 0.",
         "exam_scores_what": "Este curso se califica por examen: se registra el puntaje de cada examen —el del Forms o la nota directa— o «No rindió», y la plataforma lo convierte en puntos y suma la nota final.",
@@ -3393,6 +3402,7 @@
       "moved": "Matrícula movida de aula.",
       "moved_over_capacity": "Matrícula movida, por encima del cupo del aula.",
       "error": {
+        "plan_not_sold_by_class_group": "El aula de destino no vende ese plan. Elige otro plan o aula.",
         "class_group_full": "El aula se llenó. Confirma para mover por encima del cupo.",
         "move_seat_released": "La vacante de esta matrícula ya fue liberada.",
         "move_graded": "Esta matrícula ya tiene nota en su aula y no se mueve.",

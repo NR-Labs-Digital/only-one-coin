@@ -7,6 +7,8 @@ import type { IClassGroupRepository } from "./ports/IClassGroupRepository.js";
 import type { ICourseRepository } from "./ports/ICourseRepository.js";
 import type { ITeacherRepository } from "../teacher/TeacherRepository.js";
 import { assertAssignableTeacher } from "./assignableTeacher.js";
+import { assertPlansOfCourse } from "./classGroupPlans.js";
+import type { IPlanRepository } from "./ports/IPlanRepository.js";
 
 export interface CreateClassGroupInput {
   actorId: string;
@@ -22,6 +24,7 @@ export class CreateClassGroupUseCase extends BaseUseCase<CreateClassGroupInput, 
     private readonly classGroups: IClassGroupRepository,
     private readonly teachers: ITeacherRepository,
     private readonly auditLog: IAuditLogRepository,
+    private readonly plans: IPlanRepository,
   ) {
     super();
   }
@@ -36,6 +39,9 @@ export class CreateClassGroupUseCase extends BaseUseCase<CreateClassGroupInput, 
     assertModuleOfCourse(input.classGroup.fullCourse ? null : (input.classGroup.module ?? null), course.modules);
     assertClassroomLinksOfCourse(input.classGroup.classroomLinks, course.modules);
 
+    // Which of the course's plans it sells (OOC-219); none picked = all.
+    await assertPlansOfCourse(this.plans, input.classGroup.planIds, course.id);
+
     const teacherId = input.classGroup.teacherId ?? null;
     if (teacherId !== null) await assertAssignableTeacher(this.teachers, teacherId, course.language);
 
@@ -49,7 +55,13 @@ export class CreateClassGroupUseCase extends BaseUseCase<CreateClassGroupInput, 
       actorId: input.actorId,
       action: "catalog.class_group.created",
       targetId: created.id,
-      metadata: { courseId: course.id, academicPeriodId: period.id, status: created.status, teacherId },
+      metadata: {
+        courseId: course.id,
+        academicPeriodId: period.id,
+        status: created.status,
+        teacherId,
+        planIds: created.planIds,
+      },
       at: created.createdAt,
     });
 

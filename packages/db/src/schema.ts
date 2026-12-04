@@ -800,6 +800,29 @@ export const classGroupModules = pgTable(
   ],
 );
 
+// Which of its course's plans a class group sells (OOC-219). No row = every
+// live plan of the course — the behaviour of every class group opened before
+// this table, so none of them changes. Editing the selection replaces the rows
+// (like `staff_profile_permissions`): the trail is the `audit_log`, which keeps
+// the field name only. A retired plan simply stops being offered; the domain
+// checks a plan belongs to the class group's course when the row is written.
+export const classGroupPlans = pgTable(
+  "class_group_plans",
+  {
+    classGroupId: uuid("class_group_id")
+      .notNull()
+      .references(() => classGroups.id, { onDelete: "restrict" }),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => plans.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.classGroupId, table.planId] }),
+    index("class_group_plans_plan_id_idx").on(table.planId),
+  ],
+);
+
 // Seat lifecycle (CLAUDE.md §5: reserved → confirmed → released) lives here,
 // not on class_groups — the incremented/decremented seats_taken counter is
 // what class_groups tracks. `status` shown to the student (under_review /

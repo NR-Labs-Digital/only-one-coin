@@ -10,7 +10,7 @@ import {
   type IClassGroupRepository,
   type WeeklySlot,
 } from "@ooc/domain";
-import { academicPeriods, classGroupModules, classGroups, courses, enrollments } from "@ooc/db";
+import { academicPeriods, classGroupModules, classGroupPlans, classGroups, courses, enrollments } from "@ooc/db";
 import { aliasedTable, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { scheduleTextFromSlots } from "./scheduleText.js";
@@ -38,7 +38,7 @@ export function classGroupModuleFromRow(row: ModuleRow): ClassGroupModule {
   });
 }
 
-export function classGroupFromRow(row: Row, modules: ModuleRow[] = []): ClassGroup {
+export function classGroupFromRow(row: Row, modules: ModuleRow[] = [], planIds: string[] = []): ClassGroup {
   return new ClassGroup(
     {
       id: row.id,
@@ -54,6 +54,7 @@ export function classGroupFromRow(row: Row, modules: ModuleRow[] = []): ClassGro
       seatsOver: row.seatsOver,
       status: row.status as ClassGroupStatus,
       sourceClassGroupId: row.sourceClassGroupId,
+      planIds,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       deletedAt: row.deletedAt,
@@ -116,6 +117,23 @@ function isUniqueViolation(error: unknown): boolean {
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
+/** The rows of a selection (OOC-219); none = every plan of the course. */
+function planRows(group: ClassGroup) {
+  return group.planIds.map((planId) => ({ classGroupId: group.id, planId }));
+}
+
+/** Each class group's selection, by id. */
+async function planIdsByGroup(tx: Db | Tx, classGroupIds: string[]): Promise<Map<string, string[]>> {
+  const byGroup = new Map<string, string[]>();
+  if (classGroupIds.length === 0) return byGroup;
+  const rows = await tx
+    .select({ classGroupId: classGroupPlans.classGroupId, planId: classGroupPlans.planId })
+    .from(classGroupPlans)
+    .where(inArray(classGroupPlans.classGroupId, classGroupIds));
+  for (const row of rows) byGroup.set(row.classGroupId, [...(byGroup.get(row.classGroupId) ?? []), row.planId]);
+  return byGroup;
+}
+
 /** The class group's `schedule` text follows its entry run's slots. */
 async function refreshScheduleText(tx: Db | Tx, classGroupId: string): Promise<void> {
   const [entry] = await tx
@@ -147,7 +165,8 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
       const modules = group.modules.length
         ? await tx.insert(classGroupModules).values(group.modules.map(moduleValues)).returning()
         : [];
-      return classGroupFromRow(row, modules);
+      if (group.planIds.length > 0) await tx.insert(classGroupPlans).values(planRows(group));
+      return classGroupFromRow(row, modules, group.planIds);
     });
   }
 
@@ -164,7 +183,8 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
       .select()
       .from(classGroupModules)
       .where(and(eq(classGroupModules.classGroupId, id), isNull(classGroupModules.deletedAt)));
-    return classGroupFromRow(row, modules);
+    const plans = await planIdsByGroup(this.db, [id]);
+    return classGroupFromRow(row, modules, plans.get(id) ?? []);
   }
 
   /**
@@ -172,27 +192,34 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
    * capacity below it: the WHERE re-reads the counter at write time, so a seat
    * the checkout took a moment ago counts (apps/api CLAUDE.md, "nunca validar
    * vaga na aplicação"). Its module runs are saved by their own methods.
+   * The plan selection (OOC-219) is replaced in the same transaction, like a
+   * cargo's permissions: the trail is the `audit_log`.
    */
   async update(group: ClassGroup): Promise<ClassGroup> {
-    const [row] = await this.db
-      .update(classGroups)
-      .set({
-        courseId: group.courseId,
-        startsOn: group.startsOn,
-        endsOn: group.endsOn,
-        enrollmentOpensAt: group.enrollmentOpensAt,
-        enrollmentClosesAt: group.enrollmentClosesAt,
-        capacity: group.capacity,
-        status: group.status,
-        updatedAt: group.updatedAt,
-      })
-      .where(and(eq(classGroups.id, group.id), sql`${classGroups.seatsTaken} <= ${group.capacity}`))
-      .returning();
-    if (!row) throw new CapacityBelowSeatsTakenError();
-    return classGroupFromRow(
-      row,
-      group.modules.map((run) => ({ ...moduleValues(run), createdAt: run.createdAt, updatedAt: run.updatedAt, deletedAt: null })),
-    );
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(classGroups)
+        .set({
+          courseId: group.courseId,
+          startsOn: group.startsOn,
+          endsOn: group.endsOn,
+          enrollmentOpensAt: group.enrollmentOpensAt,
+          enrollmentClosesAt: group.enrollmentClosesAt,
+          capacity: group.capacity,
+          status: group.status,
+          updatedAt: group.updatedAt,
+        })
+        .where(and(eq(classGroups.id, group.id), sql`${classGroups.seatsTaken} <= ${group.capacity}`))
+        .returning();
+      if (!row) throw new CapacityBelowSeatsTakenError();
+      await tx.delete(classGroupPlans).where(eq(classGroupPlans.classGroupId, group.id));
+      if (group.planIds.length > 0) await tx.insert(classGroupPlans).values(planRows(group));
+      return classGroupFromRow(
+        row,
+        group.modules.map((run) => ({ ...moduleValues(run), createdAt: run.createdAt, updatedAt: run.updatedAt, deletedAt: null })),
+        group.planIds,
+      );
+    });
   }
 
   async insertModule(run: ClassGroupModule): Promise<ClassGroupModule> {
@@ -283,9 +310,12 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
             .where(and(inArray(classGroupModules.classGroupId, ids), isNull(classGroupModules.deletedAt)));
     const byGroup = new Map<string, ModuleRow[]>();
     for (const run of modules) byGroup.set(run.classGroupId, [...(byGroup.get(run.classGroupId) ?? []), run]);
+    const plans = await planIdsByGroup(this.db, ids);
 
     return {
-      copyable: live.map((row) => classGroupFromRow(row.group, byGroup.get(row.group.id) ?? [])),
+      copyable: live.map((row) =>
+        classGroupFromRow(row.group, byGroup.get(row.group.id) ?? [], plans.get(row.group.id) ?? []),
+      ),
       skippedRetired: rows.length - live.length,
     };
   }
@@ -332,6 +362,8 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
         .values(copies.map((copy) => insertValues(copy, legacySchedules.get(copy.sourceClassGroupId ?? "") ?? "")));
       const runs = copies.flatMap((copy) => copy.modules.map(moduleValues));
       if (runs.length > 0) await tx.insert(classGroupModules).values(runs);
+      const plans = copies.flatMap(planRows);
+      if (plans.length > 0) await tx.insert(classGroupPlans).values(plans);
     });
   }
 }

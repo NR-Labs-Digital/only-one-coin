@@ -72,6 +72,20 @@ export class ClassGroupCourseLockedError extends UnableToProcessEntryError {
   }
 }
 
+/**
+ * A plan picked for a class group (OOC-219) that is not a live plan of its
+ * course — another course's, retired, or no plan at all.
+ */
+export class ClassGroupPlanUnavailableError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "catalog.class_group_plan_unavailable",
+      message: "A class group only sells live plans of its own course.",
+      ...params,
+    });
+  }
+}
+
 /** No teacher on the roster with that id — never filed, or left it (OOC-80). */
 export class ClassGroupTeacherUnavailableError extends UnableToProcessEntryError {
   constructor(params?: { path?: string; cause?: unknown }) {

@@ -43,6 +43,15 @@ export const CourseListItemSchema = z.object({
   classGroupCount: z.number().int(),
   planCount: z.number().int(),
   hasPriceInForce: z.boolean(),
+  /** The live plans with today's price (null = none in force yet) — the class group form's pick list (OOC-219). */
+  livePlans: z.array(
+    z.object({
+      id: z.string().uuid(),
+      name: z.string(),
+      billing: z.enum(["package", "monthly"]),
+      amountCents: z.number().int().nullable(),
+    }),
+  ),
 });
 
 export const PlanDetailSchema = z.object({
@@ -149,6 +158,8 @@ export const ClassGroupItemSchema = z.object({
   waitlistCount: z.number().int(),
   /** Why it cannot be deleted, only retired; null = nothing ever touched it (23/11/2026). */
   deleteBlocker: z.enum(CLASS_GROUP_DELETE_BLOCKERS).nullable(),
+  /** The course's plans it sells (OOC-219), as picked; empty = every live plan of the course. */
+  planIds: z.array(z.string().uuid()),
 });
 
 export const WaitlistItemSchema = z.object({
@@ -196,6 +207,13 @@ export const CreateClassGroupBodySchema = z.object({
   endsOn: DateTimeOrNull,
   enrollmentOpensAt: DateTimeOrNull,
   enrollmentClosesAt: DateTimeOrNull,
+  /**
+   * Which of the course's live plans it sells (OOC-219); absent or empty =
+   * every plan, today's behaviour. On edit it replaces the selection; a new
+   * course without one clears it. 422 catalog.class_group_plan_unavailable
+   * for another course's plan or a retired one.
+   */
+  planIds: z.array(z.string().uuid()).max(50).optional(),
   publish: z.boolean(),
 });
 

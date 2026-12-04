@@ -40,6 +40,7 @@ function group(
     endDate: '2026-12-16T00:00:00.000Z',
     capacity: 30,
     seatsTaken: 0,
+    planIds: [],
     ...overrides,
   }
 }
@@ -142,6 +143,16 @@ describe('sameOfferGroups', () => {
     expect(sameOfferGroups(catalog, 'g2').map((g) => g.id)).toEqual(['g1', 'g2'])
     expect(sameOfferGroups(catalog, 'missing')).toEqual([])
   })
+
+  it('keeps apart the class groups of one schedule that sell different plans (OOC-219)', () => {
+    const catalog = catalogOf([
+      group('g1', 'A-00001', { planIds: ['short'] }),
+      group('g2', 'A-00002', { planIds: ['long'] }),
+      group('g3', 'A-00003', { planIds: ['short'] }),
+    ])
+    expect(sameOfferGroups(catalog, 'g3').map((g) => g.id)).toEqual(['g1', 'g3'])
+    expect(sameOfferGroups(catalog, 'g2').map((g) => g.id)).toEqual(['g2'])
+  })
 })
 
 describe('startDatesOfCourse', () => {
@@ -203,6 +214,7 @@ describe('a lot — several courses, one receipt (OOC-158)', () => {
       { id: 'plan-en', courseId: 'course-en', name: 'Paquete', planPriceId: 'pp-en', amountCents: 25000, currency: 'PEN' },
       { id: 'plan-fr', courseId: 'course-fr', name: 'Paquete', planPriceId: 'pp-fr', amountCents: 18000, currency: 'PEN' },
     ],
+    classGroups: [],
   } as unknown as PublicCatalog
 
   function draftWith(lotCourses: string[], current: string, currentId = '71234567'): CheckoutDraft {
@@ -262,5 +274,27 @@ describe('the plan of a course (OOC-86)', () => {
   it('answers the picked plan, and ignores a plan of another course', () => {
     expect(planOfCourse(catalog, 'course-en', 'monthly')?.id).toBe('monthly')
     expect(planOfCourse(catalog, 'course-en', 'other')?.id).toBe('package')
+  })
+})
+
+describe('the plans a class group sells (OOC-219)', () => {
+  const catalog = {
+    plans: [
+      { id: 'monthly', courseId: 'course-en', name: 'Mensual', billing: 'monthly', planPriceId: 'pp-m', amountCents: 12000, currency: 'PEN' },
+      { id: 'package', courseId: 'course-en', name: 'Paquete', billing: 'package', planPriceId: 'pp-p', amountCents: 60000, currency: 'PEN' },
+    ],
+    classGroups: [
+      group('every', 'A-00001', { courseId: 'course-en' }),
+      group('monthly-only', 'A-00002', { courseId: 'course-en', planIds: ['monthly'] }),
+    ],
+  } as unknown as PublicCatalog
+
+  it('offers every plan of the course when the class group picked none', () => {
+    expect(plansOfCourse(catalog, 'course-en', 'every').map((plan) => plan.id)).toEqual(['package', 'monthly'])
+  })
+
+  it('offers only the plans the class group sells, and falls back to one of them', () => {
+    expect(plansOfCourse(catalog, 'course-en', 'monthly-only').map((plan) => plan.id)).toEqual(['monthly'])
+    expect(planOfCourse(catalog, 'course-en', 'package', 'monthly-only')?.id).toBe('monthly')
   })
 })

@@ -33,6 +33,8 @@ const MoveTargetsResponseSchema = z.object({
       capacity: z.number().int(),
       seatsTaken: z.number().int(),
       seatsOver: z.number().int(),
+      /** The plans its class group sells (OOC-219); empty = every live plan. A move that changes course picks one of them. */
+      planIds: z.array(z.string().uuid()),
     }),
   ),
   plans: z.array(
@@ -77,7 +79,7 @@ export const moveEnrollmentRoute = RouteBuilder.post("/enrollments/:id/move")
     tags: ["Enrollments"],
     summary: "Move an enrollment to another module run (OOC-84, OOC-156)",
     description:
-      "Staff tool, free of charge: the payment never changes. classGroupModuleId names the run: of another class group (the seat moves) or of the same one (only the run changes). Another course requires planId (a live plan of that course; the enrollment takes its price in force). A full target is 422 enrollment.class_group_full unless allowOverCapacity is true (OOC-155). With placement \"schedule\" (OOC-145) the run stands for its offer (same course, period, dates, module and week): a run of the enrollment's own class group first, then the others in code order, above capacity only when all are full; the response names where the seat landed. Refusals: 422 enrollment.move_<seat_released|graded|same_class_group|target_unavailable|plan_required|plan_not_of_course|plan_not_allowed|reason_required>; 409 enrollment.move_conflict when the enrollment changed meanwhile.",
+      "Staff tool, free of charge: the payment never changes. classGroupModuleId names the run: of another class group (the seat moves) or of the same one (only the run changes). Another course requires planId (a live plan of that course; the enrollment takes its price in force). A full target is 422 enrollment.class_group_full unless allowOverCapacity is true (OOC-155). With placement \"schedule\" (OOC-145) the run stands for its offer (same course, period, dates, module and week): a run of the enrollment's own class group first, then the others in code order, above capacity only when all are full; the response names where the seat landed. Refusals: 422 enrollment.move_<seat_released|graded|same_class_group|target_unavailable|plan_required|plan_not_of_course|plan_not_allowed|reason_required>, 422 enrollment.plan_not_sold_by_class_group when a move that changes course picks a plan the target does not sell (OOC-219); 409 enrollment.move_conflict when the enrollment changed meanwhile.",
   })
   .can("enrollments.move")
   .params(ParamsSchema)

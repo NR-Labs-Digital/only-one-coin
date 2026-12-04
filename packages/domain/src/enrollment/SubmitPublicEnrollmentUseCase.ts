@@ -11,6 +11,7 @@ import {
   ClassGroupNotFoundError,
   LotDuplicateCourseError,
   LotDuplicatePersonError,
+  PlanNotSoldByClassGroupError,
   ReceiptNotReadyError,
   SeatHoldExpiredError,
   StudentBelowMinimumAgeError,
@@ -130,6 +131,9 @@ export class SubmitPublicEnrollmentUseCase extends BaseUseCase<
 
       const context = await this.repository.findContext({ classGroupId: item.classGroupId, planId: item.planId });
       if (!context) throw new ClassGroupNotFoundError();
+      // Coordination picks which of the course's plans each class group sells
+      // (OOC-219); the checkout only offers those, and the API has the last word.
+      if (!context.sellsPlan) throw new PlanNotSoldByClassGroupError();
       if (person.student.ageInYears < context.courseMinAge) throw new StudentBelowMinimumAgeError();
 
       const courses = coursesByPerson.get(item.person) ?? new Set<string>();

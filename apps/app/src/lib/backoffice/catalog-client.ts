@@ -13,6 +13,7 @@ const KNOWN: ReadonlySet<CatalogErrorKey> = new Set<CatalogErrorKey>([
   'class_group_incomplete',
   'capacity_below_seats_taken',
   'class_group_course_locked',
+  'class_group_plan_unavailable',
   'period_already_duplicated',
   'duplicate_same_period',
   'class_group_not_full',

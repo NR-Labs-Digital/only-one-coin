@@ -23,7 +23,7 @@ import {
   localDateTimeToIso,
   viewerTimeZone,
 } from '@/lib/backoffice/local-date-time'
-import { formatDateRange, type Locale } from '@/lib/format'
+import { formatDateRange, formatMoney, type Locale } from '@/lib/format'
 import { Card } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpField } from '@/components/backoffice/help-hint'
@@ -308,6 +308,18 @@ export function ClassGroupForm({
   const [createdCount, setCreatedCount] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<CatalogErrorKey | null>(null)
+  /**
+   * The course's plans this class group sells (OOC-219); none picked = every
+   * live plan, which is what every class group did before. A plan retired
+   * since it was picked simply stops being sold, so it is not carried here.
+   */
+  const coursePlans = courses.find((item) => item.id === courseId)?.livePlans ?? []
+  const [loadedPlanIds] = useState(() => {
+    const live = new Set(courses.find((item) => item.id === initial?.courseId)?.livePlans.map((plan) => plan.id))
+    return (initial?.planIds ?? []).filter((id) => live.has(id)).sort()
+  })
+  const [planIds, setPlanIds] = useState<string[]>(loadedPlanIds)
+  const plansChanged = planIds.length !== loadedPlanIds.length || planIds.some((id, index) => id !== loadedPlanIds[index])
   const [step, setStep] = useState<CreateStep>('course')
   /** Somebody tried to leave this step: from then on it says what it still lacks. */
   const [stepAttempted, setStepAttempted] = useState(false)
@@ -389,6 +401,8 @@ export function ClassGroupForm({
     // A run carries only its own fields; the class group's stay on its card.
     if (isRun) return patch
     if (courseId !== initial.courseId) patch.courseId = courseId
+    // A new course without a selection clears it on the API side as well.
+    if (plansChanged) patch.planIds = planIds
     if (capacity !== initial.capacity) patch.capacity = capacity
     if (startsOn !== loaded.startsOn) patch.startsOn = dateOrNull(startsOn)
     if (endsOn !== loaded.endsOn) patch.endsOn = dateOrNull(endsOn)
@@ -438,6 +452,7 @@ export function ClassGroupForm({
           endsOn: dateOrNull(endsOn),
           enrollmentOpensAt: dateTimeOrNull(opensAt),
           enrollmentClosesAt: dateTimeOrNull(closesAt),
+          planIds,
           publish,
         },
       )
@@ -565,6 +580,8 @@ export function ClassGroupForm({
 
   function changeCourse(next: string) {
     setCourseId(next)
+    // Plans are the course's own: another course's never carry over.
+    setPlanIds([])
     // A module the new course does not have is not carried over.
     const modules = catalog.find((item) => item.id === next)?.modules ?? 0
     if (moduleNumber !== null && moduleNumber > modules) setModuleText('')
@@ -637,6 +654,62 @@ export function ClassGroupForm({
       )}
     </HelpField>
   )
+
+  function togglePlan(id: string) {
+    setPlanIds((current) =>
+      (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]).sort(),
+    )
+  }
+
+  /* Which of the course's plans the class group sells (OOC-219) — "German 10am
+     sells the 40-hour paquete only". Nothing ticked is every plan, and the
+     field only shows when the course has more than one to choose from. */
+  const plansField =
+    coursePlans.length > 1 || planIds.length > 0 ? (
+      <HelpField
+        label={t('class_groups.field_plans')}
+        what={t('help.class_group_plans_what')}
+        how={t('help.class_group_plans_how')}
+        className={fullRowClass}
+      >
+        {(id) => (
+          <span id={id} className="flex flex-col gap-1.5">
+            {coursePlans.map((plan) => (
+              <label key={plan.id} className="flex min-h-tap items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={planIds.includes(plan.id)}
+                  onChange={() => togglePlan(plan.id)}
+                  className="size-4 accent-brand-blue"
+                />
+                <span className="min-w-0 flex-1">
+                  {plan.name}
+                  <span className="text-muted-foreground">
+                    {' · '}
+                    {t(plan.billing === 'monthly' ? 'plans.billing_monthly' : 'plans.billing_package')}
+                    {' · '}
+                    {plan.amountCents === null
+                      ? t('class_groups.plan_no_price')
+                      : formatMoney(plan.amountCents, 'PEN', locale)}
+                  </span>
+                </span>
+              </label>
+            ))}
+            <span className="text-xs text-muted-foreground">
+              {planIds.length === 0 ? t('class_groups.plans_all') : t('class_groups.plans_some', { count: planIds.length })}
+            </span>
+          </span>
+        )}
+      </HelpField>
+    ) : null
+
+  const pickedPlansLabel =
+    planIds.length === 0
+      ? t('class_groups.plans_all')
+      : coursePlans
+          .filter((plan) => planIds.includes(plan.id))
+          .map((plan) => plan.name)
+          .join(' · ')
 
   const pickedPeriod = periods.find((item) => item.id === periodId)
 
@@ -1132,6 +1205,7 @@ export function ClassGroupForm({
 
         <AutoGrid min="15rem" gap="gap-3">
           {courseField}
+          {plansField}
           {runFields && moduleField}
           {runFields && teacherField}
           {runFields && classroomField}
@@ -1241,6 +1315,7 @@ export function ClassGroupForm({
           ? t('class_groups.module_none')
           : t('class_groups.module_option', { number: moduleNumber }),
     ],
+    [t('class_groups.field_plans'), pickedPlansLabel],
     [
       t('class_groups.field_period'),
       // The review rows are built on every render, not only on the review step,
@@ -1337,6 +1412,7 @@ export function ClassGroupForm({
           <AutoGrid min="15rem" gap="gap-3">
             {courseField}
             <div className={fullRowClass}>{moduleField}</div>
+            {plansField}
             {periodFields}
           </AutoGrid>
         )}

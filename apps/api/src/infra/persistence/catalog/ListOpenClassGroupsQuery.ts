@@ -3,6 +3,7 @@ import { and, asc, desc, eq, isNull, lte, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { sellableClassGroup } from "./sellableClassGroup.js";
 import { outerEntrySlots } from "./classGroupModuleSql.js";
+import { outerClassGroupPlanIds, outerClassGroupSellsPlan } from "./classGroupPlanSql.js";
 
 export interface OpenClassGroupResult {
   id: string;
@@ -21,6 +22,8 @@ export interface OpenClassGroupResult {
   seatsTaken: number;
   seatsOver: number;
   status: string;
+  /** The plans it sells as picked (OOC-219), empty = all — the picker groups siblings with it. */
+  planIds: string[];
   planId: string;
   planName: string;
   planPriceId: string;
@@ -42,7 +45,8 @@ export interface OpenClassGroupResult {
  * existing assumption (it already picks "the" plan for a course, not a
  * list). Documented simplification, not a business rule: a course with more
  * than one plan (Plano Básico vs Completo) only ever surfaces its most
- * recently created plan and that plan's current price here.
+ * recently created plan and that plan's current price here — among the
+ * plans the class group sells (OOC-219).
  */
 export class ListOpenClassGroupsQuery {
   constructor(private readonly db: Db) {}
@@ -65,6 +69,7 @@ export class ListOpenClassGroupsQuery {
         seatsTaken: classGroups.seatsTaken,
         seatsOver: classGroups.seatsOver,
         status: classGroups.status,
+        planIds: outerClassGroupPlanIds(),
         planId: plans.id,
         planName: plans.name,
         planPriceId: planPrices.id,
@@ -78,7 +83,8 @@ export class ListOpenClassGroupsQuery {
       // Every table joined here is part of the offer being listed, so a
       // retired row on any of them takes the class group out (CLAUDE.md §6):
       // course and period through sellableClassGroup, the plan here.
-      .where(and(sellableClassGroup(), isNull(plans.deletedAt)))
+      // Only a plan the class group sells (OOC-219).
+      .where(and(sellableClassGroup(), isNull(plans.deletedAt), outerClassGroupSellsPlan(sql`${plans.id}`)))
       .orderBy(asc(courses.name), asc(classGroups.code), desc(plans.createdAt), desc(planPrices.validFrom));
 
     // The joins above can produce more than one row per class_group when a

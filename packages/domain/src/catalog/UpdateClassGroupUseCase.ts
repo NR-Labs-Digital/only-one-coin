@@ -6,6 +6,8 @@ import type { IClassGroupRepository } from "./ports/IClassGroupRepository.js";
 import type { ICourseRepository } from "./ports/ICourseRepository.js";
 import type { ITeacherRepository } from "../teacher/TeacherRepository.js";
 import { assertAssignableTeacher } from "./assignableTeacher.js";
+import { assertPlansOfCourse } from "./classGroupPlans.js";
+import type { IPlanRepository } from "./ports/IPlanRepository.js";
 
 export interface UpdateClassGroupInput {
   actorId: string;
@@ -14,7 +16,9 @@ export interface UpdateClassGroupInput {
 }
 
 /**
- * Edits a class group's own fields — course, capacity, dates, window. A module
+ * Edits a class group's own fields — course, capacity, dates, window and the
+ * plans it sells (OOC-219; a new course without a new selection clears it,
+ * `ClassGroup.update`). A module
  * run's teacher, schedule and Classroom are edited on the run
  * (`UpdateClassGroupModuleUseCase`, OOC-156). Capacity under the seats taken
  * is refused by the repository's conditional UPDATE, not here — the seats move
@@ -26,6 +30,7 @@ export class UpdateClassGroupUseCase extends BaseUseCase<UpdateClassGroupInput, 
     private readonly classGroups: IClassGroupRepository,
     private readonly teachers: ITeacherRepository,
     private readonly auditLog: IAuditLogRepository,
+    private readonly plans: IPlanRepository,
   ) {
     super();
   }
@@ -45,6 +50,10 @@ export class UpdateClassGroupUseCase extends BaseUseCase<UpdateClassGroupInput, 
         if (run.teacherId !== null) await assertAssignableTeacher(this.teachers, run.teacherId, course.language);
       }
     }
+
+    // Checked against the course it will have: a selection sent with a course
+    // change is the new course's plans.
+    await assertPlansOfCourse(this.plans, input.patch.planIds, input.patch.courseId ?? group.courseId);
 
     const changed = group.update(input.patch);
     if (changed.length === 0) return group;

@@ -1174,12 +1174,14 @@ function buildContainer(): AppContainer {
     classGroupRepository,
     teacherRepository,
     auditLogRepository,
+    planRepository,
   );
   const updateClassGroup = new UpdateClassGroupUseCase(
     courseRepository,
     classGroupRepository,
     teacherRepository,
     auditLogRepository,
+    planRepository,
   );
   const addClassGroupModule = new AddClassGroupModuleUseCase(
     courseRepository,

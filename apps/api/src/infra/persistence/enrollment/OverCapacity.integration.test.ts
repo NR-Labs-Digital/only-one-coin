@@ -3,6 +3,7 @@ import {
   academicPeriods,
   auditLog,
   classGroupModules,
+  classGroupPlans,
   classGroups,
   courses,
   enrollments,
@@ -18,6 +19,7 @@ import {
   EnrollmentMoveRefusedError,
   MoveEnrollmentUseCase,
   Payment,
+  PlanNotSoldByClassGroupError,
   SeatHoldExpiredError,
   type SeatPlacement,
   Student,
@@ -714,6 +716,80 @@ describe("staff picking the schedule instead of the class group (OOC-145)", () =
       expect(moved).toMatchObject({ classGroupId: GROUP_B, classGroupModuleId: siblingSecond!.id });
       expect(await counters(tx, GROUP_A)).toEqual({ taken: 0, over: 0 });
       expect(await counters(tx, GROUP_B)).toEqual({ taken: 1, over: 0 });
+    });
+  });
+});
+
+describe("the plans a class group sells (OOC-219)", () => {
+  const SHORT_PLAN = "018f2b5c-8155-7000-8000-000000000031";
+  const SHORT_PRICE = "018f2b5c-8155-7000-8000-000000000032";
+  const OTHER_SHORT_PLAN = "018f2b5c-8155-7000-8000-000000000033";
+  const OTHER_SHORT_PRICE = "018f2b5c-8155-7000-8000-000000000034";
+
+  /** A second plan on each course; B and the other course's class group sell only theirs. */
+  async function seedPlans(tx: Db): Promise<void> {
+    await seed(tx, { siblings: true });
+    await tx.insert(plans).values([
+      { id: SHORT_PLAN, courseId: COURSE, name: "Paquete corto (over capacity)" },
+      { id: OTHER_SHORT_PLAN, courseId: OTHER_COURSE, name: "Paquete corto otro (over capacity)" },
+    ]);
+    await tx.insert(planPrices).values([
+      { id: SHORT_PRICE, planId: SHORT_PLAN, amountCents: 4900, validFrom: new Date(Date.now() - DAY) },
+      { id: OTHER_SHORT_PRICE, planId: OTHER_SHORT_PLAN, amountCents: 5900, validFrom: new Date(Date.now() - DAY) },
+    ]);
+    await tx.insert(classGroupPlans).values([
+      { classGroupId: GROUP_B, planId: SHORT_PLAN },
+      { classGroupId: GROUP_OTHER_COURSE, planId: OTHER_SHORT_PLAN },
+    ]);
+  }
+
+  it("tells the checkout whether the class group sells the plan", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seedPlans(tx);
+      const repository = new DrizzlePublicEnrollmentRepository(tx);
+      // A picked nothing: every plan of the course.
+      expect((await repository.findContext({ classGroupId: GROUP_A, planId: PLAN }))?.sellsPlan).toBe(true);
+      expect((await repository.findContext({ classGroupId: GROUP_A, planId: SHORT_PLAN }))?.sellsPlan).toBe(true);
+      // B sells the short one only.
+      expect((await repository.findContext({ classGroupId: GROUP_B, planId: PLAN }))?.sellsPlan).toBe(false);
+      expect((await repository.findContext({ classGroupId: GROUP_B, planId: SHORT_PLAN }))?.sellsPlan).toBe(true);
+    });
+  });
+
+  it("refuses a manual enrollment on a plan the class group does not sell", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seedPlans(tx);
+      await expect(manual(tx, ROSA, GROUP_B, false)).rejects.toBeInstanceOf(PlanNotSoldByClassGroupError);
+      expect(await counters(tx, GROUP_B)).toEqual({ taken: 0, over: 0 });
+    });
+  });
+
+  it("never treats class groups that sell different plans as one schedule", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seedPlans(tx);
+      await manual(tx, ROSA, GROUP_A, false);
+      // A is full and B, at the same hour, sells another plan: not a sibling, so no seat there.
+      await expect(manual(tx, JUAN, GROUP_A, false, "schedule")).rejects.toBeInstanceOf(ClassGroupFullError);
+      expect(await counters(tx, GROUP_B)).toEqual({ taken: 0, over: 0 });
+    });
+  });
+
+  it("refuses a move to another course on a plan the target does not sell", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seedPlans(tx);
+      const { enrollmentId } = await manual(tx, ROSA, GROUP_A, false);
+      const input = {
+        actorId: STAFF,
+        enrollmentId,
+        classGroupModuleId: GROUP_OTHER_COURSE,
+        allowOverCapacity: false,
+        reason: "Cambio de curso",
+      };
+      await expect(moveUseCase(tx).run({ ...input, planId: OTHER_PLAN })).rejects.toBeInstanceOf(
+        PlanNotSoldByClassGroupError,
+      );
+      const moved = await moveUseCase(tx).run({ ...input, planId: OTHER_SHORT_PLAN });
+      expect(moved.planChanged).toBe(true);
     });
   });
 });

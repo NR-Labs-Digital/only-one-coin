@@ -26,7 +26,10 @@ import {
   ClassGroupLastModuleError,
   ClassGroupModuleHasStudentsError,
   ClassGroupModule,
+  ClassGroupPlanUnavailableError,
+  Plan,
   classGroupCodeOf,
+  classGroupSellsPlan,
   classroomLinksOf,
   isMissingClassroom,
   materialOfModule,
@@ -41,6 +44,7 @@ import {
   FakeAuditLogRepository,
   FakeClassGroupRepository,
   FakeCourseRepository,
+  FakePlanRepository,
 } from "./fakes/catalog.js";
 import { FakeTeacherRepository } from "./fakes/teacher.js";
 
@@ -58,6 +62,7 @@ let periods: FakeAcademicPeriodRepository;
 let groups: FakeClassGroupRepository;
 let auditLog: FakeAuditLogRepository;
 let teachers: FakeTeacherRepository;
+let plans: FakePlanRepository;
 let course: Course;
 let period: AcademicPeriod;
 
@@ -122,6 +127,7 @@ beforeEach(async () => {
   groups = new FakeClassGroupRepository();
   auditLog = new FakeAuditLogRepository();
   teachers = new FakeTeacherRepository();
+  plans = new FakePlanRepository();
   course = await courses.create(
     Course.create({
       name: "Inglés Básico", language: "Inglés", level: "A1", summary: "x", minAge: 13, modules: 4, moduleMaterials: Array(4).fill("https://drive.google.com/x"),
@@ -132,7 +138,7 @@ beforeEach(async () => {
 });
 
 describe("CreateClassGroupUseCase", () => {
-  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog);
+  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog, plans);
 
   it("creates a draft without dates", async () => {
     const group = await create().run({ actorId: ACTOR, classGroup: draftOf(), publish: false });
@@ -223,7 +229,7 @@ describe("UpdateClassGroupUseCase", () => {
     groups.seatsTakenOverride.set(group.id, 12);
 
     await expect(
-      new UpdateClassGroupUseCase(courses, groups, teachers, auditLog).run({ actorId: ACTOR, id: group.id, patch: { capacity: 10 } }),
+      new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans).run({ actorId: ACTOR, id: group.id, patch: { capacity: 10 } }),
     ).rejects.toBeInstanceOf(CapacityBelowSeatsTakenError);
   });
 
@@ -233,7 +239,7 @@ describe("UpdateClassGroupUseCase", () => {
         totalHours: 80, certificateRule: "automatic", allowsFreeze: true, allowsTransfer: false,
       }));
     const group = await groups.create(ClassGroup.create(draftOf(DATES), CODE));
-    const update = new UpdateClassGroupUseCase(courses, groups, teachers, auditLog);
+    const update = new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans);
 
     await update.run({ actorId: ACTOR, id: group.id, patch: { courseId: other.id } });
     expect(groups.rows.get(group.id)?.courseId).toBe(other.id);
@@ -249,14 +255,14 @@ describe("UpdateClassGroupUseCase", () => {
     await new AdvanceClassGroupStatusUseCase(groups, auditLog).run({ actorId: ACTOR, id: group.id, to: "enrolling" });
 
     await expect(
-      new UpdateClassGroupUseCase(courses, groups, teachers, auditLog).run({ actorId: ACTOR, id: group.id, patch: { startsOn: null } }),
+      new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans).run({ actorId: ACTOR, id: group.id, patch: { startsOn: null } }),
     ).rejects.toBeInstanceOf(ClassGroupIncompleteError);
   });
 });
 
 describe("Allocating a teacher (OOC-80)", () => {
-  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog);
-  const update = () => new UpdateClassGroupUseCase(courses, groups, teachers, auditLog);
+  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog, plans);
+  const update = () => new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans);
 
   it("writes the teacher from the roster on create and audits who", async () => {
     const ana = await teachers.create(teacherOf());
@@ -357,7 +363,7 @@ describe("Allocating a teacher (OOC-80)", () => {
 describe("The class group's Classroom links, one per module (OOC-144)", () => {
   const LINK = "https://classroom.google.com/c/abc";
   const LINK2 = "https://classroom.google.com/c/def";
-  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog);
+  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog, plans);
 
   it("stores each link normalized, keyed by its module", () => {
     const group = ClassGroup.create(
@@ -488,8 +494,8 @@ describe("classGroupCodeOf", () => {
 });
 
 describe("The module a class group teaches (OOC-100)", () => {
-  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog);
-  const update = () => new UpdateClassGroupUseCase(courses, groups, teachers, auditLog);
+  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog, plans);
+  const update = () => new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans);
 
   it("stores one of the course's modules", async () => {
     const group = await create().run({ actorId: ACTOR, classGroup: draftOf({ module: 3 }), publish: false });
@@ -611,7 +617,7 @@ describe("Module runs of a class group (OOC-156)", () => {
 
   it("opens the class group with its first run, holding the form's teaching fields", async () => {
     const ana = await teachers.create(teacherOf());
-    const group = await new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog).run({
+    const group = await new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog, plans).run({
       actorId: ACTOR,
       classGroup: draftOf({ module: 1, teacherId: ana.id }),
       publish: false,
@@ -713,7 +719,7 @@ describe("Module runs of a class group (OOC-156)", () => {
     await add().run({ actorId: ACTOR, classGroupId: group.id, module: { module: 2, slots: SLOTS_B, teacherId: ana.id } });
 
     await expect(
-      new UpdateClassGroupUseCase(courses, groups, teachers, auditLog).run({
+      new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans).run({
         actorId: ACTOR,
         id: group.id,
         patch: { courseId: italian.id },
@@ -803,5 +809,103 @@ describe("The module group's Meet link (OOC-159)", () => {
   it("does not carry the link into a duplicated period", () => {
     const group = ClassGroup.create(draftOf({ module: 1, meetUrl: MEET }), CODE);
     expect(entry(ClassGroup.copyInto(group, period.id, "A-00002")).meetUrl).toBeNull();
+  });
+});
+
+describe("The plans a class group sells (OOC-219)", () => {
+  const create = () => new CreateClassGroupUseCase(courses, periods, groups, teachers, auditLog, plans);
+  const update = () => new UpdateClassGroupUseCase(courses, groups, teachers, auditLog, plans);
+
+  async function planOf(courseId: string, name: string): Promise<Plan> {
+    const plan = Plan.create({ courseId, name });
+    plans.plans.set(plan.id, plan);
+    return plan;
+  }
+
+  it("sells every plan when none is picked — the class groups opened before the choice", async () => {
+    const group = await create().run({ actorId: ACTOR, classGroup: draftOf(), publish: false });
+    expect(group.planIds).toEqual([]);
+    expect(classGroupSellsPlan(group.planIds, "any-plan")).toBe(true);
+  });
+
+  it("stores the picked plans, deduplicated and sorted, and sells only them", async () => {
+    const long = await planOf(course.id, "Paquete 40 horas");
+    const short = await planOf(course.id, "Paquete 20 horas");
+    const group = await create().run({
+      actorId: ACTOR,
+      classGroup: draftOf({ planIds: [long.id, long.id] }),
+      publish: false,
+    });
+    expect(group.planIds).toEqual([long.id]);
+    expect(classGroupSellsPlan(group.planIds, long.id)).toBe(true);
+    expect(classGroupSellsPlan(group.planIds, short.id)).toBe(false);
+  });
+
+  it("refuses another course's plan and a retired one", async () => {
+    const other = await courses.create(
+      Course.create({
+        name: "Alemán Básico", language: "Alemán", level: "A1", summary: "x", minAge: 13, modules: 2, moduleMaterials: ["", ""],
+        totalHours: 40, certificateRule: "automatic", allowsFreeze: false, allowsTransfer: false,
+      }),
+    );
+    const foreign = await planOf(other.id, "Paquete");
+    const retired = await planOf(course.id, "Viejo");
+    retired.softDelete();
+
+    await expect(
+      create().run({ actorId: ACTOR, classGroup: draftOf({ planIds: [foreign.id] }), publish: false }),
+    ).rejects.toBeInstanceOf(ClassGroupPlanUnavailableError);
+    await expect(
+      create().run({ actorId: ACTOR, classGroup: draftOf({ planIds: [retired.id] }), publish: false }),
+    ).rejects.toBeInstanceOf(ClassGroupPlanUnavailableError);
+
+    const group = await groups.create(ClassGroup.create(draftOf(), CODE));
+    await expect(
+      update().run({ actorId: ACTOR, id: group.id, patch: { planIds: [foreign.id] } }),
+    ).rejects.toBeInstanceOf(ClassGroupPlanUnavailableError);
+  });
+
+  it("replaces the selection on edit and audits the field name only", async () => {
+    const long = await planOf(course.id, "Paquete 40 horas");
+    const short = await planOf(course.id, "Paquete 20 horas");
+    const group = await groups.create(ClassGroup.create(draftOf({ planIds: [long.id] }), CODE));
+
+    await update().run({ actorId: ACTOR, id: group.id, patch: { planIds: [short.id] } });
+    expect(groups.rows.get(group.id)?.planIds).toEqual([short.id]);
+    const logged = auditLog.appended.at(-1)!;
+    expect(logged.metadata).toMatchObject({ fields: ["planIds"] });
+    expect(JSON.stringify(logged.metadata)).not.toContain(short.id);
+
+    // The same set again changes nothing.
+    expect(groups.rows.get(group.id)!.update({ planIds: [short.id, short.id] })).toEqual([]);
+  });
+
+  it("clears the selection when the course changes without a new one, and checks a new one against the new course", async () => {
+    const other = await courses.create(
+      Course.create({
+        name: "Inglés Kids", language: "Inglés", level: "Kids", summary: "x", minAge: 7, modules: 4, moduleMaterials: ["", "", "", ""],
+        totalHours: 80, certificateRule: "automatic", allowsFreeze: true, allowsTransfer: false,
+      }),
+    );
+    const mine = await planOf(course.id, "Paquete");
+    const theirs = await planOf(other.id, "Paquete Kids");
+    const group = await groups.create(ClassGroup.create(draftOf({ planIds: [mine.id] }), CODE));
+
+    await expect(
+      update().run({ actorId: ACTOR, id: group.id, patch: { courseId: other.id, planIds: [mine.id] } }),
+    ).rejects.toBeInstanceOf(ClassGroupPlanUnavailableError);
+
+    await update().run({ actorId: ACTOR, id: group.id, patch: { courseId: other.id } });
+    expect(groups.rows.get(group.id)?.planIds).toEqual([]);
+
+    await update().run({ actorId: ACTOR, id: group.id, patch: { planIds: [theirs.id] } });
+    expect(groups.rows.get(group.id)?.planIds).toEqual([theirs.id]);
+  });
+
+  it("copies the selection into a duplicated period", () => {
+    const ids = ["7b2c3d4e-0000-4000-8000-000000000002", "7b2c3d4e-0000-4000-8000-000000000001"];
+    const group = ClassGroup.create(draftOf({ planIds: ids }), CODE);
+    const copy = ClassGroup.copyInto(group, period.id, "A-00002");
+    expect(copy.planIds).toEqual([...ids].sort());
   });
 });

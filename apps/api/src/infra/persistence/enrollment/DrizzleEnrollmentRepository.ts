@@ -1,5 +1,6 @@
 import {
   Enrollment,
+  PlanNotSoldByClassGroupError,
   ReceiptNotReadyError,
   Payment,
   type EmailNotification,
@@ -19,6 +20,7 @@ import { assertOperationNumberUnused } from "./operationNumberGuard.js";
 import { takeManualSeatInOrder } from "./takeManualSeat.js";
 import { offerOf } from "./classGroupOffer.js";
 import { entryModuleIdOf } from "@/infra/persistence/catalog/classGroupModuleSql.js";
+import { classGroupSellsPlanSql } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 
 export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
   constructor(private readonly db: Db) {}
@@ -68,6 +70,18 @@ export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
       // (the window closed meanwhile): the named one, as staff may act
       // outside the window.
       const named = enrollment.classGroupId;
+
+      // The class group sells the plan (OOC-219) — the same refusal as the
+      // checkout's. Its siblings sell the same plans (`classGroupOfferKey`),
+      // so wherever the seat lands below, the plan is on sale there.
+      const sells = await tx.execute<{ sells: boolean }>(
+        sql`select ${classGroupSellsPlanSql(
+          named,
+          sql`(select pp.plan_id from "plan_prices" pp where pp.id = ${enrollment.planPriceId}::uuid)`,
+        )} as sells`,
+      );
+      if (!sells.rows[0]?.sells) throw new PlanNotSoldByClassGroupError();
+
       const siblings = params.placement === "schedule" ? await offerOf(tx, named) : [];
       const seat = await takeManualSeatInOrder(tx, {
         candidates: siblings.length > 0 ? siblings : [named],
