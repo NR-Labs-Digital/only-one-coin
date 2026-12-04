@@ -166,6 +166,22 @@ describe("CreateClassGroupUseCase", () => {
     expect(group.status).toBe("enrolling");
   });
 
+  it("publishes with only the start date (OOC-218)", async () => {
+    const group = await create().run({
+      actorId: ACTOR,
+      classGroup: draftOf({ startsOn: DATES.startsOn }),
+      publish: true,
+    });
+    expect(group.status).toBe("enrolling");
+    expect(group.endsOn).toBeNull();
+  });
+
+  it("refuses to publish with only the end date", async () => {
+    await expect(
+      create().run({ actorId: ACTOR, classGroup: draftOf({ endsOn: DATES.endsOn }), publish: true }),
+    ).rejects.toBeInstanceOf(ClassGroupIncompleteError);
+  });
+
   it("refuses to publish without dates", async () => {
     await expect(create().run({ actorId: ACTOR, classGroup: draftOf(), publish: true })).rejects.toBeInstanceOf(
       ClassGroupIncompleteError,
@@ -248,6 +264,18 @@ describe("UpdateClassGroupUseCase", () => {
     await expect(update.run({ actorId: ACTOR, id: group.id, patch: { courseId: course.id } })).rejects.toBeInstanceOf(
       ClassGroupCourseLockedError,
     );
+  });
+
+  it("clears the end date of a published class group (OOC-218)", async () => {
+    const group = await groups.create(ClassGroup.create(draftOf(DATES), CODE));
+    await new AdvanceClassGroupStatusUseCase(groups, auditLog).run({ actorId: ACTOR, id: group.id, to: "enrolling" });
+
+    await new UpdateClassGroupUseCase(courses, groups, teachers, auditLog).run({
+      actorId: ACTOR,
+      id: group.id,
+      patch: { endsOn: null },
+    });
+    expect(groups.rows.get(group.id)?.endsOn).toBeNull();
   });
 
   it("refuses clearing the dates of a published class group", async () => {

@@ -14,6 +14,7 @@ export const TEST_SETTINGS: PlatformSettings = {
   complaintResponseBusinessDays: 15,
   progressionRequiresPassingGrade: true,
   classroomAccountMaxTeachers: 7,
+  classGroupAlmostFullPercent: 80,
 };
 
 /** In-memory `platform_settings`: reads what the last update wrote. */

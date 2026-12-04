@@ -17,7 +17,7 @@ export interface OpenClassGroupResult {
   /** WeeklySlot[] as stored (jsonb) — the route's response schema names the shape. */
   slots: unknown;
   startsOn: string;
-  endsOn: string;
+  endsOn: string | null;
   capacity: number;
   seatsTaken: number;
   seatsOver: number;
@@ -96,8 +96,9 @@ export class ListOpenClassGroupsQuery {
     for (const row of rows) {
       if (seen.has(row.id)) continue;
       seen.add(row.id);
-      // Never null here: sellableClassGroup excludes drafts, and the 0018 check forbids a non-draft without dates.
-      result.push({ ...row, startsOn: row.startsOn!.toISOString(), endsOn: row.endsOn!.toISOString() });
+      // The start is never null here: sellableClassGroup excludes drafts, and the
+      // 0018/0096 check forbids a non-draft without it. The end is optional (OOC-218).
+      result.push({ ...row, startsOn: row.startsOn!.toISOString(), endsOn: row.endsOn?.toISOString() ?? null });
     }
 
     return result;

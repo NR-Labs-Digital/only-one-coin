@@ -120,6 +120,21 @@ export const listPendingTeacherClassGroups = cache(async (): Promise<ClassGroupI
   }
 })
 
+/**
+ * How many class groups are almost full right now, every period (OOC-216) —
+ * the menu's count beside Académico. Null when the read failed: no badge beats
+ * a wrong zero.
+ */
+export async function countAlmostFullClassGroups(): Promise<number | null> {
+  try {
+    const response = await apiFetch('/api/v1/catalog/class-groups/almost-full')
+    if (!response.ok) return null
+    return ((await response.json()) as { count: number }).count
+  } catch {
+    return null
+  }
+}
+
 /** The roster as the class group form needs it (OOC-80); null when the read failed. */
 export async function listTeacherOptions(): Promise<TeacherOption[] | null> {
   try {

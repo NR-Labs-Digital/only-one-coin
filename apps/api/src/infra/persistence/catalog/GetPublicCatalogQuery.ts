@@ -36,7 +36,8 @@ export interface PublicCatalogClassGroup {
   teacherName: string;
   slots: unknown;
   startsOn: Date;
-  endsOn: Date;
+  /** Null when the class group has no end date (OOC-218). */
+  endsOn: Date | null;
   capacity: number;
   seatsTaken: number;
   /**
@@ -151,17 +152,17 @@ export class GetPublicCatalogQuery {
       // sellableClassGroup, the same rule the picker and the claim read.
       .where(sellableClassGroup());
 
-    // A class group whose picked plans are all retired or without a price
-    // (OOC-219) has nothing to sell: it is left out like one with no run.
-    const offeredPlanIds = new Set(planRows.map((plan) => plan.id));
-    const classGroupRows: PublicCatalogClassGroup[] = classGroupResult
-      .filter((row) => row.planIds.length === 0 || row.planIds.some((id) => offeredPlanIds.has(id)))
-      .map((row) => ({
-        ...row,
-        // Never null here: sellableClassGroup excludes drafts, and the 0018 check forbids a non-draft without dates.
-        startsOn: row.startsOn!,
-        endsOn: row.endsOn!,
-      }));
+      // A class group whose picked plans are all retired or without a price
+      // (OOC-219) has nothing to sell: it is left out like one with no run.
+      const offeredPlanIds = new Set(planRows.map((plan) => plan.id));
+      const classGroupRows: PublicCatalogClassGroup[] = classGroupResult
+        .filter((row) => row.planIds.length === 0 || row.planIds.some((id) => offeredPlanIds.has(id)))
+        .map((row) => ({
+          ...row,
+          // Never null here: sellableClassGroup excludes drafts, and the 0018/0096
+          // check forbids a non-draft without a start. The end is optional (OOC-218).
+          startsOn: row.startsOn!,
+        }));
 
     const courseIdsWithPrice = new Set(planRows.map((plan) => plan.courseId));
     const courseIdsWithOpenGroup = new Set(classGroupRows.map((group) => group.courseId));

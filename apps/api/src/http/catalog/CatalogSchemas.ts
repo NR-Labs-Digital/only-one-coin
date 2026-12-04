@@ -153,6 +153,8 @@ export const ClassGroupItemSchema = z.object({
   seatsTaken: z.number().int(),
   // Seats held above capacity (OOC-155), the "+2" of "30/30 +2".
   seatsOver: z.number().int(),
+  /** Almost full (OOC-216): the "Casi llena" badge — `almostFullClassGroup()`. */
+  almostFull: z.boolean(),
   status: ClassGroupStatusSchema,
   active: z.boolean(),
   waitlistCount: z.number().int(),

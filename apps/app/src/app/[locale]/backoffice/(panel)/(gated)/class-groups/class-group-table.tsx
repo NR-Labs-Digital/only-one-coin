@@ -1,23 +1,36 @@
 'use client'
 
-import type { MouseEvent, ReactNode } from 'react'
+import { createContext, useContext, type MouseEvent, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link, useRouter } from '@/i18n/navigation'
 import type { ClassGroupItem, ClassGroupModuleItem } from '@/lib/backoffice/types'
 import { slotsLabel } from '@/lib/backoffice/schedule'
-import { formatDateRange, type Locale } from '@/lib/format'
+import { formatDateRange, formatDateStart, type Locale } from '@/lib/format'
 import { Meter, StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffice/ui'
 import { classGroupTone, seatPressureTone } from '@/components/backoffice/status-tone'
 import { HelpHint } from '@/components/backoffice/help-hint'
+import { BoIcon } from '@/components/backoffice/icons'
+import { canOpenSibling } from '@/lib/backoffice/class-group-prefill'
 import { useClassGroupSelection } from './class-group-selection'
 
 /** How many cells a row has — a divider row spans all of them. */
 export const CLASS_GROUP_COLUMNS = 6
 
-/** The cells of a row while selecting adds the checkbox column first. */
-export function classGroupColumnCount(selecting: boolean): number {
-  return CLASS_GROUP_COLUMNS + (selecting ? 1 : 0)
+/** The cells of a row: selecting adds the checkbox column first, row actions one last. */
+export function classGroupColumnCount(selecting: boolean, withActions = false): number {
+  return CLASS_GROUP_COLUMNS + (selecting ? 1 : 0) + (withActions ? 1 : 0)
 }
+
+/**
+ * The row actions of the list, for who opens class groups (OOC-217): today
+ * one, "Abrir otra aula en este horario". Absent (null) — as on the pending
+ * tab — the column is not there at all.
+ */
+export interface ClassGroupRowActions {
+  openSibling: (row: ClassGroupItem) => void
+}
+
+export const ClassGroupRowActionsContext = createContext<ClassGroupRowActions | null>(null)
 
 const checkboxClass = 'size-4 cursor-pointer accent-brand-blue'
 
@@ -37,6 +50,7 @@ export function ClassGroupTable({
 }) {
   const t = useTranslations('bo')
   const selection = useClassGroupSelection()
+  const actions = useContext(ClassGroupRowActionsContext)
   const allTicked = rowIds.length > 0 && rowIds.every((id) => selection?.selected.has(id))
   const dataColumns = [
     t('class_groups.col_class_group'),
@@ -46,7 +60,12 @@ export function ClassGroupTable({
     t('class_groups.col_seats'),
     t('class_groups.col_status'),
   ]
-  const columns = selection ? [t('class_groups.col_select'), ...dataColumns] : dataColumns
+  /* A column that exists only under a condition enters the phone list under the same one (apps/app/CLAUDE.md, Celular). */
+  const columns = [
+    ...(selection ? [t('class_groups.col_select')] : []),
+    ...dataColumns,
+    ...(actions ? [t('class_groups.col_actions')] : []),
+  ]
   /* The (?) of the columns whose content is not obvious: teacher, seats, status. */
   const columnHelp: ({ what: string; how: string } | null)[] = [
     null,
@@ -87,6 +106,11 @@ export function ClassGroupTable({
               </th>
             )
           })}
+          {actions && (
+            <th className={thClass}>
+              <span className="sr-only">{t('class_groups.col_actions')}</span>
+            </th>
+          )}
         </tr>
       </thead>
       {children}
@@ -115,6 +139,7 @@ export function ClassGroupTableRow({
   const locale = useLocale() as Locale
   const router = useRouter()
   const selection = useClassGroupSelection()
+  const actions = useContext(ClassGroupRowActionsContext)
   const href = `/backoffice/class-groups/${row.id}`
   /* Several module runs (OOC-156): teacher and schedule are each run's, one line per run. */
   const severalRuns = row.modules.length > 1
@@ -123,7 +148,7 @@ export function ClassGroupTableRow({
     <tr
       className="cursor-pointer transition hover:bg-sky-soft"
       onClick={(event: MouseEvent<HTMLTableRowElement>) => {
-        if ((event.target as HTMLElement).closest('a, input, label')) return
+        if ((event.target as HTMLElement).closest('a, input, label, button')) return
         router.push(href)
       }}
     >
@@ -171,7 +196,9 @@ export function ClassGroupTableRow({
       <td className={`${tdClass} whitespace-nowrap text-sm tabular-nums text-muted-foreground`}>
         {row.startsOn && row.endsOn
           ? formatDateRange(row.startsOn, row.endsOn, locale)
-          : t('class_groups.no_dates')}
+          : row.startsOn
+            ? t('class_groups.dates_from', { start: formatDateStart(row.startsOn, locale) })
+            : t('class_groups.no_dates')}
       </td>
       <td className={tdClass}>
         <span className="flex w-28 flex-col gap-1.5">
@@ -217,6 +244,9 @@ export function ClassGroupTableRow({
           {closedBecause && (
             <StatusBadge tone="neutral" label={t(`class_groups.pending_reason_${closedBecause}`)} />
           )}
+          {/* The seats it holds reached the almost-full percentage of
+              Configuración, while selling or running (OOC-216). */}
+          {row.almostFull && <StatusBadge tone="warning" label={t('class_groups.almost_full')} />}
           {!row.active && <StatusBadge tone="neutral" label={t('class_groups.retired')} />}
           {!row.courseActive && (
             <StatusBadge tone="warning" label={t('class_groups.course_off_catalog')} />
@@ -228,6 +258,21 @@ export function ClassGroupTableRow({
           )}
         </span>
       </td>
+      {actions && (
+        <td className={`${tdClass} w-12`}>
+          {canOpenSibling(row) && (
+            <button
+              type="button"
+              onClick={() => actions.openSibling(row)}
+              aria-label={t('class_groups.open_sibling_row', { code: row.code })}
+              title={t('class_group_actions.open_sibling')}
+              className="inline-flex min-h-tap min-w-tap items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2 text-sm font-semibold text-muted-foreground transition hover:border-brand-blue hover:text-brand-blue"
+            >
+              <BoIcon name="plus" size={16} />
+            </button>
+          )}
+        </td>
+      )}
     </tr>
   )
 }

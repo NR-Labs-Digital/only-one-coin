@@ -16,6 +16,7 @@ export type AcademicSettings = Pick<
   | 'complaintResponseBusinessDays'
   | 'progressionRequiresPassingGrade'
   | 'classroomAccountMaxTeachers'
+  | 'classGroupAlmostFullPercent'
 >
 
 /**
@@ -150,6 +151,24 @@ export function AcademicSettingsForm({
               aria-label={t('settings.contract_alert_label')}
               value={draft.contractAlertDays}
               onChange={(event) => set('contractAlertDays', Number(event.target.value))}
+              className={numberClass}
+            />
+          </Row>
+
+          <Row
+            helpLabel={t('common.help')}
+            label={t('settings.almost_full_label')}
+            hint={t('settings.almost_full_hint')}
+            value={t('settings.percent_value', { percent: draft.classGroupAlmostFullPercent })}
+          >
+            <input
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              aria-label={t('settings.almost_full_label')}
+              value={draft.classGroupAlmostFullPercent}
+              onChange={(event) => set('classGroupAlmostFullPercent', Number(event.target.value))}
               className={numberClass}
             />
           </Row>

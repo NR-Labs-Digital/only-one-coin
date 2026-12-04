@@ -18,6 +18,7 @@ import {
 } from "@ooc/db";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
+import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 import { giveBackSeat } from "@/infra/persistence/catalog/seatCounters.js";
 import { movableClassGroup } from "@/infra/persistence/catalog/sellableClassGroup.js";
 import { enrollmentInModule, enrollmentModuleId } from "@/infra/persistence/catalog/classGroupModuleSql.js";
@@ -31,7 +32,11 @@ import { takeManualSeatInOrder } from "./takeManualSeat.js";
  * when staff said so.
  */
 export class DrizzleEnrollmentFreezeRepository implements IEnrollmentFreezeRepository {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    /** Tells the team when a seat taken here leaves the class group almost full (OOC-216). */
+    private readonly alert: ClassGroupAlmostFullAlert,
+  ) {}
 
   async findSource(enrollmentId: string): Promise<FreezeSource | null> {
     const [row] = await this.db
@@ -174,6 +179,7 @@ export class DrizzleEnrollmentFreezeRepository implements IEnrollmentFreezeRepos
       // The run must still be open as the seat is taken: the same predicate
       // the move uses, inside the atomic UPDATE.
       const seat = await takeManualSeatInOrder(tx, {
+        alert: this.alert,
         candidates: [run.classGroupId],
         allowOverCapacity: params.allowOverCapacity,
         where: movableClassGroup(),

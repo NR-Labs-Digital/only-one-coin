@@ -8,6 +8,7 @@ import { DrizzlePlatformSettingsRepository } from "@/infra/persistence/platform/
 import { DrizzleSeatHoldRepository } from "./DrizzleSeatHoldRepository.js";
 import type { Db } from "@/infra/db/client.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The checkout hold's SQL (apps/api/CLAUDE.md, "Dois relógios") — the part
@@ -59,7 +60,7 @@ let repository: DrizzleSeatHoldRepository;
 beforeAll(async () => {
   pool = new Pool({ connectionString: DATABASE_URL, max: 6 });
   db = drizzle(pool, { schema, casing: "snake_case" });
-  repository = new DrizzleSeatHoldRepository(db);
+  repository = new DrizzleSeatHoldRepository(db, TEST_ALMOST_FULL_ALERT);
 });
 
 afterAll(async () => {
@@ -173,7 +174,13 @@ describe("DrizzleSeatHoldRepository.claim — one schedule, several class groups
   /** Another class group of the same course and dates as GROUP. */
   async function addGroup(
     id: string,
-    values: { code: string; capacity?: number; slots?: typeof MON_WED; status?: "enrolling" | "in_progress" },
+    values: {
+      code: string;
+      capacity?: number;
+      slots?: typeof MON_WED;
+      status?: "enrolling" | "in_progress";
+      endsOn?: Date | null;
+    },
   ): Promise<void> {
     await db.insert(classGroups).values({
       id,
@@ -181,7 +188,7 @@ describe("DrizzleSeatHoldRepository.claim — one schedule, several class groups
       academicPeriodId: PERIOD,
       schedule: "Lun/Mié 19:00",
       startsOn: new Date("2026-03-02T00:00:00.000Z"),
-      endsOn: new Date("2026-06-30T00:00:00.000Z"),
+      endsOn: values.endsOn === undefined ? new Date("2026-06-30T00:00:00.000Z") : values.endsOn,
       capacity: values.capacity ?? 2,
       code: values.code,
       // Same week in another order: the offer compares the week, not the list.
@@ -217,6 +224,17 @@ describe("DrizzleSeatHoldRepository.claim — one schedule, several class groups
     expect((await claim()).kind).toBe("full");
     expect(await seatsTaken(GROUP)).toBe(2);
     expect(await seatsTaken(SIBLING_FIRST)).toBe(1);
+  });
+
+  it("groups the schedules without an end date together, apart from the dated ones (OOC-218)", async () => {
+    await db.update(classGroups).set({ endsOn: null }).where(eq(classGroups.id, GROUP));
+    await addGroup(SIBLING_FIRST, { code: "A-00002", capacity: 1, endsOn: null });
+    // Same week and start, but with an end date: another offer.
+    await addGroup(SIBLING_LAST, { code: "A-00001" });
+
+    expect(heldIn(await claim("web", GROUP))).toBe(SIBLING_FIRST);
+    expect(heldIn(await claim("web", SIBLING_FIRST))).toBe(GROUP);
+    expect(await seatsTaken(SIBLING_LAST)).toBe(0);
   });
 
   it("a named group no longer on sale still sells its schedule", async () => {
@@ -322,6 +340,7 @@ describe("DrizzlePlatformSettingsRepository", () => {
       [
         "certificateDeadlineBusinessDays",
         "checkoutHoldMinutes",
+        "classGroupAlmostFullPercent",
         "classroomAccountMaxTeachers",
         "complaintResponseBusinessDays",
         "contractAlertDays",
@@ -338,6 +357,8 @@ describe("DrizzlePlatformSettingsRepository", () => {
     expect(settings.progressionRequiresPassingGrade).toBe(true);
     // 0081 (OOC-196): seven teachers per shared Classroom account.
     expect(settings.classroomAccountMaxTeachers).toBe(7);
+    // 0097 (OOC-216): a class group is almost full at 80% of its capacity.
+    expect(settings.classGroupAlmostFullPercent).toBe(80);
   });
 
   it("writes only the changed columns over the one row, with their audit entries", async () => {

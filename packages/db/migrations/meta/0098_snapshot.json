@@ -1,6 +1,6 @@
 {
   "id": "09b3b2e2-d380-4077-940f-19a46195ac14",
-  "prevId": "4b9944bd-14e6-4586-a6fc-86a352c722c0",
+  "prevId": "683f4622-df20-4005-b510-3eb3dd3af66a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -633,89 +633,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.class_group_plans": {
-      "name": "class_group_plans",
-      "schema": "",
-      "columns": {
-        "class_group_id": {
-          "name": "class_group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "plan_id": {
-          "name": "plan_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "class_group_plans_plan_id_idx": {
-          "name": "class_group_plans_plan_id_idx",
-          "columns": [
-            {
-              "expression": "plan_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "class_group_plans_class_group_id_class_groups_id_fk": {
-          "name": "class_group_plans_class_group_id_class_groups_id_fk",
-          "tableFrom": "class_group_plans",
-          "tableTo": "class_groups",
-          "columnsFrom": [
-            "class_group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "class_group_plans_plan_id_plans_id_fk": {
-          "name": "class_group_plans_plan_id_plans_id_fk",
-          "tableFrom": "class_group_plans",
-          "tableTo": "plans",
-          "columnsFrom": [
-            "plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "class_group_plans_class_group_id_plan_id_pk": {
-          "name": "class_group_plans_class_group_id_plan_id_pk",
-          "columns": [
-            "class_group_id",
-            "plan_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.class_groups": {
       "name": "class_groups",
       "schema": "",
@@ -860,6 +777,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "almost_full_notified_at": {
+          "name": "almost_full_notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -1039,7 +962,7 @@
         },
         "class_groups_dates_check": {
           "name": "class_groups_dates_check",
-          "value": "\"class_groups\".\"status\" = 'draft' or (\"class_groups\".\"starts_on\" is not null and \"class_groups\".\"ends_on\" is not null)"
+          "value": "\"class_groups\".\"status\" = 'draft' or \"class_groups\".\"starts_on\" is not null"
         },
         "class_groups_enrollment_window_check": {
           "name": "class_groups_enrollment_window_check",
@@ -5892,6 +5815,13 @@
           "notNull": true,
           "default": 10
         },
+        "class_group_almost_full_percent": {
+          "name": "class_group_almost_full_percent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 80
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -5958,6 +5888,10 @@
         "platform_settings_contract_alert_days_check": {
           "name": "platform_settings_contract_alert_days_check",
           "value": "\"platform_settings\".\"contract_alert_days\" between 1 and 180"
+        },
+        "platform_settings_class_group_almost_full_percent_check": {
+          "name": "platform_settings_class_group_almost_full_percent_check",
+          "value": "\"platform_settings\".\"class_group_almost_full_percent\" between 1 and 100"
         },
         "platform_settings_grade_submission_hours_check": {
           "name": "platform_settings_grade_submission_hours_check",
@@ -10452,6 +10386,89 @@
           "value": "(\"waitlist_entries\".\"left_at\" is null) = (\"waitlist_entries\".\"left_reason\" is null)"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.class_group_plans": {
+      "name": "class_group_plans",
+      "schema": "",
+      "columns": {
+        "class_group_id": {
+          "name": "class_group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_id": {
+          "name": "plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "class_group_plans_plan_id_idx": {
+          "name": "class_group_plans_plan_id_idx",
+          "columns": [
+            {
+              "expression": "plan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "class_group_plans_class_group_id_class_groups_id_fk": {
+          "name": "class_group_plans_class_group_id_class_groups_id_fk",
+          "tableFrom": "class_group_plans",
+          "tableTo": "class_groups",
+          "columnsFrom": [
+            "class_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "class_group_plans_plan_id_plans_id_fk": {
+          "name": "class_group_plans_plan_id_plans_id_fk",
+          "tableFrom": "class_group_plans",
+          "tableTo": "plans",
+          "columnsFrom": [
+            "plan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "class_group_plans_class_group_id_plan_id_pk": {
+          "name": "class_group_plans_class_group_id_plan_id_pk",
+          "columns": [
+            "class_group_id",
+            "plan_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

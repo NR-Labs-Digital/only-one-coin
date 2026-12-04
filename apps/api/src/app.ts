@@ -244,6 +244,7 @@ import { createPeriodRoute } from "@/http/catalog/CreatePeriodRoute.js";
 import { updatePeriodRoute } from "@/http/catalog/UpdatePeriodRoute.js";
 import { duplicatePeriodRoute } from "@/http/catalog/DuplicatePeriodRoute.js";
 import { listClassGroupsRoute } from "@/http/catalog/ListClassGroupsRoute.js";
+import { countAlmostFullClassGroupsRoute } from "@/http/catalog/CountAlmostFullClassGroupsRoute.js";
 import { getClassGroupRoute } from "@/http/catalog/GetClassGroupRoute.js";
 import { createClassGroupRoute } from "@/http/catalog/CreateClassGroupRoute.js";
 import { updateClassGroupRoute } from "@/http/catalog/UpdateClassGroupRoute.js";
@@ -584,6 +585,7 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(updatePeriodRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(duplicatePeriodRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listClassGroupsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(countAlmostFullClassGroupsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getClassGroupRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(createClassGroupRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateClassGroupRoute);

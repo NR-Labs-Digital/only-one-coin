@@ -83,7 +83,7 @@ interface OpenClassGroup {
   schedule: string
   slots: WeeklySlotItem[]
   startsOn: string
-  endsOn: string
+  endsOn: string | null
   capacity: number
   seatsTaken: number
   /** Seats already above capacity (OOC-155). */

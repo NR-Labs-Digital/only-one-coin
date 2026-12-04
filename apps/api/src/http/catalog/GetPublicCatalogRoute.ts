@@ -43,7 +43,7 @@ const GetPublicCatalogResponseSchema = z.object({
         }),
       ),
       startDate: z.string(),
-      endDate: z.string(),
+      endDate: z.string().nullable(),
       capacity: z.number().int(),
       seatsTaken: z.number().int(),
       /** The plans it sells (OOC-219); empty = every plan of the course. */
@@ -126,7 +126,7 @@ export const getPublicCatalogRoute = RouteBuilder.get("/catalog")
         teacherName: group.teacherName,
         slots: group.slots as z.infer<typeof GetPublicCatalogResponseSchema>["classGroups"][number]["slots"],
         startDate: group.startsOn.toISOString(),
-        endDate: group.endsOn.toISOString(),
+        endDate: group.endsOn?.toISOString() ?? null,
         capacity: group.capacity,
         seatsTaken: group.seatsTaken,
         planIds: group.planIds,

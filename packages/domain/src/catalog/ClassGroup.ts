@@ -410,7 +410,9 @@ export class ClassGroup extends SoftDeletableModel {
    * repository can answer it truthfully.
    */
   private assertConsistent(): void {
-    if (this.status !== "draft" && (this.startsOn === null || this.endsOn === null)) {
+    // The end date is optional (OOC-218): a published class group only
+    // needs its start.
+    if (this.status !== "draft" && this.startsOn === null) {
       throw new ClassGroupIncompleteError();
     }
     if (this.startsOn && this.endsOn && this.startsOn.getTime() >= this.endsOn.getTime()) {

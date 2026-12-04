@@ -14,6 +14,7 @@ import { academicPeriods, classGroupModules, classGroupPlans, classGroups, cours
 import { aliasedTable, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { scheduleTextFromSlots } from "./scheduleText.js";
+import { almostFullPercent, type ClassGroupAlmostFullAlert } from "./almostFullAlert.js";
 import { enrollmentInModule } from "./classGroupModuleSql.js";
 
 type Row = typeof classGroups.$inferSelect;
@@ -148,7 +149,11 @@ async function refreshScheduleText(tx: Db | Tx, classGroupId: string): Promise<v
 }
 
 export class DrizzleClassGroupRepository implements IClassGroupRepository {
-  constructor(private readonly db: Db) {}
+  /** `almostFullAlert`: told after an edit (OOC-216); absent in tests that do not exercise it. */
+  constructor(
+    private readonly db: Db,
+    private readonly almostFullAlert?: ClassGroupAlmostFullAlert,
+  ) {}
 
   async nextCodes(count: number): Promise<string[]> {
     if (count === 0) return [];
@@ -206,6 +211,18 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
           enrollmentOpensAt: group.enrollmentOpensAt,
           enrollmentClosesAt: group.enrollmentClosesAt,
           capacity: group.capacity,
+          // Re-arms the almost-full alert (OOC-216) only when the capacity was
+          // raised and the class group is back below the threshold: the team
+          // grew it, and filling it again is news. Seats given back, or any
+          // other edit, never re-arm it — a hold expiring and coming back would
+          // otherwise e-mail the team twice about the same class group.
+          almostFullNotifiedAt: sql`case
+            when ${group.capacity} > ${classGroups.capacity}
+             and 100 * (${classGroups.seatsTaken} + ${classGroups.seatsOver})
+               < ${almostFullPercent()} * ${group.capacity}
+            then null
+            else ${classGroups.almostFullNotifiedAt}
+          end`,
           status: group.status,
           updatedAt: group.updatedAt,
         })
@@ -214,6 +231,9 @@ export class DrizzleClassGroupRepository implements IClassGroupRepository {
       if (!row) throw new CapacityBelowSeatsTakenError();
       await tx.delete(classGroupPlans).where(eq(classGroupPlans.classGroupId, group.id));
       if (group.planIds.length > 0) await tx.insert(classGroupPlans).values(planRows(group));
+      // A capacity cut (or a publish) can land the class group at or above the
+      // threshold without any seat being taken: tell the team now, once.
+      await this.almostFullAlert?.afterSeatTaken(tx, group.id);
       return classGroupFromRow(
         row,
         group.modules.map((run) => ({ ...moduleValues(run), createdAt: run.createdAt, updatedAt: run.updatedAt, deletedAt: null })),

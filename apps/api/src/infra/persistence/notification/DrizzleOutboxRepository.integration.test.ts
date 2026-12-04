@@ -13,6 +13,7 @@ import { DrizzlePlanPriceLookup } from "@/infra/persistence/enrollment/DrizzlePl
 import { DrizzleOutboxRepository, insertOutboxEmails } from "./DrizzleOutboxRepository.js";
 import { seedManualReceipt } from "@/tests/fixtures/manualReceipt.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The outbox against a real, migrated Postgres — the "pronto quando" of the
@@ -118,7 +119,7 @@ async function seed(tx: Db): Promise<void> {
 
 function manualEnrollment(tx: Db): CreateManualEnrollmentUseCase {
   return new CreateManualEnrollmentUseCase(
-    new DrizzleEnrollmentRepository(tx),
+    new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT),
     new DrizzlePlanPriceLookup(tx),
     new DrizzleEnrollmentEmailContextLookup(tx),
     new DrizzleAuditLogRepository(tx),

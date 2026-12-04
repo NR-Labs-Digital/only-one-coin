@@ -460,6 +460,7 @@
         "supervision_metrics_settings_updated": "Configuração do painel de métricas alterada"
       },
       "field": {
+        "class_group_almost_full_percent": "Aviso de turma quase cheia",
         "first_name": "Nome",
         "last_name": "Sobrenome",
         "id_type": "Tipo de documento",
@@ -986,6 +987,7 @@
       "hybrid": "Híbrida"
     },
     "email_template": {
+      "class_group_almost_full": "Turma quase cheia",
       "enrollment_received": "Matrícula recebida",
       "payment_under_review": "Comprovante em revisão",
       "payment_approved": "Pagamento aprovado",
@@ -1025,6 +1027,7 @@
       "supervision_report": "Relatório de supervisão ao docente"
     },
     "email_trigger": {
+      "class_group_almost_full": "Quando uma turma em matrícula chega ao percentual de vagas ocupadas de Configuração, uma única vez por turma, para quem recebe o aviso de turma quase cheia.",
       "enrollment_received": "Ao receber os dados da matrícula, depois que o aluno preenche o formulário.",
       "payment_under_review": "Quando o comprovante vai para revisão humana.",
       "payment_approved": "Quando o pagamento é aprovado.",
@@ -1254,6 +1257,8 @@
       "plans_retired_dropped": "Um ou mais planos escolhidos para esta turma já foram aposentados: ao salvar, saem da lista.",
       "plan_no_price": "sem preço vigente",
       "plans_none_live": "Nenhum plano vigente: a turma não é vendida",
+      "filter_almost_full": "Só turmas quase cheias",
+      "almost_full": "Quase cheia",
       "title": "Turmas",
       "col_class_group": "Turma",
       "col_teacher": "Docente",
@@ -1300,6 +1305,7 @@
       "field_period": "Período de matrícula",
       "field_start": "Início das aulas",
       "field_end": "Término das aulas",
+      "no_end_date": "Sem data de término",
       "field_days": "Dias",
       "field_time": "Hora",
       "field_capacity": "Vagas",
@@ -1326,7 +1332,7 @@
       "open_enrollment": "Abrir inscrições",
       "created_draft": "Turma salva como rascunho",
       "created_open": "Turma aberta para inscrições",
-      "missing_to_publish": "Falta para abrir as inscrições: datas de início e término.",
+      "missing_to_publish": "Falta para abrir as inscrições: a data de início.",
       "no_courses": "Crie um curso antes de abrir uma turma.",
       "period_new_option": "+ Novo período",
       "new_period_name": "Nome do período",
@@ -1334,6 +1340,7 @@
       "new_period_ends": "Término do período",
       "waitlist_count": "{count, plural, one {# na espera} other {# na espera}}",
       "no_dates": "Sem datas",
+      "dates_from": "Desde {start}",
       "retired": "Fora do catálogo",
       "course_off_catalog": "Curso fora do catálogo",
       "edit_title": "Editar turma",
@@ -1403,7 +1410,7 @@
       "step_skip_teacher": "Continuar sem docente",
       "step_intro_course": "Escolha qual curso será dado e em que período é vendido.",
       "step_intro_schedule": "Marque os dias e o horário da aula, e quantas turmas e vagas serão abertas.",
-      "step_intro_dates": "Quando as aulas começam e terminam, e até quando dá para se matricular. Sem datas, só salva como rascunho.",
+      "step_intro_dates": "Quando as aulas começam, quando terminam (opcional) e até quando dá para se matricular. Sem data de início, só salva como rascunho.",
       "step_intro_teacher": "Atribua o docente e o Classroom agora, ou continue e faça depois.",
       "step_intro_review": "Confira os dados. Dá para voltar a qualquer passo tocando no número dele acima.",
       "teacher_optional_title": "Este passo é opcional: dá para continuar sem docente",
@@ -1439,7 +1446,15 @@
       "delete_blocker_checkout": "há uma matrícula em andamento",
       "delete_blocker_copies": "outro período foi copiado dela",
       "delete_blocker_history": "tem histórico na plataforma",
-      "bulk_delete_gone": "{count, plural, one {É apagada da plataforma (ninguém a usou):} other {São apagadas da plataforma (ninguém as usou):}}"
+      "bulk_delete_gone": "{count, plural, one {É apagada da plataforma (ninguém a usou):} other {São apagadas da plataforma (ninguém as usou):}}",
+      "sibling_title": "Abrir outra turma neste horário",
+      "sibling_intro": "Copiado de {code}: mesmo curso, período, horário, datas e vagas. Você pode mudar qualquer dado antes de salvar.",
+      "sibling_joins": "Serão vendidas junto com {code} como uma opção só na matrícula: mesmo curso, período, datas e horário. Cada vaga cai na primeira turma com lugar, pela ordem do código.",
+      "sibling_apart": "Você mudou o curso, o período, as datas ou o horário: estas turmas não serão vendidas junto com {code}, e sim como uma opção à parte na matrícula.",
+      "sibling_source_not_selling": "Mesmo horário que {code}, mas {code} não está à venda agora (está em rascunho ou a inscrição fechou): estas turmas serão vendidas sozinhas, como uma opção à parte.",
+      "sibling_source_undated": "{code} ainda não tem datas: estas turmas não serão vendidas junto com ela. Confira as datas antes de criar.",
+      "col_actions": "Ações",
+      "open_sibling_row": "Abrir outra turma no horário de {code}"
     },
     "periods": {
       "label": "Período de matrícula",
@@ -1547,7 +1562,10 @@
       "restored": "Turma de volta ao catálogo",
       "delete": "Excluir",
       "confirm_delete": "Excluir a turma {code} para sempre? Ninguém se matriculou nela. Ela é apagada com os grupos por módulo e não dá para desfazer.",
-      "confirm_erase": "Excluir a turma {code} para sempre? Como ela {reason}, não sai do banco: sai de todas as telas do catálogo e não pode ser reativada. As matrículas e os pagamentos dela ficam, em Matrículas e Pagos."
+      "confirm_erase": "Excluir a turma {code} para sempre? Como ela {reason}, não sai do banco: sai de todas as telas do catálogo e não pode ser reativada. As matrículas e os pagamentos dela ficam, em Matrículas e Pagos.",
+      "grow_title": "O horário está enchendo?",
+      "open_sibling": "Abrir outra turma neste horário",
+      "raise_capacity": "Ampliar vagas"
     },
     "waitlist": {
       "title": "Lista de espera",
@@ -2257,6 +2275,9 @@
       "not_built_body": "Os números são calculados uma vez por noite. A primeira rodada ainda não terminou: volte em alguns minutos."
     },
     "settings": {
+      "percent_value": "{percent} %",
+      "almost_full_hint": "Percentual de vagas ocupadas a partir do qual uma turma é marcada como quase cheia e a equipe recebe um e-mail, uma única vez por turma. Contam as vagas reservadas enquanto o aluno paga e o sobrecupo.",
+      "almost_full_label": "Aviso de turma quase cheia",
       "title": "Configuração",
       "locked_title": "Só administração",
       "locked_body": "Aqui se define a nota que decide quem é certificado e a tolerância com que a plataforma marca um comprovante como conforme. Só quem administra a plataforma muda isso.",
@@ -2409,7 +2430,7 @@
       "class_group_not_found": "Essa turma não está mais disponível.",
       "invalid_date_range": "A data de início precisa ser anterior à de término.",
       "invalid_status_transition": "A turma já mudou de status. Recarregue a página.",
-      "class_group_incomplete": "Faltam as datas de início e término para abrir as inscrições.",
+      "class_group_incomplete": "Falta a data de início para abrir as inscrições.",
       "capacity_below_seats_taken": "As vagas não podem ficar abaixo das já ocupadas.",
       "class_group_course_locked": "O curso só muda numa turma em rascunho e sem matriculados.",
       "period_already_duplicated": "As turmas desse período já foram copiadas para este.",
@@ -2776,6 +2797,8 @@
     "help": {
         "class_group_plans_what": "Quais planos do curso podem ser comprados nesta turma. Por exemplo, a turma das 10:00 vende só o pacote de 40 horas e a das 14:00 só o de 20.",
         "class_group_plans_how": "Sem nenhum marcado, a turma vende todos os planos vigentes do curso. Em /matricula, na matrícula manual e em Mover de turma só aparecem os planos marcados. Se você retirar um plano marcado, a turma deixa de vendê-lo.",
+        "almost_full_how": "Quem recebe o aviso de turma quase cheia recebe um e-mail uma única vez por turma e vê o número ao lado de Acadêmico no menu, de todos os períodos. Se você aumentar a capacidade e a turma ficar abaixo do percentual, o aviso volta a ser enviado quando ela encher de novo.",
+        "almost_full_what": "Uma turma em matrícula cujas vagas ocupadas chegaram ao percentual de «Aviso de turma quase cheia» em Configuração. Contam as vagas reservadas enquanto o aluno paga e o sobrecupo.",
         "exam_section_regular_what": "Os exames de participação; a soma deles é P. Num grupo regular, faltar a dois ou mais é DA; se faltar a um só, esse vale 0.",
         "exam_section_final_what": "Os exames finais. Num grupo regular, não fazer qualquer um deles é DA; num intensivo, vale 0.",
         "exam_scores_what": "Este curso é avaliado por exame: lança-se a pontuação de cada exame — a do Forms ou a nota direta — ou «Não fez», e a plataforma converte em pontos e soma a nota final.",
@@ -2819,7 +2842,7 @@
       "classroom_how": "Copie o link no Classroom e cole no módulo. Se a turma dá o curso completo, há um por módulo. Pode fazer depois.",
       "capacity_what": "Quantos alunos entram nesta turma. As vagas são de cada turma: 30 vagas são 30 alunos em um mesmo grupo, com seu docente e seu horário.",
       "capacity_how_create": "Mais de um grupo? Aumente a Quantidade de turmas: as vagas podem ser as mesmas para todas ou diferentes em cada uma.",
-      "capacity_how_edit": "Não pode ficar abaixo das vagas já ocupadas. Para abrir outro grupo, use Nova turma na lista.",
+      "capacity_how_edit": "Não pode ficar abaixo das vagas já ocupadas. Para abrir outro grupo no mesmo horário, use Abrir outra turma neste horário, na página da turma.",
       "group_count_what": "Quantas turmas iguais abrir de uma vez: mesmo curso, horário e datas. Cada uma recebe seu próprio código.",
       "group_count_how": "Para outro horário, abra outra turma em Nova turma. Depois dá para editar cada uma na lista.",
       "landing_key_how": "Escolha a página do site que vende este curso. Cada página responde por um só curso: a já ocupada mostra por qual.",
@@ -2861,12 +2884,16 @@
       "cg_status_how": "Só avança, um passo por vez e sempre por uma pessoa, com o botão abaixo: nunca por data. Não há volta.",
       "cg_window_what": "De quando até quando a turma é oferecida na matrícula, no seu fuso horário. «Sem limite»: sem data de abertura nem de fechamento.",
       "cg_window_how": "Só vale enquanto a turma está em Matriculando. Muda-se em Editar turma.",
+      "cg_end_what": "Opcional: o último dia de aulas da turma. Você pode deixar vazio e salvar só o início; as telas mostram então «Desde» a data de início.",
+      "cg_end_how": "Sem data de término, a turma não recebe o e-mail de renovação que sai sete dias antes do fim, e o detalhe da turma não calcula o prazo do certificado. Você pode incluí-la depois em Editar.",
       "cg_seats_what": "Vagas ocupadas sobre a capacidade da turma, somando todos os seus grupos por módulo. «+2» são matrículas acima do limite (sobrecupo).",
       "cg_seats_how": "O sobrecupo só entra por uma reserva vencida na matrícula ou porque a equipe confirmou. Turma com sobrecupo nunca volta a mostrar vaga.",
       "cg_cert_deadline_what": "O certificado de conclusão é gratuito e é entregue em até {days, plural, one {# dia útil} other {# dias úteis}} a partir do fim das aulas.",
       "cg_cert_deadline_how": "Contam-se dias de segunda a sexta; feriados ainda não são descontados. A emissão é em lote, no cartão Certificados: nada sai sozinho por data.",
       "cg_remove_what": "Tirar do catálogo deixa de oferecer a turma e se desfaz com Voltar ao catálogo. As matrículas já feitas não mudam.",
       "cg_remove_how": "Excluir é para sempre: a turma que ninguém tocou é apagada com seus grupos; a que tem matrículas ou pagamentos sai de todas as telas do catálogo, e suas matrículas e pagamentos continuam em Matrículas e Pagamentos.",
+      "cg_grow_what": "Dois caminhos para continuar vendendo um horário. Ampliar vagas aumenta a capacidade desta mesma turma. Abrir outra turma cria turmas novas com o mesmo curso, período, horário e datas, cada uma com seu código e suas vagas.",
+      "cg_grow_how": "As turmas do mesmo horário são vendidas como uma opção só na matrícula, e uma enche antes de a próxima receber alguém. O docente e o Classroom de cada turma nova são atribuídos depois, em Pendentes.",
       "cg_runs_badges_what": "Avisos de cada grupo. Sem Classroom e Sem Meet: faltam os links que o docente e o aluno com vaga confirmada veem. Sem data de fim: o registro de notas do grupo não tem prazo.",
       "cg_runs_badges_how": "Só avisam, não impedem nada. Complete-os com Editar no grupo. «Entrada» marca o grupo aonde chega cada aluno novo.",
       "cg_progression_what": "Propõe, para cada aluno, passar ao grupo do módulo seguinte ou repetir este módulo numa nova tentativa, conforme a nota oficial. Nada se move até você confirmar.",
@@ -3762,6 +3789,7 @@
           "view_contact": "Ver o celular do aluno na fila de comprovantes"
         },
         "catalog": {
+          "almost_full_alerts": "Receber aviso de turma quase cheia (e-mail e contador do menu)",
           "view": "Ver cursos, períodos, turmas e os alunos delas",
           "courses_edit": "Editar os dados do curso (nome, idioma, nível, resumo)",
           "course_options": "Editar as opções do curso (módulos, material, procedimentos)",

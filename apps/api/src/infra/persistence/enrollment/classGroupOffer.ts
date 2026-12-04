@@ -6,6 +6,7 @@ import { movableClassGroup, sellableClassGroup } from "@/infra/persistence/catal
 import { classGroupHasRoom } from "@/infra/persistence/catalog/seatCounters.js";
 import { outerEntrySlots } from "@/infra/persistence/catalog/classGroupModuleSql.js";
 import { outerClassGroupPlanIds } from "@/infra/persistence/catalog/classGroupPlanSql.js";
+import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -34,7 +35,7 @@ function offerFields(row: {
   return {
     courseId: row.courseId,
     startsOn: row.startsOn?.toISOString() ?? "",
-    endsOn: row.endsOn?.toISOString() ?? "",
+    endsOn: row.endsOn?.toISOString() ?? null,
     slots,
     // The plans it sells (OOC-219): only groups selling the same plans are siblings.
     planIds: row.planIds,
@@ -66,8 +67,9 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
     .from(classGroups)
     .where(eq(classGroups.id, classGroupId))
     .limit(1);
-  // A draft has no dates and is never on sale; nothing can be its sibling.
-  if (!named?.startsOn || !named.endsOn) return [];
+  // A draft may have no start and is never on sale; nothing can be its sibling.
+  // The end date is optional (OOC-218): siblings share it, or share having none.
+  if (!named?.startsOn) return [];
 
   const siblings = await tx
     .select({
@@ -87,7 +89,7 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
         // another period at the same dates is a different sale.
         eq(classGroups.academicPeriodId, named.academicPeriodId),
         eq(classGroups.startsOn, named.startsOn),
-        eq(classGroups.endsOn, named.endsOn),
+        named.endsOn === null ? isNull(classGroups.endsOn) : eq(classGroups.endsOn, named.endsOn),
         sellableClassGroup(),
       ),
     );
@@ -117,6 +119,7 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
 export async function seatForExpiredHold(
   tx: Tx,
   classGroupId: string,
+  alert: ClassGroupAlmostFullAlert,
 ): Promise<{ classGroupId: string; overCapacity: boolean } | null> {
   const candidates = await offerOf(tx, classGroupId);
   if (candidates.length === 0) return null;
@@ -127,7 +130,10 @@ export async function seatForExpiredHold(
       .set({ seatsTaken: sql`${classGroups.seatsTaken} + 1` })
       .where(and(eq(classGroups.id, candidateId), sellableClassGroup(), classGroupHasRoom()))
       .returning({ id: classGroups.id });
-    if (seat) return { classGroupId: seat.id, overCapacity: false };
+    if (seat) {
+      await alert.afterSeatTaken(tx, seat.id);
+      return { classGroupId: seat.id, overCapacity: false };
+    }
   }
 
   const [over] = await tx
@@ -135,7 +141,9 @@ export async function seatForExpiredHold(
     .set({ seatsOver: sql`${classGroups.seatsOver} + 1` })
     .where(and(eq(classGroups.id, candidates[0]!), sellableClassGroup()))
     .returning({ id: classGroups.id });
-  return over ? { classGroupId: over.id, overCapacity: true } : null;
+  if (!over) return null;
+  await alert.afterSeatTaken(tx, over.id);
+  return { classGroupId: over.id, overCapacity: true };
 }
 
 /**
@@ -173,7 +181,7 @@ export async function moveOfferOf(
     .innerJoin(classGroups, eq(classGroups.id, classGroupModules.classGroupId))
     .where(eq(classGroupModules.id, params.runId))
     .limit(1);
-  if (!named?.startsOn || !named.endsOn) return [];
+  if (!named?.startsOn) return [];
 
   const runs = await tx
     .select(runFields)
@@ -184,7 +192,7 @@ export async function moveOfferOf(
         eq(classGroups.courseId, named.courseId),
         eq(classGroups.academicPeriodId, named.academicPeriodId),
         eq(classGroups.startsOn, named.startsOn),
-        eq(classGroups.endsOn, named.endsOn),
+        named.endsOn === null ? isNull(classGroups.endsOn) : eq(classGroups.endsOn, named.endsOn),
         isNull(classGroupModules.deletedAt),
         ne(classGroupModules.id, params.fromRunId),
         movableClassGroup(),

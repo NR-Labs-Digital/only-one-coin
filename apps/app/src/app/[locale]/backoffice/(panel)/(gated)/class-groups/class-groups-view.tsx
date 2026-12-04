@@ -22,8 +22,16 @@ import { formatMonthLong, type Locale } from '@/lib/format'
 import { BoIcon } from '@/components/backoffice/icons'
 import { Toast } from '@/components/backoffice/controls'
 import { FiltersDropdown } from '@/components/backoffice/filters-dropdown'
+import { HelpHint } from '@/components/backoffice/help-hint'
 import { ClassGroupForm, type ClassGroupFormOutcome } from './class-group-form'
-import { ClassGroupTable, ClassGroupTableRow, classGroupColumnCount } from './class-group-table'
+import {
+  ClassGroupRowActionsContext,
+  ClassGroupTable,
+  ClassGroupTableRow,
+  classGroupColumnCount,
+  type ClassGroupRowActions,
+} from './class-group-table'
+import { OpenSiblingSheet } from './open-sibling-sheet'
 import {
   ClassGroupSelectionBar,
   ClassGroupSelectionContext,
@@ -120,6 +128,8 @@ export function ClassGroupsView({
   const [sort, setSort] = useState<Sort>('newest')
   /** Only the class groups nobody is allocated to yet (OOC-80). */
   const [unassigned, setUnassigned] = useState(false)
+  /** Only the almost-full class groups (OOC-216). */
+  const [almostFull, setAlmostFull] = useState(false)
   /**
    * Language groups the user opened. Everything starts closed: with ~10
    * languages the open list is longer than a screen, and the first thing you
@@ -129,6 +139,8 @@ export function ClassGroupsView({
   const [closedPage, setClosedPage] = useState(0)
   const [draftsOpen, setDraftsOpen] = useState(false)
   const [creating, setCreating] = useState(false)
+  /** The row whose hour gets another class group (OOC-217); null = sheet closed. */
+  const [siblingOf, setSiblingOf] = useState<ClassGroupItem | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   /** Rows ticked to retire or delete together (23/11/2026). */
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -148,6 +160,7 @@ export function ClassGroupsView({
     setStart(ALL)
     setStatus(ALL)
     setUnassigned(false)
+    setAlmostFull(false)
     setClosedPage(0)
     setSelected(new Set())
   }
@@ -171,7 +184,8 @@ export function ClassGroupsView({
     (language !== ALL ? 1 : 0) +
     (start !== ALL ? 1 : 0) +
     (status !== ALL ? 1 : 0) +
-    (unassigned ? 1 : 0)
+    (unassigned ? 1 : 0) +
+    (almostFull ? 1 : 0)
   const narrowed = query.trim() !== '' || activeFilters > 0
 
   const filtered = useMemo(() => {
@@ -185,6 +199,7 @@ export function ClassGroupsView({
       if (status !== ALL && row.status !== status) return false
       // Some module run with nobody to teach it (OOC-156).
       if (unassigned && !row.teacherMissing) return false
+      if (almostFull && !row.almostFull) return false
       if (!needle) return true
       return [
         row.courseName,
@@ -195,7 +210,7 @@ export function ClassGroupsView({
         .toLowerCase()
         .includes(needle)
     })
-  }, [items, query, language, start, status, unassigned])
+  }, [items, query, language, start, status, unassigned, almostFull])
 
   /** By start date; a draft without dates goes last either way, then by code. */
   const sorted = useMemo(() => {
@@ -273,7 +288,9 @@ export function ClassGroupsView({
           }),
       }
     : null
-  const columnCount = classGroupColumnCount(selection !== null)
+  /* "Abrir otra aula en este horario" on each row, for who opens class groups (OOC-217). */
+  const rowActions: ClassGroupRowActions | null = canManage ? { openSibling: setSiblingOf } : null
+  const columnCount = classGroupColumnCount(selection !== null, rowActions !== null)
   /* The header checkbox ticks what is on screen: a folded language stays as it is. */
   const activeVisibleIds = activeByLanguage.flatMap((entry) =>
     narrowed || opened.includes(entry.id) ? entry.groups.map((row) => row.id) : [],
@@ -319,10 +336,12 @@ export function ClassGroupsView({
     setStart(ALL)
     setStatus(ALL)
     setUnassigned(false)
+    setAlmostFull(false)
   }
 
   function created(_id: string, outcome: ClassGroupFormOutcome) {
     setCreating(false)
+    setSiblingOf(null)
     // A new class group hidden by the search, a filter or a closed fold would
     // read as "nothing happened". Clear the view and open its language.
     setQuery('')
@@ -454,6 +473,19 @@ export function ClassGroupsView({
             {t('class_groups.filter_unassigned')}
           </label>
 
+          <span className="flex min-h-tap items-center gap-2 text-sm text-ink">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={almostFull}
+                onChange={(event) => setAlmostFull(event.target.checked)}
+                className="size-4 accent-brand-blue"
+              />
+              {t('class_groups.filter_almost_full')}
+            </label>
+            <HelpHint what={t('help.almost_full_what')} how={t('help.almost_full_how')} />
+          </span>
+
           {activeFilters > 0 && (
             <button
               type="button"
@@ -531,6 +563,7 @@ export function ClassGroupsView({
       )}
 
       <ClassGroupSelectionContext.Provider value={selection}>
+      <ClassGroupRowActionsContext.Provider value={rowActions}>
       {/* Enrolling and running, folded by language */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
@@ -686,7 +719,17 @@ export function ClassGroupsView({
         </Card>
       </section>
 
+      </ClassGroupRowActionsContext.Provider>
       </ClassGroupSelectionContext.Provider>
+
+      <OpenSiblingSheet
+        source={siblingOf}
+        courses={courses}
+        periods={periods}
+        teachers={teachers}
+        onDone={created}
+        onClose={() => setSiblingOf(null)}
+      />
 
       <Toast message={toast} onDismiss={() => setToast(null)} />
     </div>

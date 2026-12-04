@@ -115,6 +115,11 @@ export const EMAIL_CATALOG = {
   /* The monthly supervision report (OOC-177), the PDF attached, to the
      teacher's personal e-mail — sent by the supervision coordination. */
   supervision_report: { audience: "teacher", stage: null, conditional: false, emitted: true },
+  /* A class group crossed the almost-full threshold (OOC-216), to every
+     live account whose cargo holds `catalog.almost_full_alerts` — the first
+     operational e-mail to the team (the 28/10/2026 "no staff e-mails"
+     decision, reversed at the client's request). Once per class group. */
+  class_group_almost_full: { audience: "staff", stage: null, conditional: true, emitted: true },
   staff_invite: { audience: "staff", stage: null, conditional: false, emitted: true },
   staff_password_reset: { audience: "staff", stage: null, conditional: true, emitted: true },
   staff_mfa_code: { audience: "staff", stage: null, conditional: false, emitted: true },

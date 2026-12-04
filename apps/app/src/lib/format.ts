@@ -228,6 +228,15 @@ export function formatMonthLong(monthKey: string, locale: Locale): string {
   }).format(new Date(`${monthKey}-01T00:00:00Z`))
 }
 
+/**
+ * The start of a class group that has no end date (OOC-218), in the same
+ * compact form as `formatDateRange`, always with the year. The screen wraps
+ * it in its own "from {start}" text — the word is the locale's, not ours.
+ */
+export function formatDateStart(startIso: string, locale: Locale): string {
+  return compactDate(startIso, locale, true)
+}
+
 export function formatDateRange(
   startIso: string,
   endIso: string,

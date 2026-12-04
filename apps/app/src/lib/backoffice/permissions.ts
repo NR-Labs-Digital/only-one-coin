@@ -429,6 +429,14 @@ export function canBrowseCatalog(staff: StaffAccess): boolean {
   return has(staff, 'catalog.view')
 }
 
+/**
+ * Who is told a class group is almost full (OOC-216): e-mailed by the API, and
+ * shown the count beside Académico in the menu — the same permission.
+ */
+export function canReceiveAlmostFullAlerts(staff: StaffAccess): boolean {
+  return has(staff, 'catalog.almost_full_alerts')
+}
+
 /** Who opens a plan or puts a new price in force — money, so management only. */
 export function canManagePrices(staff: StaffAccess): boolean {
   return has(staff, 'catalog.plan_prices')

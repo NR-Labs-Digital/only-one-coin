@@ -15,6 +15,7 @@ import { enrollments, payments, receiptUploads, waitlistEntries } from "@ooc/db"
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { recordMonthlyEntryModules } from "@/infra/persistence/payment/monthlyEntryModule.js";
 import type { Db } from "@/infra/db/client.js";
+import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 import { insertOutboxEmails } from "@/infra/persistence/notification/DrizzleOutboxRepository.js";
 import { assertOperationNumberUnused } from "./operationNumberGuard.js";
 import { takeManualSeatInOrder } from "./takeManualSeat.js";
@@ -23,7 +24,11 @@ import { entryModuleIdOf } from "@/infra/persistence/catalog/classGroupModuleSql
 import { classGroupSellsPlanSql } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 
 export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    /** Tells the team when a seat taken here leaves the class group almost full (OOC-216). */
+    private readonly alert: ClassGroupAlmostFullAlert,
+  ) {}
 
   async createWithPayment(params: {
     enrollment: Enrollment;
@@ -84,6 +89,7 @@ export class DrizzleEnrollmentRepository implements IEnrollmentRepository {
 
       const siblings = params.placement === "schedule" ? await offerOf(tx, named) : [];
       const seat = await takeManualSeatInOrder(tx, {
+        alert: this.alert,
         candidates: siblings.length > 0 ? siblings : [named],
         allowOverCapacity: params.allowOverCapacity ?? false,
       });

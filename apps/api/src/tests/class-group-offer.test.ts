@@ -37,6 +37,12 @@ describe("classGroupOfferKey", () => {
     expect(classGroupOfferKey({ ...base, planIds: ["p20"] })).not.toBe(forty);
     expect(classGroupOfferKey({ ...base, planIds: ["p20", "p40"] })).toBe(classGroupOfferKey({ ...base, planIds: ["p40", "p20", "p40"] }));
   });
+
+  it("puts class groups without an end date together, never with a dated one (OOC-218)", () => {
+    const open = classGroupOfferKey({ ...base, endsOn: null });
+    expect(classGroupOfferKey({ ...base, endsOn: null, slots: [WED, MON] })).toBe(open);
+    expect(open).not.toBe(classGroupOfferKey(base));
+  });
 });
 
 describe("byClassGroupFillOrder", () => {

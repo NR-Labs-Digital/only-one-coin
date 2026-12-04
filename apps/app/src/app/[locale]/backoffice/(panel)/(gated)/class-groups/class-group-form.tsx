@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type {
@@ -16,6 +16,12 @@ import type {
 import { catalogWrite } from '@/lib/backoffice/catalog-client'
 import { classroomUrlOf, meetUrlOf } from '@/lib/backoffice/class-links'
 import { allocationWarnings, teachersForLanguage } from '@/lib/backoffice/teacher-allocation'
+import {
+  siblingVerdict,
+  scheduleToSend,
+  type ClassGroupPrefill,
+} from '@/lib/backoffice/class-group-prefill'
+import { slotsLabel } from '@/lib/backoffice/schedule'
 import { isoToLimaDate, limaDateToIso } from '@/lib/backoffice/lima-date'
 import {
   formatLocalDateTime,
@@ -23,7 +29,7 @@ import {
   localDateTimeToIso,
   viewerTimeZone,
 } from '@/lib/backoffice/local-date-time'
-import { formatDateRange, formatMoney, type Locale } from '@/lib/format'
+import { formatDateRange, formatDateStart, formatMoney, type Locale } from '@/lib/format'
 import { Card } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpField } from '@/components/backoffice/help-hint'
@@ -118,7 +124,13 @@ interface FormInputs {
   closesAt: string
 }
 
-function inputsOf(initial: ClassGroupItem | undefined): FormInputs {
+/** What the inputs start from: the class group edited, or the one a sibling is copied from (OOC-217). */
+type InputsSource = Pick<
+  ClassGroupItem,
+  'slots' | 'startsOn' | 'endsOn' | 'enrollmentOpensAt' | 'enrollmentClosesAt'
+>
+
+function inputsOf(initial: InputsSource | undefined): FormInputs {
   return {
     weekdays: WEEKDAYS.filter((day) => initial?.slots.some((slot) => slot.weekday === day)),
     startTime: initial?.slots[0]?.startTime ?? '18:00',
@@ -184,6 +196,13 @@ const dateTimeOrNull = (value: string) => (value ? localDateTimeToIso(value) : n
  * did; with more runs they leave the edit card, and each run is opened or
  * edited with `mode="run"` — the same fields, only those, saved on the run.
  *
+ * "Abrir otra aula en este horario" (OOC-217) is a create with `prefill`: the
+ * wizard opens on the schedule step with the source's course, period, module,
+ * week, dates, window and capacity, all editable. The week and the dates are
+ * sent exactly as the source stores them until somebody changes them, so the
+ * new class groups are the source's siblings in the checkout (OOC-140), and
+ * the review says whether they still are (`class-group-prefill.ts`).
+ *
  * Every write goes through `apps/api` — the browser never decides (CLAUDE.md §8).
  */
 export function ClassGroupForm({
@@ -194,6 +213,8 @@ export function ClassGroupForm({
   initial,
   run,
   defaultPeriodId,
+  prefill,
+  focus,
   onDone,
   onCancel,
 }: {
@@ -207,6 +228,10 @@ export function ClassGroupForm({
   initial?: ClassGroupItem
   /** The period on screen — what a new class group belongs to unless changed. */
   defaultPeriodId?: string | null
+  /** With `mode="create"`: another class group at this one's hour (OOC-217). */
+  prefill?: ClassGroupPrefill
+  /** With `mode="edit"`: the field to put the cursor in — "Ampliar vacantes" opens on the seats (OOC-217). */
+  focus?: 'capacity'
   onDone: (id: string, outcome: ClassGroupFormOutcome) => void
   onCancel: () => void
 }) {
@@ -216,11 +241,14 @@ export function ClassGroupForm({
 
   /** Off-catalog courses are not offered — except the one an edited group already runs. */
   const catalog = courses.filter((course) => course.active || course.id === initial?.courseId)
-  const [loaded] = useState(() => inputsOf(initial))
+  const [loaded] = useState(() => inputsOf(initial ?? prefill))
+  /** The copied course only while it is still on the catalog; otherwise the picker's first. */
+  const prefillCourseId = catalog.some((course) => course.id === prefill?.courseId) ? prefill?.courseId : undefined
 
-  const [courseId, setCourseId] = useState(initial?.courseId ?? catalog[0]?.id ?? '')
+  const [courseId, setCourseId] = useState(initial?.courseId ?? prefillCourseId ?? catalog[0]?.id ?? '')
   const [periodId, setPeriodId] = useState(
     initial?.academicPeriodId ??
+      (periods.some((period) => period.id === prefill?.academicPeriodId) ? prefill?.academicPeriodId : null) ??
       (periods.some((period) => period.id === defaultPeriodId) ? defaultPeriodId : null) ??
       periods[0]?.id ??
       NEW_PERIOD,
@@ -239,8 +267,9 @@ export function ClassGroupForm({
   /** '' = nobody allocated yet. */
   const [teacherId, setTeacherId] = useState(initial?.teacherId ?? '')
   /** '' = no module set yet; FULL_COURSE = every module. */
+  const moduleSource = initial ?? prefill
   const [moduleText, setModuleText] = useState(
-    initial?.fullCourse ? FULL_COURSE : initial?.module ? String(initial.module) : '',
+    moduleSource?.fullCourse ? FULL_COURSE : moduleSource?.module ? String(moduleSource.module) : '',
   )
   const fullCourse = moduleText === FULL_COURSE
   const moduleNumber = moduleText === '' || fullCourse ? null : Number(moduleText)
@@ -299,7 +328,18 @@ export function ClassGroupForm({
   const [endsOn, setEndsOn] = useState(loaded.endsOn)
   const [opensAt, setOpensAt] = useState(loaded.opensAt)
   const [closesAt, setClosesAt] = useState(loaded.closesAt)
-  const [capacityText, setCapacityText] = useState(String(initial?.capacity ?? 30))
+  const [capacityText, setCapacityText] = useState(String(initial?.capacity ?? prefill?.capacity ?? 30))
+  const capacityInput = useRef<HTMLInputElement>(null)
+  /* "Ampliar vacantes" (OOC-217): the seats are what the person came to change.
+     After the sheet's own focus lands, so it does not take it back. */
+  useEffect(() => {
+    if (focus !== 'capacity') return
+    const frame = requestAnimationFrame(() => {
+      capacityInput.current?.focus()
+      capacityInput.current?.select()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focus])
   const [groupCountText, setGroupCountText] = useState('1')
   const [capacityMode, setCapacityMode] = useState<CapacityMode>('same')
   /** The per-group seats as typed; a group nobody typed for starts at the shared number. */
@@ -326,7 +366,8 @@ export function ClassGroupForm({
   const retiredPlansDropped = loadedPlanIds.length !== storedPlanIds.length
   const [planIds, setPlanIds] = useState<string[]>(loadedPlanIds)
   const plansChanged = planIds.length !== storedPlanIds.length || planIds.some((id, index) => id !== storedPlanIds[index])
-  const [step, setStep] = useState<CreateStep>('course')
+  /* A copy opens where the person has something to decide: how many and how big (OOC-217). */
+  const [step, setStep] = useState<CreateStep>(prefill ? 'schedule' : 'course')
   /** Somebody tried to leave this step: from then on it says what it still lacks. */
   const [stepAttempted, setStepAttempted] = useState(false)
 
@@ -383,7 +424,8 @@ export function ClassGroupForm({
     (!runFields || !meetInvalid) &&
     (!mustNumberModule || moduleNumber !== null) &&
     capacityValid
-  const hasDates = startsOn !== '' && endsOn !== ''
+  // Publishing needs the start only: the end date is optional (OOC-218).
+  const hasDates = startsOn !== ''
 
   function toggleDay(day: Weekday) {
     setWeekdays((current) =>
@@ -438,6 +480,11 @@ export function ClassGroupForm({
       }
       academicPeriodId = period.data.id
     }
+    const sent = scheduleToSend(
+      prefill,
+      { slots, startsOn: dateOrNull(startsOn), endsOn: dateOrNull(endsOn) },
+      { schedule: scheduleTouched, startsOn: startsOn !== loaded.startsOn, endsOn: endsOn !== loaded.endsOn },
+    )
     let created: { id: string; status: ClassGroupStatus } | null = null
     for (let index = createdCount; index < capacities.length; index += 1) {
       const result = await catalogWrite<{ id: string; status: ClassGroupStatus }>(
@@ -452,10 +499,10 @@ export function ClassGroupForm({
           classroomLinks:
             severalGroups || classroomInvalid ? [] : classroomPatch.filter((entry) => entry.url !== null),
           meetUrl: severalGroups || !meetChanged ? null : meetValue,
-          slots,
+          slots: sent.slots,
           capacity: capacities[index],
-          startsOn: dateOrNull(startsOn),
-          endsOn: dateOrNull(endsOn),
+          startsOn: sent.startsOn,
+          endsOn: sent.endsOn,
           enrollmentOpensAt: dateTimeOrNull(opensAt),
           enrollmentClosesAt: dateTimeOrNull(closesAt),
           planIds,
@@ -944,6 +991,7 @@ export function ClassGroupForm({
           inputMode="numeric"
           min={minCapacity}
           step={1}
+          ref={capacityInput}
           value={capacityText}
           onChange={(event) => setCapacityText(event.target.value)}
           className={fieldClass}
@@ -1062,15 +1110,21 @@ export function ClassGroupForm({
         />
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className={labelClass}>{t('class_groups.field_end')}</span>
-        <input
-          type="date"
-          value={endsOn}
-          onChange={(event) => setEndsOn(event.target.value)}
-          className={fieldClass}
-        />
-      </label>
+      <HelpField
+        label={t('class_groups.field_end')}
+        what={t('help.cg_end_what')}
+        how={t('help.cg_end_how')}
+      >
+        {(id) => (
+          <input
+            id={id}
+            type="date"
+            value={endsOn}
+            onChange={(event) => setEndsOn(event.target.value)}
+            className={fieldClass}
+          />
+        )}
+      </HelpField>
     </>
   )
 
@@ -1313,6 +1367,18 @@ export function ClassGroupForm({
   }
 
   const course = catalog.find((item) => item.id === courseId)
+  /* What the create will send for the week and dates, and whether that still
+     makes the new class groups the source's siblings (OOC-217). */
+  const sentSchedule = scheduleToSend(
+    prefill,
+    { slots, startsOn: dateOrNull(startsOn), endsOn: dateOrNull(endsOn) },
+    { schedule: scheduleTouched, startsOn: startsOn !== loaded.startsOn, endsOn: endsOn !== loaded.endsOn },
+  )
+  const sibling = prefill
+    ? newPeriod
+      ? 'changed'
+      : siblingVerdict(prefill, { ...sentSchedule, academicPeriodId: periodId, courseId })
+    : null
   const noLimit = t('class_groups.review_no_limit')
   const review: [string, string][] = [
     [t('class_groups.field_course'), course ? `${course.name} · ${course.language.name}` : ''],
@@ -1337,7 +1403,9 @@ export function ClassGroupForm({
     ],
     [
       t('class_groups.col_schedule'),
-      `${slots.map((slot) => t(`weekday.${slot.weekday}`)).join(', ')} · ${t('class_groups.time_range', { start: startTime, end: endTime })}`,
+      prefill && !scheduleTouched
+        ? slotsLabel(prefill.slots, t)
+        : `${slots.map((slot) => t(`weekday.${slot.weekday}`)).join(', ')} · ${t('class_groups.time_range', { start: startTime, end: endTime })}`,
     ],
     ...(severalGroups
       ? ([[t('class_groups.field_group_count'), String(groupCount)]] as [string, string][])
@@ -1345,9 +1413,11 @@ export function ClassGroupForm({
     [t('class_groups.field_capacity_per_group'), capacities.join(' · ')],
     [
       t('class_groups.review_dates'),
-      hasDates
-        ? formatDateRange(limaDateToIso(startsOn), limaDateToIso(endsOn), locale)
-        : t('class_groups.no_dates'),
+      !hasDates
+        ? t('class_groups.no_dates')
+        : endsOn
+          ? formatDateRange(limaDateToIso(startsOn), limaDateToIso(endsOn), locale)
+          : t('class_groups.dates_from', { start: formatDateStart(limaDateToIso(startsOn), locale) }),
     ],
     [
       t('class_groups.review_window'),
@@ -1395,7 +1465,16 @@ export function ClassGroupForm({
 
   return (
     <Card className="p-5">
-      <p className="mb-4 text-sm font-semibold text-ink">{t('class_groups.new_title')}</p>
+      <div className="mb-4">
+        <p className="text-sm font-semibold text-ink">
+          {prefill ? t('class_groups.sibling_title') : t('class_groups.new_title')}
+        </p>
+        {prefill && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t('class_groups.sibling_intro', { code: prefill.sourceCode })}
+          </p>
+        )}
+      </div>
 
       <Stepper
         steps={[...steps]}
@@ -1479,6 +1558,22 @@ export function ClassGroupForm({
                 </div>
               ))}
             </dl>
+            {prefill &&
+              (sibling === 'joins' ? (
+                <p className="flex items-start gap-2 rounded-lg border border-brand-blue/30 bg-sky-soft p-3.5 text-sm text-ink">
+                  <BoIcon name="help" size={18} className="mt-0.5 shrink-0 text-brand-blue" />
+                  {t('class_groups.sibling_joins', { code: prefill.sourceCode })}
+                </p>
+              ) : (
+                <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800">
+                  <BoIcon name="alert" size={18} className="mt-0.5 shrink-0" />
+                  {sibling === 'source_not_selling'
+                    ? t('class_groups.sibling_source_not_selling', { code: prefill.sourceCode })
+                    : sibling === 'source_undated'
+                      ? t('class_groups.sibling_source_undated', { code: prefill.sourceCode })
+                      : t('class_groups.sibling_apart', { code: prefill.sourceCode })}
+                </p>
+              ))}
             {severalGroups && (
               <p className="flex items-start gap-2 rounded-lg border border-brand-blue/30 bg-sky-soft p-3.5 text-sm text-ink">
                 <BoIcon name="help" size={18} className="mt-0.5 shrink-0 text-brand-blue" />

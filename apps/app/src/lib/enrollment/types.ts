@@ -111,7 +111,7 @@ export interface CatalogClassGroup {
   code: string
   slots: WeeklySlot[]
   startDate: string
-  endDate: string
+  endDate: string | null
   capacity: number
   seatsTaken: number
   /**

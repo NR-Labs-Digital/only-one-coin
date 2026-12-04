@@ -4,6 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 import { sellableClassGroup } from "@/infra/persistence/catalog/sellableClassGroup.js";
 import { classGroupHasRoom } from "@/infra/persistence/catalog/seatCounters.js";
+import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 import { offerOf } from "./classGroupOffer.js";
 
 /**
@@ -17,7 +18,10 @@ import { offerOf } from "./classGroupOffer.js";
  * ever locks the hold — no two paths can wait on each other in a cycle.
  */
 export class DrizzleSeatHoldRepository implements ISeatHoldRepository {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly alert: ClassGroupAlmostFullAlert,
+  ) {}
 
   async claim(params: {
     classGroupId: string;
@@ -68,6 +72,9 @@ export class DrizzleSeatHoldRepository implements ISeatHoldRepository {
       }
 
       if (!taken) return { kind: "full" };
+      // A held seat counts (it is in `seats_taken`): the team hears when the
+      // checkout's holds push the class group past the threshold (OOC-216).
+      await this.alert.afterSeatTaken(tx, taken);
 
       const [row] = await tx
         .insert(seatHolds)

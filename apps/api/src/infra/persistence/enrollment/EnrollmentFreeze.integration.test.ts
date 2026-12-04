@@ -30,6 +30,7 @@ import { ClassGroupRosterQuery } from "@/infra/persistence/catalog/ClassGroupRos
 import { DrizzleEnrollmentFreezeRepository } from "./DrizzleEnrollmentFreezeRepository.js";
 import { DrizzleFreezeReengagementRepository } from "./DrizzleFreezeReengagementRepository.js";
 import { ListEnrollmentsQuery } from "./ListEnrollmentsQuery.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * Freezing an enrollment and bringing it back (OOC-84), against the real SQL:
@@ -139,7 +140,7 @@ async function seed(tx: Tx): Promise<Seeded> {
     .insert(enrollments)
     .values({ studentId: student!.id, classGroupId: GROUP, classGroupModuleId: RUN_2, planPriceId: PRICE, seatStatus: "confirmed" })
     .returning({ id: enrollments.id });
-  return { enrollmentId: enrollment!.id, repository: new DrizzleEnrollmentFreezeRepository(tx as unknown as Db) };
+  return { enrollmentId: enrollment!.id, repository: new DrizzleEnrollmentFreezeRepository(tx as unknown as Db, TEST_ALMOST_FULL_ALERT) };
 }
 
 const freezeOf = (repository: DrizzleEnrollmentFreezeRepository) => new FreezeEnrollmentUseCase(repository, true);

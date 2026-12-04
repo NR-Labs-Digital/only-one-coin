@@ -14,7 +14,7 @@ const OpenClassGroupResponseSchema = z.array(
     schedule: z.string(),
     slots: z.array(WeeklySlotSchema),
     startsOn: z.string(),
-    endsOn: z.string(),
+    endsOn: z.string().nullable(),
     capacity: z.number().int(),
     seatsTaken: z.number().int(),
     seatsOver: z.number().int(),

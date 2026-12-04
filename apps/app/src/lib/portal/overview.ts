@@ -236,10 +236,11 @@ export function nextClassOf(enrollments: Enrollment[], now: Date): NextClassOccu
 
   for (const enrollment of enrollments) {
     const { startDate, endDate, schedule } = enrollment.classGroup
-    if (enrollment.status !== 'active' || !startDate || !endDate || schedule.length === 0) continue
+    if (enrollment.status !== 'active' || !startDate || schedule.length === 0) continue
 
     const firstDay = limaDay(new Date(startDate))
-    const lastDay = limaDay(new Date(endDate))
+    // No end date (OOC-218): the class group runs on, so the week ahead is open.
+    const lastDay = endDate ? limaDay(new Date(endDate)) : Number.POSITIVE_INFINITY
     const fromDay = Math.max(firstDay, limaDay(now))
 
     // One week ahead is enough: every slot recurs within seven days.

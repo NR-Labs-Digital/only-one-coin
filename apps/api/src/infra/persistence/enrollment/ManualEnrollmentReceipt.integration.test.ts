@@ -19,6 +19,7 @@ import type { Db } from "@/infra/db/client.js";
 import { seedManualReceipt } from "@/tests/fixtures/manualReceipt.js";
 import { DrizzleEnrollmentRepository } from "./DrizzleEnrollmentRepository.js";
 import { seedModuleRuns } from "@/tests/fixtures/classGroupModules.js";
+import { TEST_ALMOST_FULL_ALERT } from "@/tests/fakes/almostFullAlert.js";
 
 /**
  * The manual enrollment's receipt is mandatory (OOC-146): the payment is born
@@ -136,7 +137,7 @@ describe("manual enrollment receipt", { timeout: 30_000 }, () => {
       await seed(tx);
       const { receipt } = await seedManualReceipt(tx, "usr_manual_receipt_a");
 
-      const { payment } = await new DrizzleEnrollmentRepository(tx).createWithPayment({
+      const { payment } = await new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({
         ...enrollmentFor(ROSA, "MANUALRCPT0001"),
         notifications: [],
         receipt,
@@ -158,7 +159,7 @@ describe("manual enrollment receipt", { timeout: 30_000 }, () => {
       await tx.execute(sql`update class_group_modules set module = 1 where id = ${GROUP}`);
       const { receipt } = await seedManualReceipt(tx, "usr_manual_receipt_a");
 
-      const { payment, enrollment } = await new DrizzleEnrollmentRepository(tx).createWithPayment({
+      const { payment, enrollment } = await new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({
         ...enrollmentFor(ROSA, "MANUALRCPT0006"),
         notifications: [],
         receipt,
@@ -178,7 +179,7 @@ describe("manual enrollment receipt", { timeout: 30_000 }, () => {
       await tx.execute(sql`update class_group_modules set module = 1 where id = ${GROUP}`);
       const { receipt } = await seedManualReceipt(tx, "usr_manual_receipt_a");
 
-      const { payment } = await new DrizzleEnrollmentRepository(tx).createWithPayment({
+      const { payment } = await new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({
         ...enrollmentFor(ROSA, "MANUALRCPT0007"),
         notifications: [],
         receipt,
@@ -195,7 +196,7 @@ describe("manual enrollment receipt", { timeout: 30_000 }, () => {
       await seedManualReceipt(tx, "usr_manual_receipt_b");
 
       await expect(
-        new DrizzleEnrollmentRepository(tx).createWithPayment({
+        new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({
           ...enrollmentFor(ROSA, "MANUALRCPT0002"),
           notifications: [],
           receipt: { receiptUploadId, uploadedBy: "usr_manual_receipt_b" },
@@ -212,7 +213,7 @@ describe("manual enrollment receipt", { timeout: 30_000 }, () => {
       await tx.update(receiptUploads).set({ status: "pending" }).where(eq(receiptUploads.id, receipt.receiptUploadId));
 
       await expect(
-        new DrizzleEnrollmentRepository(tx).createWithPayment({
+        new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT).createWithPayment({
           ...enrollmentFor(ROSA, "MANUALRCPT0003"),
           notifications: [],
           receipt,
@@ -225,7 +226,7 @@ describe("manual enrollment receipt", { timeout: 30_000 }, () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
       const { receipt } = await seedManualReceipt(tx, "usr_manual_receipt_a");
-      const repository = new DrizzleEnrollmentRepository(tx);
+      const repository = new DrizzleEnrollmentRepository(tx, TEST_ALMOST_FULL_ALERT);
       await repository.createWithPayment({ ...enrollmentFor(ROSA, "MANUALRCPT0004"), notifications: [], receipt });
 
       await expect(

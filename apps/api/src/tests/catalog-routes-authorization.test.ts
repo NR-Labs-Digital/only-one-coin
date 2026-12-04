@@ -93,6 +93,11 @@ const CASES: [string, string, Role][] = [
   ["POST", "/api/v1/catalog/class-groups/delete", "analyst"],
   ["POST", "/api/v1/catalog/class-groups/delete", "billing"],
   ["POST", "/api/v1/catalog/class-groups/delete", "teacher"],
+  // The almost-full count (OOC-216): who the alert e-mails, not every catalog reader.
+  ["GET", "/api/v1/catalog/class-groups/almost-full", "analyst"],
+  ["GET", "/api/v1/catalog/class-groups/almost-full", "academic_supervisor"],
+  ["GET", "/api/v1/catalog/class-groups/almost-full", "sales"],
+  ["GET", "/api/v1/catalog/class-groups/almost-full", "teacher"],
   // The language list (OOC-128): read with the catalog, changed only by who
   // opens a course.
   ["GET", "/api/v1/catalog/languages", "billing"],
