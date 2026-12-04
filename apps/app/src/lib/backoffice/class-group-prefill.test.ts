@@ -44,6 +44,7 @@ function source(overrides: Partial<ClassGroupItem> = {}): ClassGroupItem {
     active: true,
     waitlistCount: 0,
     deleteBlocker: 'enrollments',
+    almostFull: false,
     ...overrides,
   }
 }
