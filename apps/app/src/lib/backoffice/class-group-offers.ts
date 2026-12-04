@@ -46,7 +46,7 @@ export interface PickerOffer<T extends OfferMember> {
 
 function offerKeyOf(member: OfferMember): string {
   // A class group without dates is never a sibling of anything.
-  if (!member.startsOn || !member.endsOn) return `alone#${member.id}`
+  if (!member.startsOn) return `alone#${member.id}`
   return staffOfferKey({
     courseId: member.courseId,
     academicPeriodId: member.academicPeriodId,

@@ -23,7 +23,7 @@ import {
   localDateTimeToIso,
   viewerTimeZone,
 } from '@/lib/backoffice/local-date-time'
-import { formatDateRange, type Locale } from '@/lib/format'
+import { formatDateRange, formatDateStart, type Locale } from '@/lib/format'
 import { Card } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpField } from '@/components/backoffice/help-hint'
@@ -365,7 +365,8 @@ export function ClassGroupForm({
     (!runFields || !meetInvalid) &&
     (!mustNumberModule || moduleNumber !== null) &&
     capacityValid
-  const hasDates = startsOn !== '' && endsOn !== ''
+  // Publishing needs the start only: the end date is optional (OOC-218).
+  const hasDates = startsOn !== ''
 
   function toggleDay(day: Weekday) {
     setWeekdays((current) =>
@@ -980,15 +981,21 @@ export function ClassGroupForm({
         />
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className={labelClass}>{t('class_groups.field_end')}</span>
-        <input
-          type="date"
-          value={endsOn}
-          onChange={(event) => setEndsOn(event.target.value)}
-          className={fieldClass}
-        />
-      </label>
+      <HelpField
+        label={t('class_groups.field_end')}
+        what={t('help.cg_end_what')}
+        how={t('help.cg_end_how')}
+      >
+        {(id) => (
+          <input
+            id={id}
+            type="date"
+            value={endsOn}
+            onChange={(event) => setEndsOn(event.target.value)}
+            className={fieldClass}
+          />
+        )}
+      </HelpField>
     </>
   )
 
@@ -1261,9 +1268,11 @@ export function ClassGroupForm({
     [t('class_groups.field_capacity_per_group'), capacities.join(' · ')],
     [
       t('class_groups.review_dates'),
-      hasDates
-        ? formatDateRange(limaDateToIso(startsOn), limaDateToIso(endsOn), locale)
-        : t('class_groups.no_dates'),
+      !hasDates
+        ? t('class_groups.no_dates')
+        : endsOn
+          ? formatDateRange(limaDateToIso(startsOn), limaDateToIso(endsOn), locale)
+          : t('class_groups.dates_from', { start: formatDateStart(limaDateToIso(startsOn), locale) }),
     ],
     [
       t('class_groups.review_window'),

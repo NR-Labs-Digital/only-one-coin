@@ -107,9 +107,10 @@ export function ClassGroupActions({
   if (!canManage) return null
 
   const next = NEXT_CLASS_GROUP_STATUS[group.status]
-  // Publishing needs both dates (API: `catalog.class_group_incomplete`); the
+  // Publishing needs the start date (API: `catalog.class_group_incomplete`;
+  // the end is optional, OOC-218); the
   // button says why it is off instead of failing on click.
-  const missingDates = group.status === 'draft' && (!group.startsOn || !group.endsOn)
+  const missingDates = group.status === 'draft' && !group.startsOn
 
   async function advance(to: ClassGroupStatus) {
     setPending(true)

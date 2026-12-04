@@ -303,6 +303,7 @@
       "issued_at": "Issue date"
     },
     "period_value": "{from} to {to}",
+    "period_from": "From {from}",
     "check_another": "Check another code"
   },
   "complaints": {

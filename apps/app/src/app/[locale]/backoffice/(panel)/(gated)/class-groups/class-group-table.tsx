@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Link, useRouter } from '@/i18n/navigation'
 import type { ClassGroupItem, ClassGroupModuleItem } from '@/lib/backoffice/types'
 import { slotsLabel } from '@/lib/backoffice/schedule'
-import { formatDateRange, type Locale } from '@/lib/format'
+import { formatDateRange, formatDateStart, type Locale } from '@/lib/format'
 import { Meter, StatusBadge, TableShell, tdClass, thClass } from '@/components/backoffice/ui'
 import { classGroupTone, seatPressureTone } from '@/components/backoffice/status-tone'
 import { HelpHint } from '@/components/backoffice/help-hint'
@@ -171,7 +171,9 @@ export function ClassGroupTableRow({
       <td className={`${tdClass} whitespace-nowrap text-sm tabular-nums text-muted-foreground`}>
         {row.startsOn && row.endsOn
           ? formatDateRange(row.startsOn, row.endsOn, locale)
-          : t('class_groups.no_dates')}
+          : row.startsOn
+            ? t('class_groups.dates_from', { start: formatDateStart(row.startsOn, locale) })
+            : t('class_groups.no_dates')}
       </td>
       <td className={tdClass}>
         <span className="flex w-28 flex-col gap-1.5">
