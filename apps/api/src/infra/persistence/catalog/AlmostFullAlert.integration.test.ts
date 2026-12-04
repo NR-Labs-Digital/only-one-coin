@@ -244,10 +244,41 @@ describe("almost-full class group alert (OOC-216)", () => {
       expect(item!.almostFull).toBe(true);
       expect(await new CountAlmostFullClassGroupsQuery(tx).run()).toBe(before + 1);
 
-      // Finished class groups are not almost full any more.
+      // Only a class group still selling counts: running ones sell no more seats.
+      await tx.update(classGroups).set({ status: "in_progress" }).where(inArray(classGroups.id, [GROUP]));
+      const [running] = await new ListClassGroupsQuery(tx).run({ id: GROUP });
+      expect(running!.almostFull).toBe(false);
       await tx.update(classGroups).set({ status: "finished" }).where(inArray(classGroups.id, [GROUP]));
       const [finished] = await new ListClassGroupsQuery(tx).run({ id: GROUP });
       expect(finished!.almostFull).toBe(false);
+    });
+  });
+
+  it("is not almost full under a retired course", async () => {
+    await rolledBack(async (tx) => {
+      await seed(tx);
+      for (let i = 0; i < 4; i++) await claim(tx);
+      await tx.update(courses).set({ deletedAt: new Date() }).where(eq(courses.id, COURSE));
+      const [item] = await new ListClassGroupsQuery(tx).run({ id: GROUP });
+      expect(item!.almostFull).toBe(false);
+    });
+  });
+
+  it("tells the team when a capacity cut lands the class group above the threshold", async () => {
+    await rolledBack(async (tx) => {
+      const accounts = await seed(tx);
+      // 3 of 5 is 60%: nothing yet.
+      for (let i = 0; i < 3; i++) await claim(tx);
+      expect(await alertRows(tx, accounts)).toEqual([]);
+
+      // Cut to exactly full: no seat will ever be taken again, so the edit tells.
+      const repository = new DrizzleClassGroupRepository(tx, alert);
+      const group = (await repository.findById(GROUP))!;
+      group.update({ capacity: 3 });
+      await repository.update(group);
+      const rows = await alertRows(tx, accounts);
+      expect(rows).toHaveLength(3);
+      expect(rows[0]!.vars).toMatchObject({ seatsTaken: 3, capacity: 3 });
     });
   });
 });

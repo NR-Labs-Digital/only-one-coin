@@ -1026,7 +1026,7 @@
       "supervision_report": "Reporte de supervisión al docente"
     },
     "email_trigger": {
-      "class_group_almost_full": "Cuando un aula en matrícula o en curso llega al porcentaje de vacantes ocupadas de Configuración, una sola vez por aula, a quien recibe el aviso de aula casi llena.",
+      "class_group_almost_full": "Cuando un aula en matrícula llega al porcentaje de vacantes ocupadas de Configuración, una sola vez por aula, a quien recibe el aviso de aula casi llena.",
       "enrollment_received": "Al recibir los datos de matrícula, después de que el alumno llena el formulario.",
       "payment_under_review": "Cuando el comprobante pasa a revisión humana.",
       "payment_approved": "Cuando el pago queda aprobado.",
@@ -2775,7 +2775,7 @@
     },
     "help": {
         "almost_full_how": "Quien recibe el aviso de aula casi llena recibe un correo una sola vez por aula y ve el número junto a Académico en el menú, de todos los periodos. Si amplías la capacidad y el aula queda por debajo del porcentaje, el aviso vuelve a enviarse cuando se llene de nuevo.",
-        "almost_full_what": "Un aula en matrícula o en curso cuyas vacantes ocupadas llegaron al porcentaje de «Aviso de aula casi llena» en Configuración. Cuentan las vacantes reservadas mientras el alumno paga y el sobrecupo.",
+        "almost_full_what": "Un aula en matrícula cuyas vacantes ocupadas llegaron al porcentaje de «Aviso de aula casi llena» en Configuración. Cuentan las vacantes reservadas mientras el alumno paga y el sobrecupo.",
         "exam_section_regular_what": "Los exámenes de participación; su suma es P. En un grupo regular, faltar a dos o más es DA; si falta a uno solo, ese vale 0.",
         "exam_section_final_what": "Los exámenes finales. En un grupo regular, no rendir cualquiera de ellos es DA; en uno intensivo, vale 0.",
         "exam_scores_what": "Este curso se califica por examen: se registra el puntaje de cada examen —el del Forms o la nota directa— o «No rindió», y la plataforma lo convierte en puntos y suma la nota final.",

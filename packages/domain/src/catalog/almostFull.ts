@@ -13,8 +13,12 @@ export function isAlmostFull(params: { seatsTaken: number; seatsOver: number; ca
   return 100 * (params.seatsTaken + params.seatsOver) >= params.percent * params.capacity;
 }
 
-/** The statuses a class group can be almost full in: still selling, or running. */
-export const ALMOST_FULL_STATUSES = ["enrolling", "in_progress"] as const;
+/**
+ * The statuses a class group can be almost full in: still selling. A running
+ * class group is usually above the threshold for its whole run and sells no
+ * more seats, so counting it would only make the menu's number meaningless.
+ */
+export const ALMOST_FULL_STATUSES = ["enrolling"] as const;
 
 export interface AlmostFullClassGroupFacts {
   classGroupId: string;

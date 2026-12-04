@@ -1026,7 +1026,7 @@
       "supervision_report": "Supervision report to the teacher"
     },
     "email_trigger": {
-      "class_group_almost_full": "When a class group enrolling or running reaches the share of seats taken set in Settings, once per class group, to whoever receives the almost-full alert.",
+      "class_group_almost_full": "When a class group still enrolling reaches the share of seats taken set in Settings, once per class group, to whoever receives the almost-full alert.",
       "enrollment_received": "When the enrollment data arrives, after the student fills in the form.",
       "payment_under_review": "When the receipt goes to human review.",
       "payment_approved": "When the payment is approved.",
@@ -2775,7 +2775,7 @@
     },
     "help": {
         "almost_full_how": "Whoever receives the almost-full alert gets one e-mail per class group and sees the number beside Academic in the menu, across every period. If you raise the capacity and the class group drops below the percentage, the alert is sent again when it fills up once more.",
-        "almost_full_what": "A class group enrolling or running whose taken seats reached the \"Almost-full class group alert\" percentage in Settings. Seats held while a student pays and seats above capacity count.",
+        "almost_full_what": "A class group still enrolling whose taken seats reached the \"Almost-full class group alert\" percentage in Settings. Seats held while a student pays and seats above capacity count.",
         "exam_section_regular_what": "The participation exams; their sum is P. In a regular group, missing two or more is DA; missing just one makes it 0.",
         "exam_section_final_what": "The final exams. In a regular group, missing either is DA; in an intensive one, it counts 0.",
         "exam_scores_what": "This course is graded by exam: you post each exam's score — the Forms score or the direct grade — or “Did not sit”, and the platform turns it into points and adds up the final grade.",

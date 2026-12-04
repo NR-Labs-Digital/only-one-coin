@@ -17,8 +17,8 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export const ALMOST_FULL_PERMISSION: PermissionKey = "catalog.almost_full_alerts";
 
 /**
- * A class group is almost full (OOC-216): still selling or running, not
- * retired, not a demo, and the seats it holds — within capacity and above it
+ * A class group is almost full (OOC-216): still selling, not retired (nor its
+ * course or period), not a demo, and the seats it holds — within capacity and above it
  * (OOC-155) — reach `platform_settings.class_group_almost_full_percent` of its
  * capacity. Integers only: 100 × seats ≥ percent × capacity. The single SQL
  * definition, read by the alert, the class group list (badge and filter) and
@@ -32,8 +32,19 @@ export function almostFullClassGroup(): SQL {
   return sql`(${classGroups.status} in (${statuses})
     and ${classGroups.deletedAt} is null
     and not ${classGroups.isDemo}
+    and exists (select 1 from ${courses} where ${courses.id} = ${classGroups.courseId} and ${courses.deletedAt} is null)
+    and exists (select 1 from ${academicPeriods} where ${academicPeriods.id} = ${classGroups.academicPeriodId} and ${academicPeriods.deletedAt} is null)
     and 100 * (${classGroups.seatsTaken} + ${classGroups.seatsOver})
-      >= (select ${platformSettings.classGroupAlmostFullPercent} from ${platformSettings} limit 1) * ${classGroups.capacity})`;
+      >= ${almostFullPercent()} * ${classGroups.capacity})`;
+}
+
+/**
+ * The configured percent, read at the moment. The settings row is seeded by
+ * `0014`; the fallback is the column's default, so a missing row never turns
+ * the alert off in silence.
+ */
+export function almostFullPercent(): SQL {
+  return sql`coalesce((select ${platformSettings.classGroupAlmostFullPercent} from ${platformSettings} limit 1), 80)`;
 }
 
 /**
@@ -76,7 +87,8 @@ async function recipientsOf(tx: Tx): Promise<AlmostFullRecipient[]> {
  * after a seat was taken, inside that seat's transaction — the checkout's
  * hold, the expired hold that came back paid, the manual enrollment, the move
  * and the return from a freeze all take their seat through one of the helpers
- * that call it.
+ * that call it — and after an edit of the class group, so a capacity cut that
+ * lands it above the threshold is told too.
  *
  * The mark and the check are one conditional UPDATE on the row the seat's
  * UPDATE already locked: two seats crossing the threshold together write one
@@ -104,7 +116,7 @@ export class ClassGroupAlmostFullAlert {
         seatsTaken: classGroups.seatsTaken,
         seatsOver: classGroups.seatsOver,
         capacity: classGroups.capacity,
-        percent: sql<number>`(select ${platformSettings.classGroupAlmostFullPercent} from ${platformSettings} limit 1)`.mapWith(Number),
+        percent: sql<number>`${almostFullPercent()}`.mapWith(Number),
       })
       .from(classGroups)
       .innerJoin(courses, eq(courses.id, classGroups.courseId))

@@ -912,7 +912,7 @@ function buildContainer(): AppContainer {
   const languageRepository = new DrizzleLanguageRepository(db);
   const planRepository = new DrizzlePlanRepository(db);
   const academicPeriodRepository = new DrizzleAcademicPeriodRepository(db);
-  const classGroupRepository = new DrizzleClassGroupRepository(db);
+  const classGroupRepository = new DrizzleClassGroupRepository(db, almostFullAlert);
   const progressionRepository = new DrizzleProgressionRepository(db);
   const waitlistRepository = new DrizzleWaitlistRepository(db);
   const enrollmentEmailContextLookup = new DrizzleEnrollmentEmailContextLookup(db);
