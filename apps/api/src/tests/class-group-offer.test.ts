@@ -28,6 +28,12 @@ describe("classGroupOfferKey", () => {
     expect(classGroupOfferKey({ ...base, endsOn: "2026-07-31T05:00:00.000Z" })).not.toBe(key);
     expect(classGroupOfferKey({ ...base, slots: [MON, { ...WED, startTime: "20:00" }] })).not.toBe(key);
   });
+
+  it("puts class groups without an end date together, never with a dated one (OOC-218)", () => {
+    const open = classGroupOfferKey({ ...base, endsOn: null });
+    expect(classGroupOfferKey({ ...base, endsOn: null, slots: [WED, MON] })).toBe(open);
+    expect(open).not.toBe(classGroupOfferKey(base));
+  });
 });
 
 describe("byClassGroupFillOrder", () => {
