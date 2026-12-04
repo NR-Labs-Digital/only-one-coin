@@ -307,6 +307,54 @@ describe("class group catalog", { timeout: 30_000 }, () => {
     });
   });
 
+  it("stores, serves, replaces and copies the plans a class group sells (OOC-219)", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const SHORT = "018f2b5c-5b00-7000-8000-000000000021";
+      await tx.insert(plans).values({ id: SHORT, courseId: C1, name: "Paquete corto (class group catalog integration)" });
+      const groups = new DrizzleClassGroupRepository(tx);
+      const created = await groups.create(
+        ClassGroup.create(
+          {
+            courseId: C1,
+            academicPeriodId: PERIOD_A,
+            slots: [{ weekday: "mon", startTime: "18:00", endTime: "19:30" }],
+            capacity: 20,
+            planIds: [PLAN],
+          },
+          "CGCAT-PLANS",
+        ),
+      );
+      expect((await groups.findById(created.id))?.planIds).toEqual([PLAN]);
+      const [listed] = await new ListClassGroupsQuery(tx).run({ id: created.id });
+      expect(listed?.planIds).toEqual([PLAN]);
+
+      const loaded = (await groups.findById(created.id))!;
+      loaded.update({ planIds: [SHORT, PLAN] });
+      await groups.update(loaded);
+      expect((await groups.findById(created.id))?.planIds).toEqual([PLAN, SHORT].sort());
+
+      loaded.update({ planIds: [] });
+      await groups.update(loaded);
+      expect((await groups.findById(created.id))?.planIds).toEqual([]);
+      const [cleared] = await new ListClassGroupsQuery(tx).run({ id: created.id });
+      expect(cleared?.planIds).toEqual([]);
+
+      // The period copy carries the selection (T1 sells only the short one).
+      await tx.insert(schema.classGroupPlans).values({ classGroupId: T1, planId: SHORT });
+      await new DuplicateClassGroupsUseCase(
+        new DrizzleAcademicPeriodRepository(tx),
+        groups,
+        new DrizzleAuditLogRepository(tx),
+      ).run({ actorId: ACTOR, sourcePeriodId: PERIOD_A, targetPeriodId: PERIOD_B });
+      const [copy] = await tx
+        .select({ id: classGroups.id })
+        .from(classGroups)
+        .where(and(eq(classGroups.academicPeriodId, PERIOD_B), eq(classGroups.sourceClassGroupId, T1)));
+      expect((await groups.findById(copy!.id))?.planIds).toEqual([SHORT]);
+    });
+  });
+
   it("leaves a legacy schedule text alone when the class group has no slots", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);

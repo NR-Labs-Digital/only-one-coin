@@ -41,6 +41,18 @@ export interface CourseListItem {
    * /enrollment, however many class groups are enrolling.
    */
   hasPriceInForce: boolean;
+  /**
+   * The live plans, oldest first, with the price in force now (null when none
+   * is yet) — what the class group form offers to pick from (OOC-219).
+   */
+  livePlans: CoursePlanOption[];
+}
+
+export interface CoursePlanOption {
+  id: string;
+  name: string;
+  billing: "package" | "monthly";
+  amountCents: number | null;
 }
 
 export interface CourseCounts {
@@ -48,7 +60,23 @@ export interface CourseCounts {
   planCount: number;
   hasPriceInForce: boolean;
   assessmentLocked: boolean;
+  livePlans: CoursePlanOption[];
 }
+
+/** The course's live plans with today's price, as JSON (correlated to the outer "courses"). */
+export const courseLivePlans = sql<CoursePlanOption[]>`coalesce((
+  select json_agg(json_build_object(
+    'id', lp.id,
+    'name', lp.name,
+    'billing', lp.billing,
+    'amountCents', (
+      select lpp.amount_cents from "plan_prices" lpp
+      where lpp.plan_id = lp.id and lpp.valid_from <= now()
+      order by lpp.valid_from desc, lpp.created_at desc limit 1
+    )
+  ) order by lp.created_at, lp.id)
+  from "plans" lp where lp.course_id = "courses"."id" and lp.deleted_at is null
+), '[]'::json)`;
 
 /** A grade posted by exam on any class group of the course (OOC-181) — it fixes the scheme. */
 export const courseAssessmentLocked = sql<boolean>`exists (
@@ -74,6 +102,7 @@ export class ListCoursesQuery {
         planCount: sql<number>`(select count(*) from ${plans} p where p.course_id = ${courses.id} and p.deleted_at is null)`.mapWith(Number),
         hasPriceInForce: sql<boolean>`exists (select 1 from ${plans} p join ${planPrices} pp on pp.plan_id = p.id where p.course_id = ${courses.id} and p.deleted_at is null and pp.valid_from <= now())`,
         assessmentLocked: courseAssessmentLocked,
+        livePlans: courseLivePlans,
       })
       .from(courses)
       .leftJoin(classGroups, and(eq(classGroups.courseId, courses.id), isNull(classGroups.deletedAt), eq(classGroups.isDemo, false)))

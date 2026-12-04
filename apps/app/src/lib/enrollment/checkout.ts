@@ -238,6 +238,7 @@ function offerKey(group: CatalogClassGroup): string {
     startsOn: group.startDate,
     endsOn: group.endDate,
     slots: group.slots,
+    planIds: group.planIds,
   })
 }
 
@@ -296,17 +297,33 @@ export function sameOfferGroups(
 
 /**
  * The plans a course sells, the package first: it is what every course sells,
- * and what a student who never touches the choice buys (OOC-86).
+ * and what a student who never touches the choice buys (OOC-86). With a class
+ * group, only the plans it sells (OOC-219) — the schedule decides the plans,
+ * and the API refuses any other at hold and at submit.
  */
-export function plansOfCourse(catalog: PublicCatalog, courseId: string | null): CatalogPlan[] {
+export function plansOfCourse(
+  catalog: PublicCatalog,
+  courseId: string | null,
+  classGroupId?: string | null,
+): CatalogPlan[] {
   if (!courseId) return []
-  const plans = catalog.plans.filter((plan) => plan.courseId === courseId)
+  const group = groupById(catalog, classGroupId ?? null)
+  const sold = group && group.planIds.length > 0 ? new Set(group.planIds) : null
+  const plans = catalog.plans.filter((plan) => plan.courseId === courseId && (!sold || sold.has(plan.id)))
   return [...plans.filter((plan) => plan.billing !== 'monthly'), ...plans.filter((plan) => plan.billing === 'monthly')]
 }
 
-/** The plan picked for the course, or its default when none (or a stale one) is. */
-export function planOfCourse(catalog: PublicCatalog, courseId: string | null, planId?: string | null) {
-  const plans = plansOfCourse(catalog, courseId)
+/**
+ * The plan picked for the course, or its default when none (or a stale one,
+ * or one the class group does not sell) is.
+ */
+export function planOfCourse(
+  catalog: PublicCatalog,
+  courseId: string | null,
+  planId?: string | null,
+  classGroupId?: string | null,
+) {
+  const plans = plansOfCourse(catalog, courseId, classGroupId)
   return plans.find((plan) => plan.id === planId) ?? plans[0] ?? null
 }
 
@@ -546,7 +563,7 @@ export function lotPeople(draft: CheckoutDraft): { index: number; student: Stude
  */
 export function checkoutTotalCents(catalog: PublicCatalog, draft: CheckoutDraft): number {
   return checkoutItems(draft).reduce(
-    (total, item) => total + (planOfCourse(catalog, item.course.courseId, item.course.planId)?.amountCents ?? 0),
+    (total, item) => total + (planOfCourse(catalog, item.course.courseId, item.course.planId, item.course.classGroupId)?.amountCents ?? 0),
     0,
   )
 }

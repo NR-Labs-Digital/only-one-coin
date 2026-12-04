@@ -15,6 +15,7 @@ import { movableClassGroup } from "@/infra/persistence/catalog/sellableClassGrou
 import { takeManualSeatInOrder } from "./takeManualSeat.js";
 import { moveOfferOf } from "./classGroupOffer.js";
 import { enrollmentInModule, enrollmentModuleId } from "@/infra/persistence/catalog/classGroupModuleSql.js";
+import { outerClassGroupPlanIds } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 
 /**
  * Moving an enrollment between class groups (OOC-84), or between the module
@@ -62,6 +63,7 @@ export class DrizzleEnrollmentMoveRepository implements IEnrollmentMoveRepositor
         classGroupId: classGroups.id,
         courseId: classGroups.courseId,
         open: sql<boolean>`${movableClassGroup()}`,
+        planIds: outerClassGroupPlanIds(),
       })
       .from(classGroupModules)
       .innerJoin(classGroups, eq(classGroups.id, classGroupModules.classGroupId))

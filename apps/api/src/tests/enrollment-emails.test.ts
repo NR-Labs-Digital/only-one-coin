@@ -191,6 +191,7 @@ class FakePublicEnrollmentRepository implements IPublicEnrollmentRepository {
     return {
       courseId: second ? "course-french" : "course-english",
       courseMinAge: 7,
+      sellsPlan: true,
       planPriceId: PLAN_PRICE_ID,
       amountCents: second ? 18000 : 25000,
       courseName: second ? "Francés Kids" : "Inglés Kids",

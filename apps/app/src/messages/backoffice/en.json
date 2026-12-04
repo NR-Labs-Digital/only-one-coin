@@ -505,6 +505,7 @@
         "ends_on": "End",
         "enrollment_opens_at": "Enrollment opens",
         "enrollment_closes_at": "Enrollment closes",
+        "plans_sold": "Plans sold",
         "checkout_hold_minutes": "Seat hold at checkout",
         "receipt_amount_tolerance_cents": "Receipt amount tolerance",
         "receipt_reject_below_percent": "Rejection for a poor receipt reading",
@@ -1250,6 +1251,12 @@
       "review_html": "File"
     },
     "class_groups": {
+      "field_plans": "Plans sold",
+      "plans_all": "Every plan of the course",
+      "plans_some": "{count, plural, one {Sells # plan} other {Sells # plans}}",
+      "plans_retired_dropped": "One or more plans chosen for this class group have been retired: saving removes them from the list.",
+      "plan_no_price": "no price in force",
+      "plans_none_live": "No live plan: the class group is not on sale",
       "filter_almost_full": "Only almost-full class groups",
       "almost_full": "Almost full",
       "title": "Class groups",
@@ -1443,7 +1450,7 @@
       "sibling_title": "Open another class group at this time",
       "sibling_intro": "Copied from {code}: same course, period, schedule, dates and seats. You can change anything before saving.",
       "sibling_joins": "They will be sold together with {code} as one option at enrollment: same course, period, dates and schedule. Each seat lands in the first class group with room, in code order.",
-      "sibling_apart": "You changed the course, period, dates or schedule: these class groups will not be sold together with {code}, but as a separate option at enrollment.",
+      "sibling_apart": "You changed the course, period, dates, schedule or plans: these class groups will not be sold together with {code}, but as a separate option at enrollment.",
       "sibling_source_not_selling": "Same schedule as {code}, but {code} is not on sale right now (it is a draft or its enrollment closed): these class groups will be sold on their own, as a separate option.",
       "sibling_source_undated": "{code} has no dates yet: these class groups will not be sold together with it. Check the dates before creating.",
       "col_actions": "Actions",
@@ -2412,6 +2419,7 @@
       "back": "Back to the panel"
     },
     "catalog_errors": {
+      "class_group_plan_unavailable": "One of the chosen plans is no longer live or is not of this course. Pick them again.",
       "assessment_scheme_not_found": "That assessment scheme does not exist. Reload the page and pick another.",
       "course_assessment_locked": "The course already has grades posted by exam: its scheme and intensive flag cannot change.",
       "generic": "Couldn't save. Try again.",
@@ -2787,6 +2795,8 @@
       "col_actions": "Actions"
     },
     "help": {
+        "class_group_plans_what": "Which of the course’s plans can be bought in this class group. For example, the 10:00 class sells only the 40-hour package and the 14:00 one only the 20-hour one.",
+        "class_group_plans_how": "With none ticked, the class group sells every live plan of the course. In /matricula, manual enrollment and Move class only the ticked plans appear. Retire a ticked plan and the class group stops selling it.",
         "almost_full_how": "Whoever receives the almost-full alert gets one e-mail per class group and sees the number beside Academic in the menu, across every period. If you raise the capacity and the class group drops below the percentage, the alert is sent again when it fills up once more.",
         "almost_full_what": "A class group still enrolling whose taken seats reached the \"Almost-full class group alert\" percentage in Settings. Seats held while a student pays and seats above capacity count.",
         "exam_section_regular_what": "The participation exams; their sum is P. In a regular group, missing two or more is DA; missing just one makes it 0.",
@@ -3420,6 +3430,7 @@
       "moved": "Enrollment moved to another class group.",
       "moved_over_capacity": "Enrollment moved, above the class group's capacity.",
       "error": {
+        "plan_not_sold_by_class_group": "The target class group does not sell that plan. Pick another plan or class group.",
         "class_group_full": "The class group filled up. Confirm to move above capacity.",
         "move_seat_released": "This enrollment's seat was already released.",
         "move_graded": "This enrollment already has a grade in its class group and cannot be moved.",

@@ -5,6 +5,7 @@ import type { Db } from "@/infra/db/client.js";
 import { movableClassGroup, sellableClassGroup } from "@/infra/persistence/catalog/sellableClassGroup.js";
 import { classGroupHasRoom } from "@/infra/persistence/catalog/seatCounters.js";
 import { outerEntrySlots } from "@/infra/persistence/catalog/classGroupModuleSql.js";
+import { outerClassGroupPlanIds } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 import type { ClassGroupAlmostFullAlert } from "@/infra/persistence/catalog/almostFullAlert.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -14,7 +15,13 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
  * something other than a list of slots reads as no week at all, which only
  * ever matches another row just as empty.
  */
-function offerFields(row: { courseId: string; startsOn: Date | null; endsOn: Date | null; slots: unknown }): OfferFields {
+function offerFields(row: {
+  courseId: string;
+  startsOn: Date | null;
+  endsOn: Date | null;
+  slots: unknown;
+  planIds: string[];
+}): OfferFields {
   const slots: OfferSlot[] = Array.isArray(row.slots)
     ? row.slots.filter(
         (slot): slot is OfferSlot =>
@@ -30,12 +37,15 @@ function offerFields(row: { courseId: string; startsOn: Date | null; endsOn: Dat
     startsOn: row.startsOn?.toISOString() ?? "",
     endsOn: row.endsOn?.toISOString() ?? null,
     slots,
+    // The plans it sells (OOC-219): only groups selling the same plans are siblings.
+    planIds: row.planIds,
   };
 }
 
 /**
  * The class groups of the same offer as `classGroupId` that are on sale,
- * itself included, in fill order. Empty when the id names nothing, or
+ * itself included, in fill order. Same offer includes the same plans sold
+ * (OOC-219), so every sibling sells what the named one sells. Empty when the id names nothing, or
  * nothing of its offer is on sale.
  *
  * The named group may itself be off sale (retired, window closed) while a
@@ -52,6 +62,7 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
       startsOn: classGroups.startsOn,
       endsOn: classGroups.endsOn,
       slots: outerEntrySlots(),
+      planIds: outerClassGroupPlanIds(),
     })
     .from(classGroups)
     .where(eq(classGroups.id, classGroupId))
@@ -68,6 +79,7 @@ export async function offerOf(tx: Tx, classGroupId: string): Promise<string[]> {
       startsOn: classGroups.startsOn,
       endsOn: classGroups.endsOn,
       slots: outerEntrySlots(),
+      planIds: outerClassGroupPlanIds(),
     })
     .from(classGroups)
     .where(
@@ -161,6 +173,7 @@ export async function moveOfferOf(
     slots: classGroupModules.slots,
     module: classGroupModules.module,
     fullCourse: classGroupModules.fullCourse,
+    planIds: outerClassGroupPlanIds(),
   };
   const [named] = await tx
     .select(runFields)

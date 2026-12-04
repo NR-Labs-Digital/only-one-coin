@@ -125,6 +125,17 @@ export default async function ClassGroupDetailPage({
     closingRuns.map(async (run) => ({ run, batch: await getCertificateBatch(group.id, run.id) })),
   )
   const schedule = slotsLabel(group.slots, t)
+  /* The plans it sells (OOC-219): none picked is every live plan of the
+     course; a picked plan retired since simply drops out. Courses that could
+     not be read say the names they can. */
+  const coursePlans = courses?.find((course) => course.id === group.courseId)?.livePlans ?? []
+  const soldPlans =
+    group.planIds.length === 0
+      ? t('class_groups.plans_all')
+      : coursePlans
+          .filter((plan) => group.planIds.includes(plan.id))
+          .map((plan) => plan.name)
+          .join(' · ') || t('class_groups.plans_none_live')
   /* Several module runs (OOC-156): teacher and schedule are each run's, on
      their card; the header keeps what is the class group's. */
   const singleRun = group.modules.length <= 1
@@ -223,6 +234,12 @@ export default async function ClassGroupDetailPage({
                   </>
                 )}
             </span>
+          </HintedField>
+          <HintedField
+            label={t('class_groups.field_plans')}
+            hint={<HelpHint what={t('help.class_group_plans_what')} how={t('help.class_group_plans_how')} />}
+          >
+            <span className="block text-sm font-medium text-ink">{soldPlans}</span>
           </HintedField>
           <HintedField
             label={t('class_group.field_seats')}

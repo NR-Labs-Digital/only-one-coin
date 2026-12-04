@@ -4,6 +4,7 @@ import type { Db } from "@/infra/db/client.js";
 import { movableClassGroup } from "@/infra/persistence/catalog/sellableClassGroup.js";
 import { enrollmentModuleId, MODULE_ORDER } from "@/infra/persistence/catalog/classGroupModuleSql.js";
 import { moduleTeacherName } from "@/infra/persistence/catalog/classGroupTeacherName.js";
+import { outerClassGroupPlanIds } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 
 /**
  * One module run a seat can move to (OOC-156). `id` is the run's — what the
@@ -28,6 +29,8 @@ export interface MoveTargetClassGroup {
   capacity: number;
   seatsTaken: number;
   seatsOver: number;
+  /** The plans its class group sells (OOC-219); empty = every live plan of the course. */
+  planIds: string[];
 }
 
 export interface MoveTargetPlan {
@@ -96,6 +99,7 @@ export class ListMoveTargetsQuery {
         capacity: classGroups.capacity,
         seatsTaken: classGroups.seatsTaken,
         seatsOver: classGroups.seatsOver,
+        planIds: outerClassGroupPlanIds(),
       })
       .from(classGroupModules)
       .innerJoin(classGroups, eq(classGroups.id, classGroupModules.classGroupId))

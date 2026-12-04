@@ -1,10 +1,12 @@
 import type { SeatPlacement } from "../catalog/classGroupOffer.js";
+import { classGroupSellsPlan } from "../catalog/ClassGroup.js";
 import type { IAuditLogRepository } from "../identity/ports/IAuditLogRepository.js";
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
 import type { SeatStatus } from "./Enrollment.js";
 import {
   EnrollmentMoveRefusedError,
   EnrollmentNotFoundError,
+  PlanNotSoldByClassGroupError,
   PlanPriceNotFoundError,
 } from "./errors.js";
 import type { IPlanPriceLookup } from "./PlanPriceLookup.js";
@@ -33,6 +35,8 @@ export interface EnrollmentMoveTarget {
   courseId: string;
   /** The class group is enrolling or in progress, not retired, course and period not retired. */
   open: boolean;
+  /** The plans its class group sells (OOC-219); empty = every plan of the course. */
+  planIds: string[];
 }
 
 /**
@@ -103,7 +107,9 @@ export const MOVE_REASON_MAX_LENGTH = 500;
  * - **The money never moves.** The payment stays as it is: nothing is charged
  *   or refunded by the platform. Another course needs a plan of that course,
  *   and the enrollment points at its price in force from now on — that is the
- *   price a next monthly module reads. A difference is settled outside.
+ *   price a next monthly module reads. A difference is settled outside. The
+ *   plan must be one the target class group sells (OOC-219); a move within the
+ *   course keeps the enrollment's plan, whatever the target sells.
  * - **A full target asks first** (OOC-155): without `allowOverCapacity` it is
  *   refused, with it the seat goes above capacity.
  * - **A graded enrollment stays.** The grade belongs to the class group it was
@@ -144,6 +150,10 @@ export class MoveEnrollmentUseCase extends BaseUseCase<MoveEnrollmentInput, Move
       if (!input.planId) throw new EnrollmentMoveRefusedError("plan_required");
       const planCourse = await this.repository.findPlanCourse(input.planId);
       if (planCourse !== target.courseId) throw new EnrollmentMoveRefusedError("plan_not_of_course");
+      // The plan chosen is one the target class group sells (OOC-219). Its
+      // siblings sell the same (`classGroupOfferKey`), so a seat placed by
+      // schedule lands where the plan is on sale too.
+      if (!classGroupSellsPlan(target.planIds, input.planId)) throw new PlanNotSoldByClassGroupError();
       const price = await this.planPriceLookup.findCurrentPrice(input.planId);
       if (!price) throw new PlanPriceNotFoundError();
       planPriceId = price.id;

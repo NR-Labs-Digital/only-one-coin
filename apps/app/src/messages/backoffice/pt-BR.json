@@ -505,6 +505,7 @@
         "ends_on": "Fim",
         "enrollment_opens_at": "Abertura da inscrição",
         "enrollment_closes_at": "Fechamento da inscrição",
+        "plans_sold": "Planos que vende",
         "checkout_hold_minutes": "Reserva de vaga na matrícula",
         "receipt_amount_tolerance_cents": "Tolerância do valor do comprovante",
         "receipt_reject_below_percent": "Rejeição por leitura baixa do comprovante",
@@ -1250,6 +1251,12 @@
       "review_html": "Arquivo"
     },
     "class_groups": {
+      "field_plans": "Planos que vende",
+      "plans_all": "Todos os planos do curso",
+      "plans_some": "{count, plural, one {Vende # plano} other {Vende # planos}}",
+      "plans_retired_dropped": "Um ou mais planos escolhidos para esta turma já foram aposentados: ao salvar, saem da lista.",
+      "plan_no_price": "sem preço vigente",
+      "plans_none_live": "Nenhum plano vigente: a turma não é vendida",
       "filter_almost_full": "Só turmas quase cheias",
       "almost_full": "Quase cheia",
       "title": "Turmas",
@@ -1443,7 +1450,7 @@
       "sibling_title": "Abrir outra turma neste horário",
       "sibling_intro": "Copiado de {code}: mesmo curso, período, horário, datas e vagas. Você pode mudar qualquer dado antes de salvar.",
       "sibling_joins": "Serão vendidas junto com {code} como uma opção só na matrícula: mesmo curso, período, datas e horário. Cada vaga cai na primeira turma com lugar, pela ordem do código.",
-      "sibling_apart": "Você mudou o curso, o período, as datas ou o horário: estas turmas não serão vendidas junto com {code}, e sim como uma opção à parte na matrícula.",
+      "sibling_apart": "Você mudou o curso, o período, as datas, o horário ou os planos: estas turmas não serão vendidas junto com {code}, e sim como uma opção à parte na matrícula.",
       "sibling_source_not_selling": "Mesmo horário que {code}, mas {code} não está à venda agora (está em rascunho ou a inscrição fechou): estas turmas serão vendidas sozinhas, como uma opção à parte.",
       "sibling_source_undated": "{code} ainda não tem datas: estas turmas não serão vendidas junto com ela. Confira as datas antes de criar.",
       "col_actions": "Ações",
@@ -2412,6 +2419,7 @@
       "back": "Voltar ao painel"
     },
     "catalog_errors": {
+      "class_group_plan_unavailable": "Um dos planos escolhidos não está mais vigente ou não é deste curso. Escolha de novo.",
       "assessment_scheme_not_found": "Esse esquema de avaliação não existe. Recarregue a página e escolha outro.",
       "course_assessment_locked": "O curso já tem notas lançadas por exame: o esquema e o grupo intensivo não podem mudar.",
       "generic": "Não foi possível salvar. Tente de novo.",
@@ -2787,6 +2795,8 @@
       "col_actions": "Ações"
     },
     "help": {
+        "class_group_plans_what": "Quais planos do curso podem ser comprados nesta turma. Por exemplo, a turma das 10:00 vende só o pacote de 40 horas e a das 14:00 só o de 20.",
+        "class_group_plans_how": "Sem nenhum marcado, a turma vende todos os planos vigentes do curso. Em /matricula, na matrícula manual e em Mover de turma só aparecem os planos marcados. Se você retirar um plano marcado, a turma deixa de vendê-lo.",
         "almost_full_how": "Quem recebe o aviso de turma quase cheia recebe um e-mail uma única vez por turma e vê o número ao lado de Acadêmico no menu, de todos os períodos. Se você aumentar a capacidade e a turma ficar abaixo do percentual, o aviso volta a ser enviado quando ela encher de novo.",
         "almost_full_what": "Uma turma em matrícula cujas vagas ocupadas chegaram ao percentual de «Aviso de turma quase cheia» em Configuração. Contam as vagas reservadas enquanto o aluno paga e o sobrecupo.",
         "exam_section_regular_what": "Os exames de participação; a soma deles é P. Num grupo regular, faltar a dois ou mais é DA; se faltar a um só, esse vale 0.",
@@ -3420,6 +3430,7 @@
       "moved": "Matrícula movida de turma.",
       "moved_over_capacity": "Matrícula movida, acima do limite da turma.",
       "error": {
+        "plan_not_sold_by_class_group": "A turma de destino não vende esse plano. Escolha outro plano ou turma.",
         "class_group_full": "A turma encheu. Confirme para mover acima do limite.",
         "move_seat_released": "A vaga desta matrícula já foi liberada.",
         "move_graded": "Esta matrícula já tem nota na turma e não pode ser movida.",

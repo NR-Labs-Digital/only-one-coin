@@ -5,6 +5,7 @@ import {
   ClassGroupNotFoundError,
   Enrollment,
   EnrollmentOriginInputSchema,
+  PlanNotSoldByClassGroupError,
   SeatHoldExpiredError,
   SubmitPublicEnrollmentUseCase,
   type ClaimSeatHoldResult,
@@ -73,10 +74,14 @@ class FakeSeatHolds implements ISeatHoldRepository {
 class FakePublicEnrollments implements IPublicEnrollmentRepository {
   params: SubmitPublicEnrollmentParams | null = null;
 
+  /** Whether the class group sells the plan asked for (OOC-219). */
+  constructor(private readonly sellsPlan = true) {}
+
   async findContext(): Promise<PublicEnrollmentContext> {
     return {
       courseId: "course-1",
       courseMinAge: 7,
+      sellsPlan: this.sellsPlan,
       planPriceId: PLAN_PRICE_ID,
       amountCents: 25000,
       courseName: "Inglés Básico",
@@ -240,6 +245,18 @@ describe("SubmitPublicEnrollmentUseCase and the hold", () => {
     );
 
     await expect(useCase.run(SUBMIT)).rejects.toBeInstanceOf(SeatHoldExpiredError);
+    expect(repository.params).toBeNull();
+  });
+
+  it("refuses a plan the class group does not sell (OOC-219) and writes nothing", async () => {
+    const repository = new FakePublicEnrollments(false);
+    const useCase = new SubmitPublicEnrollmentUseCase(
+      repository,
+      new FakeSeatHolds(hold("web")),
+      new FakeReceiptUploads(UPLOADED_RECEIPT),
+    );
+
+    await expect(useCase.run(SUBMIT)).rejects.toBeInstanceOf(PlanNotSoldByClassGroupError);
     expect(repository.params).toBeNull();
   });
 });

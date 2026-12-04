@@ -114,6 +114,12 @@ export interface CatalogClassGroup {
   endDate: string | null
   capacity: number
   seatsTaken: number
+  /**
+   * The course's plans it sells (OOC-219): "German 10am sells the 40-hour
+   * paquete only". Empty = every plan of the course. Siblings of one schedule
+   * sell the same set (`classGroupOfferKey`), so a schedule card has one.
+   */
+  planIds: string[]
 }
 
 /**

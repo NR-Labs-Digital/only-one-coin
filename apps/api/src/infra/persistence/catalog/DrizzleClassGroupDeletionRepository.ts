@@ -2,6 +2,7 @@ import type { ClassGroupDeleteBlocker, ClassGroupDeleteOutcome, IClassGroupDelet
 import {
   auditLog,
   classGroupModules,
+  classGroupPlans,
   classGroups,
   reportClassGroupFacts,
   reportMonthFacts,
@@ -54,6 +55,8 @@ export class DrizzleClassGroupDeletionRepository implements IClassGroupDeletionR
         await tx.delete(reportRunFacts).where(inArray(reportRunFacts.classGroupModuleId, runIds));
         await tx.delete(reportClassGroupFacts).where(eq(reportClassGroupFacts.classGroupId, params.id));
         await tx.delete(seatHolds).where(eq(seatHolds.classGroupId, params.id));
+        // The plan selection (OOC-219) is the class group's own setting, not history.
+        await tx.delete(classGroupPlans).where(eq(classGroupPlans.classGroupId, params.id));
         await tx.delete(classGroupModules).where(eq(classGroupModules.classGroupId, params.id));
         await tx.delete(classGroups).where(eq(classGroups.id, params.id));
 

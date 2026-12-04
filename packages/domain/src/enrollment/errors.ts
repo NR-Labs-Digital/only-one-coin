@@ -34,6 +34,21 @@ export class ClassGroupNotFoundError extends NotFoundError {
 }
 
 /**
+ * The class group does not sell that plan (OOC-219): coordination picked
+ * which of the course's plans each class group sells. Checkout, manual
+ * enrollment and the move all refuse it the same way.
+ */
+export class PlanNotSoldByClassGroupError extends UnableToProcessEntryError {
+  constructor(params?: { path?: string; cause?: unknown }) {
+    super({
+      reason: "enrollment.plan_not_sold_by_class_group",
+      message: "The class group does not sell that plan.",
+      ...params,
+    });
+  }
+}
+
+/**
  * The checkout hold is gone — it ran out, was released, or never existed —
  * so the seat it held may already belong to somebody else. The checkout
  * starts again from the class group step (apps/api/CLAUDE.md, "Dois

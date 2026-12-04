@@ -74,6 +74,12 @@ export class GetCourseQuery {
         planCount: livePlans.length,
         hasPriceInForce: livePlans.some((plan) => plan.currentPriceId !== null),
         assessmentLocked: await this.assessmentLocked(course.id),
+        livePlans: livePlans.map((plan) => ({
+          id: plan.id,
+          name: plan.name,
+          billing: plan.billing,
+          amountCents: plan.prices.find((price) => price.id === plan.currentPriceId)?.amountCents ?? null,
+        })),
       }),
       plans: planDetails,
     };

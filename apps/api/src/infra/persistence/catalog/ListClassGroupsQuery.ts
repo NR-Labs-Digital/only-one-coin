@@ -12,6 +12,7 @@ import type { Db } from "@/infra/db/client.js";
 import { enrollmentModuleId, MODULE_ORDER } from "./classGroupModuleSql.js";
 import { classGroupDeleteBlockerSql } from "./classGroupDeleteBlocker.js";
 import { pendingTeacherClassGroup } from "./pendingTeacherClassGroup.js";
+import { outerClassGroupPlanIds } from "./classGroupPlanSql.js";
 import { almostFullClassGroup } from "./almostFullAlert.js";
 
 /** One module run of a class group (OOC-156) — the "sub-turma": its own teacher, schedule and Classroom. */
@@ -114,6 +115,8 @@ export interface ClassGroupItem {
   waitlistCount: number;
   /** Why it cannot be deleted, only retired; null = nothing ever touched it (`classGroupDeleteBlockerSql`). */
   deleteBlocker: ClassGroupDeleteBlocker | null;
+  /** The course's plans it sells (OOC-219), as picked; empty = every live plan of the course. */
+  planIds: string[];
 }
 
 export interface ClassGroupFilter {
@@ -196,6 +199,7 @@ export class ListClassGroupsQuery {
         periodName: academicPeriods.name,
         waitlistCount,
         deleteBlocker: classGroupDeleteBlockerSql(sql`${classGroups.id}`),
+        planIds: outerClassGroupPlanIds(),
         almostFull: sql<boolean>`coalesce(${almostFullClassGroup()}, false)`.mapWith(Boolean),
       })
       .from(classGroups)
@@ -218,7 +222,7 @@ export class ListClassGroupsQuery {
       new Map(rows.map(({ row, courseModules }) => [row.id, courseModules])),
     );
 
-    return rows.map(({ row, courseName, language, courseDeletedAt, periodName, waitlistCount: waiting, deleteBlocker, almostFull }) => {
+    return rows.map(({ row, courseName, language, courseDeletedAt, periodName, waitlistCount: waiting, deleteBlocker, planIds, almostFull }) => {
       const modules = runs.get(row.id) ?? [];
       const first = modules[0];
       return {
@@ -256,6 +260,7 @@ export class ListClassGroupsQuery {
       active: row.deletedAt === null,
       waitlistCount: waiting,
       deleteBlocker,
+      planIds,
       };
     });
   }

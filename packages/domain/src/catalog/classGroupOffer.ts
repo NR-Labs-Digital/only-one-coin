@@ -28,13 +28,22 @@ export interface OfferFields {
   /** Null when the class group has no end date (OOC-218). */
   endsOn: string | null;
   slots: readonly OfferSlot[];
+  /**
+   * The plans it sells (OOC-219); empty or absent = every plan of the course.
+   * Two class groups at the same hour that sell different plans are two
+   * choices: a seat claimed for one plan must never land in a group that
+   * does not sell it.
+   */
+  planIds?: readonly string[];
 }
 
 const WEEKDAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 /**
- * Same course, same dates, same week. The code, the teacher and the
- * Classroom are not something the reader chooses, so they are not in it.
+ * Same course, same dates, same week, same plans sold (OOC-219). The code, the
+ * teacher and the Classroom are not something the reader chooses, so they are
+ * not in it. "Every plan" is its own value, never the list of today's plans:
+ * a plan added to the course later is sold by every group that picked none.
  */
 export function classGroupOfferKey(group: OfferFields): string {
   const week = [...group.slots]
@@ -45,7 +54,8 @@ export function classGroupOfferKey(group: OfferFields): string {
     )
     .map((slot) => `${slot.weekday}@${slot.startTime}-${slot.endTime}`)
     .join("|");
-  return `${group.courseId}#${group.startsOn}#${group.endsOn ?? ""}#${week}`;
+  const plans = group.planIds && group.planIds.length > 0 ? [...new Set(group.planIds)].sort().join(",") : "*";
+  return `${group.courseId}#${group.startsOn}#${group.endsOn ?? ""}#${week}#${plans}`;
 }
 
 /**

@@ -505,6 +505,7 @@
         "ends_on": "Fin",
         "enrollment_opens_at": "Apertura de inscripción",
         "enrollment_closes_at": "Cierre de inscripción",
+        "plans_sold": "Planes que vende",
         "checkout_hold_minutes": "Reserva de vacante en la matrícula",
         "receipt_amount_tolerance_cents": "Tolerancia del monto del comprobante",
         "receipt_reject_below_percent": "Rechazo por baja lectura del comprobante",
@@ -1250,6 +1251,12 @@
       "review_html": "Archivo"
     },
     "class_groups": {
+      "field_plans": "Planes que vende",
+      "plans_all": "Todos los planes del curso",
+      "plans_some": "{count, plural, one {Vende # plan} other {Vende # planes}}",
+      "plans_retired_dropped": "Uno o más planes elegidos para esta aula ya fueron retirados: al guardar salen de la lista.",
+      "plan_no_price": "sin precio vigente",
+      "plans_none_live": "Ningún plan vigente: el aula no se vende",
       "filter_almost_full": "Solo aulas casi llenas",
       "almost_full": "Casi llena",
       "title": "Aulas",
@@ -1443,7 +1450,7 @@
       "sibling_title": "Abrir otra aula en este horario",
       "sibling_intro": "Copiado de {code}: mismo curso, periodo, horario, fechas y vacantes. Puedes cambiar cualquier dato antes de guardar.",
       "sibling_joins": "Se venderán junto con {code} como una sola opción en la matrícula: mismo curso, periodo, fechas y horario. Cada vacante cae en la primera aula con lugar, por orden de código.",
-      "sibling_apart": "Cambiaste el curso, el periodo, las fechas o el horario: estas aulas no se venderán junto con {code}, sino como una opción aparte en la matrícula.",
+      "sibling_apart": "Cambiaste el curso, el periodo, las fechas, el horario o los planes: estas aulas no se venderán junto con {code}, sino como una opción aparte en la matrícula.",
       "sibling_source_not_selling": "Mismo horario que {code}, pero {code} no está a la venta ahora (está en borrador o su matrícula cerró): estas aulas se venderán solas, como una opción aparte.",
       "sibling_source_undated": "{code} todavía no tiene fechas: estas aulas no se venderán junto con ella. Revisa las fechas antes de crear.",
       "col_actions": "Acciones",
@@ -2412,6 +2419,7 @@
       "back": "Volver al panel"
     },
     "catalog_errors": {
+      "class_group_plan_unavailable": "Uno de los planes elegidos ya no está vigente o no es de este curso. Vuelve a elegirlos.",
       "assessment_scheme_not_found": "Ese esquema de evaluación no existe. Recarga la página y elige otro.",
       "course_assessment_locked": "El curso ya tiene notas registradas por examen: el esquema y el grupo intensivo no se pueden cambiar.",
       "generic": "No se pudo guardar. Intenta de nuevo.",
@@ -2787,6 +2795,8 @@
       "col_actions": "Acciones"
     },
     "help": {
+        "class_group_plans_what": "Qué planes del curso se pueden comprar en esta aula. Por ejemplo, el aula de las 10:00 vende solo el paquete de 40 horas y la de las 14:00 solo el de 20.",
+        "class_group_plans_how": "Sin ninguno marcado, el aula vende todos los planes vigentes del curso. En /matricula, la matrícula manual y Mover de aula solo aparecen los planes marcados. Si retiras un plan marcado, el aula deja de venderlo.",
         "almost_full_how": "Quien recibe el aviso de aula casi llena recibe un correo una sola vez por aula y ve el número junto a Académico en el menú, de todos los periodos. Si amplías la capacidad y el aula queda por debajo del porcentaje, el aviso vuelve a enviarse cuando se llene de nuevo.",
         "almost_full_what": "Un aula en matrícula cuyas vacantes ocupadas llegaron al porcentaje de «Aviso de aula casi llena» en Configuración. Cuentan las vacantes reservadas mientras el alumno paga y el sobrecupo.",
         "exam_section_regular_what": "Los exámenes de participación; su suma es P. En un grupo regular, faltar a dos o más es DA; si falta a uno solo, ese vale 0.",
@@ -3420,6 +3430,7 @@
       "moved": "Matrícula movida de aula.",
       "moved_over_capacity": "Matrícula movida, por encima del cupo del aula.",
       "error": {
+        "plan_not_sold_by_class_group": "El aula de destino no vende ese plan. Elige otro plan o aula.",
         "class_group_full": "El aula se llenó. Confirma para mover por encima del cupo.",
         "move_seat_released": "La vacante de esta matrícula ya fue liberada.",
         "move_graded": "Esta matrícula ya tiene nota en su aula y no se mueve.",

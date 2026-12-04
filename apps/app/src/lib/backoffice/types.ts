@@ -544,6 +544,11 @@ export interface ClassGroupItem {
   waitlistCount: number
   /** Why it cannot be deleted, only retired; null = nothing ever touched it (23/11/2026). */
   deleteBlocker: ClassGroupDeleteBlocker | null
+  /**
+   * The course's plans it sells (OOC-219), as picked. Empty = every live plan
+   * of the course — the class groups opened before the choice existed.
+   */
+  planIds: string[]
 }
 
 /**
@@ -710,6 +715,17 @@ export interface CourseRow {
    * reaches /enrollment, however many class groups are enrolling.
    */
   hasPriceInForce: boolean
+  /** The live plans, oldest first, with the price in force now — what a class group may sell (OOC-219). */
+  livePlans: CoursePlanOption[]
+}
+
+/** A live plan of a course as the class group form offers it (OOC-219). */
+export interface CoursePlanOption {
+  id: string
+  name: string
+  billing: 'package' | 'monthly'
+  /** The price in force now; null = none yet. */
+  amountCents: number | null
 }
 
 /**
@@ -751,6 +767,7 @@ export type CatalogErrorKey =
   | 'class_group_incomplete'
   | 'capacity_below_seats_taken'
   | 'class_group_course_locked'
+  | 'class_group_plan_unavailable'
   | 'period_already_duplicated'
   | 'duplicate_same_period'
   | 'copy_name_unchanged'

@@ -18,6 +18,8 @@ const OpenClassGroupResponseSchema = z.array(
     capacity: z.number().int(),
     seatsTaken: z.number().int(),
     seatsOver: z.number().int(),
+    /** The plans it sells (OOC-219); empty = every plan of the course. */
+    planIds: z.array(z.string().uuid()),
     status: z.string(),
     planId: z.string().uuid(),
     planName: z.string(),

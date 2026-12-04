@@ -45,6 +45,7 @@ function source(overrides: Partial<ClassGroupItem> = {}): ClassGroupItem {
     waitlistCount: 0,
     deleteBlocker: 'enrollments',
     almostFull: false,
+    planIds: [],
     ...overrides,
   }
 }
@@ -65,6 +66,7 @@ describe('siblingPrefillOf (OOC-217)', () => {
       enrollmentOpensAt: '2026-12-01T14:00:00.000Z',
       enrollmentClosesAt: null,
       capacity: 30,
+      planIds: [],
       sourceOnSale: true,
     })
     expect(prefill).not.toHaveProperty('teacherId')
@@ -118,14 +120,15 @@ describe('siblingVerdict (OOC-217)', () => {
     slots: prefill.slots,
     startsOn: prefill.startsOn,
     endsOn: prefill.endsOn,
+    planIds: prefill.planIds,
   }
 
   it('joins for the prefill as it opens from a source on sale — the checkout key of the source', () => {
     expect(siblingVerdict(prefill, untouched)).toBe('joins')
     expect(
-      classGroupOfferKey({ courseId: untouched.courseId, startsOn: untouched.startsOn!, endsOn: untouched.endsOn!, slots: untouched.slots }),
+      classGroupOfferKey({ courseId: untouched.courseId, startsOn: untouched.startsOn!, endsOn: untouched.endsOn, slots: untouched.slots }),
     ).toBe(
-      classGroupOfferKey({ courseId: 'course-1', startsOn: source().startsOn!, endsOn: source().endsOn!, slots: source().slots }),
+      classGroupOfferKey({ courseId: 'course-1', startsOn: source().startsOn!, endsOn: source().endsOn, slots: source().slots }),
     )
   })
 
@@ -137,6 +140,14 @@ describe('siblingVerdict (OOC-217)', () => {
     const open = siblingPrefillOf(source({ endsOn: null }))
     expect(siblingVerdict(open, { ...untouched, endsOn: null })).toBe('joins')
     expect(siblingVerdict(open, untouched)).toBe('changed')
+  })
+
+  it('copies the plans and is changed when they differ (OOC-219)', () => {
+    const forty = siblingPrefillOf(source({ planIds: ['p40'] }))
+    expect(forty.planIds).toEqual(['p40'])
+    const sent = { ...untouched, planIds: ['p40'] }
+    expect(siblingVerdict(forty, sent)).toBe('joins')
+    expect(siblingVerdict(forty, { ...sent, planIds: [] })).toBe('changed')
   })
 
   it('is changed when the course, period, dates or week change', () => {

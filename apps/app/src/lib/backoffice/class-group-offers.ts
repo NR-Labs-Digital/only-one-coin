@@ -36,6 +36,8 @@ export interface OfferMember {
   capacity: number
   seatsTaken: number
   seatsOver: number
+  /** The plans its class group sells (OOC-219); siblings sell the same set. */
+  planIds?: readonly string[]
 }
 
 export interface PickerOffer<T extends OfferMember> {
@@ -55,6 +57,7 @@ function offerKeyOf(member: OfferMember): string {
     slots: member.slots,
     module: member.module,
     fullCourse: member.fullCourse,
+    planIds: member.planIds,
   })
 }
 

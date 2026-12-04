@@ -46,6 +46,8 @@ const GetPublicCatalogResponseSchema = z.object({
       endDate: z.string().nullable(),
       capacity: z.number().int(),
       seatsTaken: z.number().int(),
+      /** The plans it sells (OOC-219); empty = every plan of the course. */
+      planIds: z.array(z.string().uuid()),
     }),
   ),
   // Static institutional config, not a query — no `payment_accounts` or
@@ -127,6 +129,7 @@ export const getPublicCatalogRoute = RouteBuilder.get("/catalog")
         endDate: group.endsOn?.toISOString() ?? null,
         capacity: group.capacity,
         seatsTaken: group.seatsTaken,
+        planIds: group.planIds,
       })),
       accounts: PROVISIONAL_ACCOUNTS,
       settings: {

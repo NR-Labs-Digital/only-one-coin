@@ -29,6 +29,15 @@ describe("classGroupOfferKey", () => {
     expect(classGroupOfferKey({ ...base, slots: [MON, { ...WED, startTime: "20:00" }] })).not.toBe(key);
   });
 
+  it("groups only class groups that sell the same plans (OOC-219)", () => {
+    const all = classGroupOfferKey(base);
+    expect(classGroupOfferKey({ ...base, planIds: [] })).toBe(all);
+    const forty = classGroupOfferKey({ ...base, planIds: ["p40"] });
+    expect(forty).not.toBe(all);
+    expect(classGroupOfferKey({ ...base, planIds: ["p20"] })).not.toBe(forty);
+    expect(classGroupOfferKey({ ...base, planIds: ["p20", "p40"] })).toBe(classGroupOfferKey({ ...base, planIds: ["p40", "p20", "p40"] }));
+  });
+
   it("puts class groups without an end date together, never with a dated one (OOC-218)", () => {
     const open = classGroupOfferKey({ ...base, endsOn: null });
     expect(classGroupOfferKey({ ...base, endsOn: null, slots: [WED, MON] })).toBe(open);

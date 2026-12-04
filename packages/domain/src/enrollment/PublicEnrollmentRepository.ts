@@ -19,6 +19,8 @@ export interface PublicEnrollmentContext {
   /** Carried for the "enrollment received" e-mail, not for any check. */
   courseName: string;
   classGroupStartsOn: Date;
+  /** The class group sells this plan (OOC-219): it picked none (all) or picked it. */
+  sellsPlan: boolean;
 }
 
 /** One person of the checkout (OOC-158: a lot may carry several). */

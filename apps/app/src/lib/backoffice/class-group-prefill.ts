@@ -36,6 +36,11 @@ export interface ClassGroupPrefill {
   enrollmentClosesAt: string | null
   capacity: number
   /**
+   * The plans the source sells (OOC-219), as stored — part of the checkout
+   * key, so the copies sell the same plans and stay its siblings.
+   */
+  planIds: string[]
+  /**
    * Whether the source is selling right now — enrolling, with its window
    * open. Only then can the copies be "sold together" with it: a draft or a
    * closed window sells nothing, whatever the key says.
@@ -57,6 +62,7 @@ export function siblingPrefillOf(source: ClassGroupItem, now: Date = new Date())
     enrollmentOpensAt: source.enrollmentOpensAt,
     enrollmentClosesAt: source.enrollmentClosesAt,
     capacity: source.capacity,
+    planIds: [...source.planIds],
     sourceOnSale:
       source.status === 'enrolling' &&
       (source.enrollmentClosesAt === null || new Date(source.enrollmentClosesAt).getTime() > now.getTime()),
@@ -79,6 +85,8 @@ export interface CreateScheduleFields {
   slots: WeeklySlotItem[]
   startsOn: string | null
   endsOn: string | null
+  /** The plans the copies will sell (OOC-219); empty = every plan. */
+  planIds: string[]
 }
 
 /**
@@ -102,12 +110,12 @@ export function scheduleToSend(
  * What the review says about the copies and the source:
  * - `joins`: sold together with it — same checkout key and period, and the
  *   source is on sale now;
- * - `changed`: the person changed the course, period, dates or week;
+ * - `changed`: the person changed the course, period, dates, week or plans;
  * - `source_not_selling`: same hour, but the source is not selling now
  *   (draft, or its window closed), so the copies sell on their own;
  * - `source_undated`: the source has no start date — a draft — so there is no
  *   offer to join yet.
- * The end date may be missing (OOC-218): `''` is what the key writes for it.
+ * The end date may be missing (OOC-218): the key groups those together.
  */
 export type SiblingVerdict = 'joins' | 'changed' | 'source_not_selling' | 'source_undated'
 
@@ -116,12 +124,19 @@ export function siblingVerdict(prefill: ClassGroupPrefill, sent: CreateScheduleF
   const same =
     sent.startsOn !== null &&
     sent.academicPeriodId === prefill.academicPeriodId &&
-    classGroupOfferKey({ courseId: sent.courseId, startsOn: sent.startsOn, endsOn: sent.endsOn ?? '', slots: sent.slots }) ===
+    classGroupOfferKey({
+        courseId: sent.courseId,
+        startsOn: sent.startsOn,
+        endsOn: sent.endsOn,
+        slots: sent.slots,
+        planIds: sent.planIds,
+      }) ===
       classGroupOfferKey({
         courseId: prefill.courseId,
         startsOn: prefill.startsOn,
-        endsOn: prefill.endsOn ?? '',
+        endsOn: prefill.endsOn,
         slots: prefill.slots,
+        planIds: prefill.planIds,
       })
   if (!same) return 'changed'
   return prefill.sourceOnSale ? 'joins' : 'source_not_selling'

@@ -85,8 +85,33 @@ export const ClassGroupPropsSchema = SoftDeletableModelPropsSchema.extend({
   seatsOver: z.number().int().nonnegative().optional(),
   status: ClassGroupStatusSchema,
   sourceClassGroupId: z.string().uuid().nullable(),
+  /**
+   * The course's plans it sells (OOC-219); empty = every live plan of the
+   * course, what every class group sold before the choice existed. Optional
+   * so readers that predate it read "all".
+   */
+  planIds: z.array(z.string().uuid()).optional(),
 });
 export type ClassGroupProps = z.infer<typeof ClassGroupPropsSchema>;
+
+/** A plan selection as stored: each plan once, in a stable order — two equal selections compare equal. */
+export function normalizePlanIds(planIds: readonly string[] | undefined | null): string[] {
+  return [...new Set(planIds ?? [])].sort();
+}
+
+/** Same plan selection (OOC-219), whatever the order it was sent in. */
+export function samePlanIds(a: readonly string[], b: readonly string[]): boolean {
+  const x = normalizePlanIds(a);
+  const y = normalizePlanIds(b);
+  return x.length === y.length && x.every((id, index) => id === y[index]);
+}
+
+/** Whether a class group selling `planIds` (empty = all) sells `planId`. */
+export function classGroupSellsPlan(planIds: readonly string[], planId: string): boolean {
+  return planIds.length === 0 || planIds.includes(planId);
+}
+
+const PlanIdsSchema = z.array(z.string().uuid()).max(50);
 
 /**
  * Opening a class group opens its first module run with it — the fields the
@@ -101,6 +126,8 @@ export const CreateClassGroupSchema = CreateClassGroupModuleSchema.extend({
   endsOn: optionalDate,
   enrollmentOpensAt: optionalDate,
   enrollmentClosesAt: optionalDate,
+  /** The course's plans it sells (OOC-219); absent or empty = all of them. */
+  planIds: PlanIdsSchema.optional(),
 });
 export type CreateClassGroupDTO = z.infer<typeof CreateClassGroupSchema>;
 
@@ -117,6 +144,8 @@ export const UpdateClassGroupSchema = z
     endsOn: optionalDate,
     enrollmentOpensAt: optionalDate,
     enrollmentClosesAt: optionalDate,
+    /** Replaces the selection (OOC-219); empty = every live plan of the course. */
+    planIds: PlanIdsSchema,
   })
   .partial();
 export type UpdateClassGroupDTO = z.infer<typeof UpdateClassGroupSchema>;
@@ -142,6 +171,8 @@ export class ClassGroup extends SoftDeletableModel {
   public readonly seatsOver: number;
   public status: ClassGroupStatus;
   public readonly sourceClassGroupId: string | null;
+  /** The plans it sells (OOC-219), normalized; empty = every live plan of the course. */
+  public planIds: string[];
   /** Every run loaded with it, retired ones included; `modules` is the live ones. */
   private readonly runs: ClassGroupModule[];
 
@@ -159,6 +190,7 @@ export class ClassGroup extends SoftDeletableModel {
     this.seatsOver = props.seatsOver ?? 0;
     this.status = props.status;
     this.sourceClassGroupId = props.sourceClassGroupId;
+    this.planIds = normalizePlanIds(props.planIds);
     this.runs = [...modules];
   }
 
@@ -189,6 +221,7 @@ export class ClassGroup extends SoftDeletableModel {
         seatsTaken: 0,
         status: "draft",
         sourceClassGroupId: null,
+        planIds: normalizePlanIds(valid.planIds),
       }),
       modules.map((module) =>
         ClassGroupModule.create(id, {
@@ -210,8 +243,8 @@ export class ClassGroup extends SoftDeletableModel {
   }
 
   /**
-   * Period duplication (OOC-35): same course, capacity and module runs (module,
-   * schedule, teacher); no dates, no window, no seats, no Classroom links, a
+   * Period duplication (OOC-35): same course, capacity, plans sold (OOC-219)
+   * and module runs (module, schedule, teacher); no dates, no window, no seats, no Classroom links, a
    * draft — and a pointer back. Nothing that belongs to the old period's
    * students comes along: their Classrooms are not the new group's (OOC-98,
    * OOC-144). The copy is a new class group, so it gets a code of its own —
@@ -233,6 +266,8 @@ export class ClassGroup extends SoftDeletableModel {
         seatsTaken: 0,
         status: "draft",
         sourceClassGroupId: source.id,
+        // The same offer in the next period (OOC-219): what it sold comes along.
+        planIds: source.planIds,
       }),
       source.modules.map((run) => ClassGroupModule.copyInto(run, id)),
     );
@@ -326,6 +361,17 @@ export class ClassGroup extends SoftDeletableModel {
       if (this.status !== "draft" || this.seatsTaken + this.seatsOver > 0) throw new ClassGroupCourseLockedError();
       this.courseId = valid.courseId;
       changed.push("courseId");
+      // The old course's plans are not the new one's (OOC-219): a selection
+      // that did not come with the move goes back to "every plan".
+      if (valid.planIds === undefined && this.planIds.length > 0) {
+        this.planIds = [];
+        changed.push("planIds");
+      }
+    }
+
+    if (valid.planIds !== undefined && !samePlanIds(valid.planIds, this.planIds)) {
+      this.planIds = normalizePlanIds(valid.planIds);
+      changed.push("planIds");
     }
 
     if (valid.capacity !== undefined && valid.capacity !== this.capacity) {

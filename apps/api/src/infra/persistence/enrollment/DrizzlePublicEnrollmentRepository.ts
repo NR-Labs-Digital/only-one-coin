@@ -35,6 +35,7 @@ import { insertOutboxEmails } from "@/infra/persistence/notification/DrizzleOutb
 import { assertOperationNumberUnused } from "./operationNumberGuard.js";
 import { seatForExpiredHold } from "./classGroupOffer.js";
 import { entryModuleIdOf } from "@/infra/persistence/catalog/classGroupModuleSql.js";
+import { outerClassGroupSellsPlan } from "@/infra/persistence/catalog/classGroupPlanSql.js";
 import { recordMonthlyEntryModules } from "@/infra/persistence/payment/monthlyEntryModule.js";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -53,6 +54,7 @@ export class DrizzlePublicEnrollmentRepository implements IPublicEnrollmentRepos
         courseMinAge: courses.minAge,
         courseName: courses.name,
         classGroupStartsOn: classGroups.startsOn,
+        sellsPlan: outerClassGroupSellsPlan(params.planId),
       })
       .from(classGroups)
       .innerJoin(courses, eq(courses.id, classGroups.courseId))
@@ -97,6 +99,7 @@ export class DrizzlePublicEnrollmentRepository implements IPublicEnrollmentRepos
       courseName: classGroupRow.courseName,
       // Never null here: the query above only matches status = 'enrolling', and the 0018 check forbids a non-draft without dates.
       classGroupStartsOn: classGroupRow.classGroupStartsOn!,
+      sellsPlan: classGroupRow.sellsPlan,
     };
   }
 

@@ -96,8 +96,8 @@ export function StepCourse({
     [catalog, courseId, startDate],
   )
   const course = courseById(catalog, courseId)
-  const plans = plansOfCourse(catalog, courseId)
-  const plan = planOfCourse(catalog, courseId, planId)
+  const plans = plansOfCourse(catalog, courseId, classGroupId)
+  const plan = planOfCourse(catalog, courseId, planId, classGroupId)
   const selectedOption =
     options.find((option) => option.groups.some((group) => group.id === classGroupId)) ?? null
   const selectedGroup =

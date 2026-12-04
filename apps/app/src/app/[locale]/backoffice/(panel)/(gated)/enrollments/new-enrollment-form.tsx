@@ -89,6 +89,8 @@ interface OpenClassGroup {
   /** Seats already above capacity (OOC-155). */
   seatsOver: number
   status: string
+  /** The plans it sells (OOC-219); empty = every live plan. Part of the sibling key in `groupOffers`. */
+  planIds: string[]
   planId: string
   planName: string
   planPriceId: string
