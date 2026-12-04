@@ -1251,6 +1251,7 @@
       "field_plans": "Plans sold",
       "plans_all": "Every plan of the course",
       "plans_some": "{count, plural, one {Sells # plan} other {Sells # plans}}",
+      "plans_retired_dropped": "One or more plans chosen for this class group have been retired: saving removes them from the list.",
       "plan_no_price": "no price in force",
       "plans_none_live": "No live plan: the class group is not on sale",
       "title": "Class groups",

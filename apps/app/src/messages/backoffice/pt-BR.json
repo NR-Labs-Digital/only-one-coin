@@ -1251,6 +1251,7 @@
       "field_plans": "Planos que vende",
       "plans_all": "Todos os planos do curso",
       "plans_some": "{count, plural, one {Vende # plano} other {Vende # planos}}",
+      "plans_retired_dropped": "Um ou mais planos escolhidos para esta turma já foram aposentados: ao salvar, saem da lista.",
       "plan_no_price": "sem preço vigente",
       "plans_none_live": "Nenhum plano vigente: a turma não é vendida",
       "title": "Turmas",

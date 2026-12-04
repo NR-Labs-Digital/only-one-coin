@@ -314,12 +314,18 @@ export function ClassGroupForm({
    * since it was picked simply stops being sold, so it is not carried here.
    */
   const coursePlans = courses.find((item) => item.id === courseId)?.livePlans ?? []
+  /* What the API holds — retired plans included. Compared against it, not
+     against the live subset, so a selection whose plans were all retired is
+     sent back as `[]` and the class group sells again (the screen said "all
+     plans" while the stored row hid it from the checkout). */
+  const [storedPlanIds] = useState(() => [...(initial?.planIds ?? [])].sort())
   const [loadedPlanIds] = useState(() => {
     const live = new Set(courses.find((item) => item.id === initial?.courseId)?.livePlans.map((plan) => plan.id))
-    return (initial?.planIds ?? []).filter((id) => live.has(id)).sort()
+    return storedPlanIds.filter((id) => live.has(id))
   })
+  const retiredPlansDropped = loadedPlanIds.length !== storedPlanIds.length
   const [planIds, setPlanIds] = useState<string[]>(loadedPlanIds)
-  const plansChanged = planIds.length !== loadedPlanIds.length || planIds.some((id, index) => id !== loadedPlanIds[index])
+  const plansChanged = planIds.length !== storedPlanIds.length || planIds.some((id, index) => id !== storedPlanIds[index])
   const [step, setStep] = useState<CreateStep>('course')
   /** Somebody tried to leave this step: from then on it says what it still lacks. */
   const [stepAttempted, setStepAttempted] = useState(false)
@@ -665,7 +671,7 @@ export function ClassGroupForm({
      sells the 40-hour paquete only". Nothing ticked is every plan, and the
      field only shows when the course has more than one to choose from. */
   const plansField =
-    coursePlans.length > 1 || planIds.length > 0 ? (
+    coursePlans.length > 1 || planIds.length > 0 || retiredPlansDropped ? (
       <HelpField
         label={t('class_groups.field_plans')}
         what={t('help.class_group_plans_what')}
@@ -698,6 +704,9 @@ export function ClassGroupForm({
             <span className="text-xs text-muted-foreground">
               {planIds.length === 0 ? t('class_groups.plans_all') : t('class_groups.plans_some', { count: planIds.length })}
             </span>
+            {retiredPlansDropped && (
+              <span className="text-xs text-amber-800">{t('class_groups.plans_retired_dropped')}</span>
+            )}
           </span>
         )}
       </HelpField>

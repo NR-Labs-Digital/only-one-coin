@@ -1251,6 +1251,7 @@
       "field_plans": "Planes que vende",
       "plans_all": "Todos los planes del curso",
       "plans_some": "{count, plural, one {Vende # plan} other {Vende # planes}}",
+      "plans_retired_dropped": "Uno o más planes elegidos para esta aula ya fueron retirados: al guardar salen de la lista.",
       "plan_no_price": "sin precio vigente",
       "plans_none_live": "Ningún plan vigente: el aula no se vende",
       "title": "Aulas",
