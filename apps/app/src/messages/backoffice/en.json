@@ -1432,7 +1432,15 @@
       "delete_blocker_checkout": "an enrollment is in progress",
       "delete_blocker_copies": "another period was copied from it",
       "delete_blocker_history": "it has history on the platform",
-      "bulk_delete_gone": "{count, plural, one {Erased from the platform (nobody used it):} other {Erased from the platform (nobody used them):}}"
+      "bulk_delete_gone": "{count, plural, one {Erased from the platform (nobody used it):} other {Erased from the platform (nobody used them):}}",
+      "sibling_title": "Open another class group at this time",
+      "sibling_intro": "Copied from {code}: same course, period, schedule, dates and seats. You can change anything before saving.",
+      "sibling_joins": "They will be sold together with {code} as one option at enrollment: same course, period, dates and schedule. Each seat lands in the first class group with room, in code order.",
+      "sibling_apart": "You changed the course, period, dates or schedule: these class groups will not be sold together with {code}, but as a separate option at enrollment.",
+      "sibling_source_not_selling": "Same schedule as {code}, but {code} is not on sale right now (it is a draft or its enrollment closed): these class groups will be sold on their own, as a separate option.",
+      "sibling_source_undated": "{code} has no dates yet: these class groups will not be sold together with it. Check the dates before creating.",
+      "col_actions": "Actions",
+      "open_sibling_row": "Open another class group at the time of {code}"
     },
     "periods": {
       "label": "Enrollment period",
@@ -1540,7 +1548,10 @@
       "restored": "Class group back in the catalog",
       "delete": "Delete",
       "confirm_delete": "Delete class group {code} for good? Nobody enrolled in it. It is erased with its module groups and this cannot be undone.",
-      "confirm_erase": "Delete class group {code} for good? Since {reason}, it is not erased from the database: it leaves every catalog screen and cannot be put back. Its enrollments and payments stay, in Enrollments and Payments."
+      "confirm_erase": "Delete class group {code} for good? Since {reason}, it is not erased from the database: it leaves every catalog screen and cannot be put back. Its enrollments and payments stay, in Enrollments and Payments.",
+      "grow_title": "Is this time slot filling up?",
+      "open_sibling": "Open another class group at this time",
+      "raise_capacity": "Add seats"
     },
     "waitlist": {
       "title": "Waitlist",
@@ -2809,7 +2820,7 @@
       "classroom_how": "Copy the link from Classroom and paste it under the module. A full-course class group has one per module. You can do it later.",
       "capacity_what": "How many students fit in this class group. Seats belong to each class group: 30 seats are 30 students in one group, with its teacher and its schedule.",
       "capacity_how_create": "More than one group? Raise the Number of class groups: seats can be the same for all or different for each.",
-      "capacity_how_edit": "It cannot go below the seats already taken. To open another group, use New class group on the list.",
+      "capacity_how_edit": "It cannot go below the seats already taken. To open another group at the same time, use Open another class group at this time, on the class group page.",
       "group_count_what": "How many identical class groups to open at once: same course, schedule and dates. Each gets its own code.",
       "group_count_how": "For another schedule, open another one with New class group. You can edit each one from the list afterwards.",
       "landing_key_how": "Pick the website page that sells this course. Each page answers for one course only: a taken one shows which.",
@@ -2857,6 +2868,8 @@
       "cg_cert_deadline_how": "Monday to Friday count; public holidays are not subtracted yet. Issuing is a batch, in the Certificates card: nothing goes out on a date by itself.",
       "cg_remove_what": "Take off the catalog stops offering the class group and is undone with Put back in the catalog. Enrollments already made do not change.",
       "cg_remove_how": "Delete is forever: a class group nobody touched is erased with its module groups; one with enrollments or payments leaves every catalog screen, and its enrollments and payments stay in Enrollments and Payments.",
+      "cg_grow_what": "Two ways to keep selling a time slot. Add seats raises the capacity of this same class group. Open another class group creates new ones with the same course, period, schedule and dates, each with its own code and seats.",
+      "cg_grow_how": "Class groups at the same time are sold as one option at enrollment, and one fills up before the next takes anybody. The teacher and Classroom of each new class group are assigned later, in Pending.",
       "cg_runs_badges_what": "Each group's warnings. No Classroom and No Meet: the links the teacher and confirmed students see are missing. No end date: the group's grade register has no deadline.",
       "cg_runs_badges_how": "They only warn, they block nothing. Fill them in with Edit on the group. “Entry” marks the group every new student lands in.",
       "cg_progression_what": "Proposes, for each student, moving on to the next module's group or repeating this module in a new attempt, by their official grade. Nothing moves until you confirm.",
