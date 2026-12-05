@@ -123,7 +123,7 @@
       "action_profile": "Editar meu perfil",
       "progress_label": "Progresso do curso",
       "survey_title": "Pesquisa sobre seu docente",
-      "survey_body": "Conte como estão as aulas de {course}. Ela fica aberta até {when}.",
+      "survey_body": "Conte como estão as aulas de {course}. Você tem até {when} para responder.",
       "survey_action": "Responder"
     },
     "courses": {

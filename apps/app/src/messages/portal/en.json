@@ -123,7 +123,7 @@
       "action_profile": "Edit my profile",
       "progress_label": "Course progress",
       "survey_title": "Survey about your teacher",
-      "survey_body": "Tell us how the {course} classes are going. Open until {when}.",
+      "survey_body": "Tell us how the {course} classes are going. You have until {when} to answer.",
       "survey_action": "Answer"
     },
     "courses": {
