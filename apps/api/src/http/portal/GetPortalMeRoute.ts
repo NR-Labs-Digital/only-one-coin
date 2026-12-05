@@ -29,17 +29,20 @@ export const getPortalMeRoute = RouteBuilder.get("/portal/me")
       profiles: z.array(z.object({ id: z.string().uuid(), firstName: z.string(), lastName: z.string() })),
       /** The language chosen on the portal profile (OOC-150); null until one is. */
       preferredLocale: LocaleSchema.nullable(),
+      /** A live demo's account (OOC-221): the portal shows it every section, including the ones still off. */
+      isDemo: z.boolean(),
     }),
   )
   .response(403, ErrorResponseSchema)
   .handler(async (request, reply) => {
     const userId = request.currentUser!.id;
-    const [identity, preferredLocale] = await Promise.all([
+    const [identity, preferredLocale, isDemo] = await Promise.all([
       container.repositories.portalAccess.findIdentity(userId, requestedProfile(request.query)),
       container.identity.userPreferenceRepository.findPreferredLocale(userId),
+      container.useCases.platform.demo.repository.isDemoAccount(userId),
     ]);
     if (!identity) {
       throw new ForbiddenError({ reason: "portal.no_student_record", message: "No student file is linked to this account.", path: request.url });
     }
-    reply.status(200).send({ ...identity, preferredLocale });
+    reply.status(200).send({ ...identity, preferredLocale, isDemo });
   });

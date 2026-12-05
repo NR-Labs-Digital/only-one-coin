@@ -1887,6 +1887,7 @@
       "exam_required": "On top of the grade, the student must sit the certification exam."
     },
     "teachers": {
+      "tab_roster": "Roster",
       "title": "Teachers",
       "locked_title": "No access to the teaching staff",
       "locked_body": "The roster is run by administration and coordination.",
@@ -4110,7 +4111,10 @@
       "responsibility_body": "The platform only stores what is typed here and shows it to the teachers on each account: it does not connect to Google. If the password changes in Google, change it here too; until they match, no teacher on that account can sign in to Classroom. A teacher who leaves an account still knows the password until it is changed. Keeping the accounts and passwords up to date is the responsibility of Only One Coin's coordination.",
       "ack_save": "I understand this password must be the same as the one in Google, and that keeping it up to date is coordination's responsibility, not the platform's.",
       "ack_copy_staff": "I understand this is a shared account's password: I only give it to the teachers on this account, and if it changes in Google it must be changed here too.",
-      "ack_copy_teacher": "I understand this account is shared with other teachers: I will not change the password or share it with anyone."
+      "ack_copy_teacher": "I understand this account is shared with other teachers: I will not change the password or share it with anyone.",
+      "tab": "Classroom accounts",
+      "close": "Close",
+      "password_hidden_hint": "Tick the box below to see and copy it"
     },
     "classroom_access": {
       "open": "See my Classroom login",

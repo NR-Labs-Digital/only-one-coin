@@ -55,6 +55,7 @@ afterEach(() => {
 function as(role: Role) {
   const user: AuthenticatedUser = { id: "u1", email: "x@example.com", name: "X", role, twoFactorEnabled: true };
   vi.spyOn(container.identity.currentSession, "resolve").mockResolvedValue(user);
+  vi.spyOn(container.useCases.platform.demo.repository, "isDemoAccount").mockResolvedValue(false);
 }
 
 describe("portal routes refuse undeclared roles", () => {
@@ -98,6 +99,7 @@ describe("portal routes refuse undeclared roles", () => {
       profileId: profiles[0]!.id,
       profiles,
       preferredLocale: "pt-BR",
+      isDemo: false,
     });
     expect(preference).toHaveBeenCalledWith("u1");
     expect(identity).toHaveBeenCalledWith("u1", null);

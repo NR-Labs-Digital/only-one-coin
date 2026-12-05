@@ -1887,6 +1887,7 @@
       "exam_required": "Además de la nota, el alumno tiene que rendir el examen de certificación."
     },
     "teachers": {
+      "tab_roster": "Plantel",
       "title": "Docentes",
       "locked_title": "Sin acceso al plantel docente",
       "locked_body": "El plantel lo administran administración y coordinación.",
@@ -4110,7 +4111,10 @@
       "responsibility_body": "La plataforma solo guarda lo que se escribe aquí y se lo muestra a los docentes de cada cuenta: no se conecta con Google. Si cambian la contraseña en Google, cámbienla también aquí; mientras no coincidan, ningún docente de esa cuenta podrá entrar a Classroom. Un docente que deja una cuenta sigue sabiendo la contraseña hasta que la cambien. Mantener las cuentas y las contraseñas al día es responsabilidad de la coordinación de Only One Coin.",
       "ack_save": "Entiendo que esta contraseña debe ser la misma que la de Google y que mantenerla al día es responsabilidad de la coordinación, no de la plataforma.",
       "ack_copy_staff": "Entiendo que es la contraseña de una cuenta compartida: la entrego solo a los docentes de esta cuenta, y si la cambian en Google también hay que cambiarla aquí.",
-      "ack_copy_teacher": "Entiendo que esta cuenta es compartida con otros docentes: no cambiaré la contraseña ni la compartiré con nadie."
+      "ack_copy_teacher": "Entiendo que esta cuenta es compartida con otros docentes: no cambiaré la contraseña ni la compartiré con nadie.",
+      "tab": "Cuentas de Classroom",
+      "close": "Cerrar",
+      "password_hidden_hint": "Marca la casilla de abajo para verla y copiarla"
     },
     "classroom_access": {
       "open": "Ver mis accesos de Classroom",

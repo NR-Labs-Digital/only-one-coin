@@ -40,6 +40,11 @@ const GetCurrentStaffResponseSchema = z.object({
   permissions: z.array(z.enum(PERMISSION_KEYS as [string, ...string[]])),
   /** The name of the cargo created in Equipo, for a `custom` account; null otherwise. */
   profileName: z.string().nullable(),
+  /**
+   * A live demo's teacher account (OOC-221): the docente portal shows it
+   * every section, including the ones still off for everybody else.
+   */
+  isDemo: z.boolean(),
 });
 
 // The signed-in staff member's own identity, read from the session Better
@@ -65,12 +70,13 @@ export const getCurrentStaffRoute = RouteBuilder.get("/me")
     // non-public handler runs — narrowed here only so TypeScript knows it.
     const user = request.currentUser!;
     const { firstName, lastName } = splitName(user.name);
-    const [teacher, preferredLocale, profile] = await Promise.all([
+    const [teacher, preferredLocale, profile, isDemo] = await Promise.all([
       user.role === "teacher" ? container.repositories.teacher.findByUserId(user.id) : null,
       container.identity.userPreferenceRepository.findPreferredLocale(user.id),
       user.role === "custom" && user.profileId
         ? container.identity.staffProfileRepository.findLiveById(user.profileId)
         : null,
+      user.role === "teacher" ? container.useCases.platform.demo.repository.isDemoAccount(user.id) : false,
     ]);
 
     reply.status(200).send({
@@ -84,5 +90,6 @@ export const getCurrentStaffRoute = RouteBuilder.get("/me")
       preferredLocale,
       permissions: [...container.identity.staffAccess.permissionsOf(user)],
       profileName: profile?.name ?? null,
+      isDemo,
     });
   });

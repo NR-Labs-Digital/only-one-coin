@@ -116,8 +116,9 @@ aquilo não está ativo para mais ninguém.
   - **A superfície é da tela, não da flag.** `getFeatureFlags(surface)` /
     `getFeatureView(surface)` recebem a superfície da tela que pergunta;
     `requireFeature(key)` usa a da própria chave. Só superfície de staff lê a
-    sessão — **página do portal nunca faz `/me`**, e flag `portal.*` continua
-    respondendo só ao cookie, porque lá a sessão é de aluno.
+    sessão de staff — **página do portal nunca faz `/me`**; para o dono, flag
+    `portal.*` continua respondendo só ao cookie, porque lá a sessão é de aluno.
+    A única pergunta do portal à sessão do aluno é se a conta é demo (abaixo).
   - **Ler a sessão é opcional e não quebra página.** Sem cookie de sessão
     (convite, reset de senha, login do docente) nem chega a chamar a API;
     leitura que falha resolve como "não dono", nunca erro. O `/me` é um só por
@@ -133,6 +134,15 @@ aquilo não está ativo para mais ninguém.
     diria "no ar".
   - Continua não sendo controle de acesso: o dono vê a seção, e o papel na
     rota da API decide o que ele faz nela.
+
+- **Conta demo vê o portal inteiro (OOC-221, 05/12/2026).** A conta de um acesso
+  demo vivo (`isDemo` em `/me` e em `/portal/me`) resolve como ligada **toda
+  flag das superfícies `teacher` e `portal`** — o destravamento `demo` de
+  `resolve.ts`, nunca o backoffice. Diferente do dono, **sem marca nenhuma**:
+  nem tarja, nem ponto de "apagada para os demais" (`isHiddenFromEverybody`
+  responde falso), porque quem está olhando é o cliente. No portal do aluno a
+  pergunta usa o mesmo `/portal/me` que toda página já faz (`readStudentSession`,
+  memoizado, sem redirect e sem chamada quando não há cookie).
 
 - **Flag não é controle de acesso.** Quem pode o quê continua sendo o papel
   declarado na rota em `apps/api` (`CLAUDE.md` §8). A flag diz se a

@@ -86,6 +86,11 @@ export interface StaffUser {
   permissions: readonly string[]
   /** The cargo's name, for an account on one created in Equipo; null otherwise. */
   profileName: string | null
+  /**
+   * A live demo's teacher account (OOC-221): the docente portal shows it every
+   * section. Optional because an API from before it does not send it.
+   */
+  isDemo?: boolean
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   resolveFlags,
   resolveUnlock,
   surfaceHasHiddenFlags,
+  surfaceOf,
   type FlagInputs,
 } from './resolve'
 
@@ -138,6 +139,41 @@ describe('resolveUnlock', () => {
       resolveUnlock({ surface: 'backoffice', preview: true, readViewerEmail, isOwnerEmail }),
     ).resolves.toBe('preview')
     expect(readViewerEmail).not.toHaveBeenCalled()
+  })
+
+  it('unlocks the portals for a live demo account, never the backoffice (OOC-221)', async () => {
+    const demo = () => Promise.resolve(true)
+    const nobody = () => Promise.resolve('rick.demo@gmail.com')
+    await expect(
+      resolveUnlock({ surface: 'portal', preview: false, readViewerEmail: nobody, isOwnerEmail, readViewerIsDemo: demo }),
+    ).resolves.toBe('demo')
+    await expect(
+      resolveUnlock({ surface: 'teacher', preview: false, readViewerEmail: nobody, isOwnerEmail, readViewerIsDemo: demo }),
+    ).resolves.toBe('demo')
+    const readViewerIsDemo = vi.fn(demo)
+    await expect(
+      resolveUnlock({ surface: 'backoffice', preview: false, readViewerEmail: nobody, isOwnerEmail, readViewerIsDemo }),
+    ).resolves.toBeNull()
+    expect(readViewerIsDemo).not.toHaveBeenCalled()
+    await expect(
+      resolveUnlock({
+        surface: 'portal',
+        preview: false,
+        readViewerEmail: nobody,
+        isOwnerEmail,
+        readViewerIsDemo: () => Promise.resolve(false),
+      }),
+    ).resolves.toBeNull()
+  })
+
+  it('shows a demo account every section of its portals, with no "off for the others" marks', () => {
+    const view = resolveFlags(production(), 'demo')
+    for (const key of FEATURE_FLAG_KEYS) {
+      const surface = surfaceOf(key)
+      if (surface === 'teacher' || surface === 'portal') expect(view.flags[key]).toBe(true)
+      expect(isHiddenFromEverybody(view, key)).toBe(false)
+    }
+    expect(view.flags['backoffice.supervision']).toBe(false)
   })
 
   it('resolves a page with no session as anybody else', async () => {
