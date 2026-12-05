@@ -59,21 +59,19 @@ import { agendaClassGroup } from '@/lib/agenda'
 import { slotsLabel } from '@/lib/backoffice/schedule'
 import { isoToLimaDate } from '@/lib/backoffice/lima-date'
 import { parseClassLink } from '@/lib/backoffice/class-links'
-import { ClassNotices } from '../class-notices'
 
 /**
  * Which of the class group's tools are on the air. Each one is a feature flag
- * (`teacher.grades`, `teacher.class_links`, `teacher.notices`). Grades are
- * posted to the API since OOC-38; notices still write only on this screen and
- * stay off in production — nothing "saved only here" may reach a teacher
- * (OOC-82). The class links read the API since OOC-98.
+ * (`teacher.grades`, `teacher.class_links`). Grades are posted to the API
+ * since OOC-38; the class links read the API since OOC-98. The notices tab of
+ * PR #136 was removed (OOC-222): a message to the class is not in scope
+ * unless it is quoted, and a screen that "sends" nothing must not exist.
  */
-type ClassTab = 'grades' | 'material' | 'notices'
+type ClassTab = 'grades' | 'material'
 
 export interface WorkspaceTools {
   grades: boolean
   classLinks: boolean
-  notices: boolean
   /** `teacher.class_tools`: the door to the class tools prototype (30/11/2026). */
   classTools: boolean
 }
@@ -84,8 +82,7 @@ export interface WorkspaceTools {
  * never personal data: no document, no contact, no payment.
  *
  * Behind the flags, the tools from PR #136 keep their screen for us: the
- * grade sheet (final exam grade, DA, batch, observations, the CSV report) and
- * the notices. Their writes are screen state until their tickets give them a
+ * grade sheet (final exam grade, DA, batch, the CSV report), posted through a
  * usecase that compares the authenticated `teacher_id` with the class group
  * (OOC-38, OOC-102). The class's links are read-only and real: the Classroom
  * (OOC-98); the module material waits for OOC-100.
@@ -96,7 +93,6 @@ export interface WorkspaceTools {
 export function ClassGroupWorkspace({
   group,
   students,
-  teacherName,
   tools,
   passingGrade,
   submissionHours,
@@ -110,7 +106,6 @@ export function ClassGroupWorkspace({
   nowMinutes: number
   group: TeachingClassGroup
   students: TeachingStudent[]
-  teacherName: string
   tools: WorkspaceTools
   /** Minimum final grade, from `platform_settings` (OOC-41). Null when the grade sheet is off or the read failed. */
   passingGrade: number | null
@@ -154,7 +149,6 @@ export function ClassGroupWorkspace({
   const tabs: ClassTab[] = [
     'grades',
     ...(tools.classLinks && hasCourseMaterial ? (['material'] as const) : []),
-    ...(tools.notices ? (['notices'] as const) : []),
   ]
   const [tab, setTab] = useState<ClassTab>('grades')
 
@@ -488,7 +482,7 @@ export function ClassGroupWorkspace({
       />
 
       {/* Tabs: the grades first — they have a deadline — then the course's
-          material and the notices, when there is something in them. */}
+          material, when there is some. */}
       {tabs.length > 1 && (
         <div role="tablist" className="-mb-2 flex gap-5 border-b border-line">
           {tabs.map((option) => (
@@ -744,11 +738,6 @@ export function ClassGroupWorkspace({
         )}
       </section>
 
-      )}
-
-      {/* 3 — Notices: their own card, with the history of what was sent. */}
-      {tab === 'notices' && tools.notices && (
-        <ClassNotices key={`notices-${group.id}`} initialNotices={[]} teacherName={teacherName} canPost />
       )}
 
       {grading && passingGrade !== null && (

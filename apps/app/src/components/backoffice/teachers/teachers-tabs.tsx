@@ -1,21 +1,26 @@
 import { getTranslations } from 'next-intl/server'
-import { SectionTabs } from '@/components/backoffice/section-tabs'
+import { Link } from '@/i18n/navigation'
+import { tabClass, tabStripClass } from '@/components/backoffice/tab-strip'
 
 /**
- * Docentes' two halves (OOC-221): the roster and the shared Classroom
- * accounts the teachers on it use. A tab, not a button in the header — the
- * accounts are part of looking after teachers, and a tab says the screen has
- * a second side without asking the person to find a link. Shown only when
- * the accounts are on and the person may see them.
+ * Docentes' row of tabs as the Classroom accounts page draws it (OOC-222):
+ * the roster's two tabs as links back to the list, and the accounts one lit.
+ * The list draws the same row itself (`teachers-view.tsx`), so moving between
+ * them never shows two rows of tabs.
  */
 export async function TeachersTabs() {
   const t = await getTranslations('bo')
   return (
-    <SectionTabs
-      tabs={[
-        { href: '/backoffice/teachers', label: t('teachers.tab_roster'), exact: true },
-        { href: '/backoffice/teachers/classroom-accounts', label: t('classroom_accounts.tab') },
-      ]}
-    />
+    <nav className={tabStripClass}>
+      <Link href="/backoffice/teachers" className={tabClass(false)}>
+        {t('teachers.tab_roster')}
+      </Link>
+      <Link href="/backoffice/teachers?status=inactive" className={tabClass(false)}>
+        {t('teachers.tab_inactive')}
+      </Link>
+      <span aria-current="page" className={tabClass(true)}>
+        {t('classroom_accounts.tab')}
+      </span>
+    </nav>
   )
 }

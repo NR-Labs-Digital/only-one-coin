@@ -1887,7 +1887,6 @@
       "exam_required": "Además de la nota, el alumno tiene que rendir el examen de certificación."
     },
     "teachers": {
-      "tab_roster": "Plantel",
       "title": "Docentes",
       "locked_title": "Sin acceso al plantel docente",
       "locked_body": "El plantel lo administran administración y coordinación.",
@@ -2534,17 +2533,6 @@
       "other_modules_title": "Material de los otros módulos",
       "all_modules_title": "Material de los módulos",
       "title": "Accesos del aula"
-    },
-    "class_notices": {
-      "title": "Avisos para el aula",
-      "subtitle": "Llega como notificación a todos los alumnos del aula, en el portal del alumno.",
-      "placeholder": "Escribe un aviso para el aula…",
-      "count": "{count}/{max}",
-      "send": "Enviar aviso",
-      "empty": "Todavía no enviaste avisos a esta aula.",
-      "sent_local_only": "Aviso registrado solo en esta pantalla: el envío al portal del alumno todavía no está conectado.",
-      "history": "Historial ({count})",
-      "closed": "Aula cerrada: ya no se envían avisos."
     },
     "class_list": {
       "back": "Mis aulas",
@@ -4447,8 +4435,7 @@
     "class_tabs": {
       "grades": "Notas",
       "grades_count": "Notas ({graded}/{total})",
-      "material": "Material del curso",
-      "notices": "Avisos"
+      "material": "Material del curso"
     },
     "supervision": {
       "title": "Supervisión de clases",

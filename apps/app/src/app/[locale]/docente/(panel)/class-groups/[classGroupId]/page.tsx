@@ -32,7 +32,8 @@ export default async function TeacherClassGroupPage({
   setRequestLocale(locale)
   const t = await getTranslations('bo')
 
-  const [staff, group, flags] = await Promise.all([
+  // The session read is the door: it sends anybody but a teacher away.
+  const [, group, flags] = await Promise.all([
     getTeacherSession(),
     getOwnClassGroup(classGroupId),
     getFeatureFlags('teacher'),
@@ -77,11 +78,9 @@ export default async function TeacherClassGroupPage({
       key={group.id}
       group={group}
       students={students}
-      teacherName={`${staff.firstName} ${staff.lastName}`}
       tools={{
         grades: flags['teacher.grades'],
         classLinks: flags['teacher.class_links'],
-        notices: flags['teacher.notices'],
         classTools: flags['teacher.class_tools'],
       }}
       passingGrade={settings?.passingGrade ?? null}
