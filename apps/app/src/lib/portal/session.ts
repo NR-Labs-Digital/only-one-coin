@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import { getLocale } from 'next-intl/server'
 import { redirect } from '@/i18n/navigation'
-import { apiFetch } from '@/lib/backoffice/api-client'
+import { apiFetch, resolveSessionCookie } from '@/lib/backoffice/api-client'
 import { nextClassOf, toEnrollment, toProcedure, toRequest, type OverviewResponse } from './overview'
 import { withProfile } from './profile'
 import type { PortalProfile, PortalSession } from './types'
@@ -13,6 +13,11 @@ export interface StudentIdentity {
   /** The profile shown, and every profile of the account (OOC-147). */
   profileId: string
   profiles: PortalProfile[]
+  /**
+   * A live demo's account (OOC-221): the portal shows it every section.
+   * Optional because an API from before it does not send it.
+   */
+  isDemo?: boolean
 }
 
 async function backToLogin(): Promise<never> {
@@ -29,8 +34,20 @@ async function backToLogin(): Promise<never> {
  * layout is not re-run on client navigation, a page is.
  */
 export const getStudentSession = cache(async (): Promise<StudentIdentity> => {
+  return (await readStudentSession()) ?? backToLogin()
+})
+
+/**
+ * The one `/portal/me` of the request, or null — never a redirect. For the
+ * readers that render with or without a session: the feature-flag resolver
+ * asks it whether the account is a demo's (OOC-221) on the portal login too.
+ * No session cookie, no request to the API at all. Memoized, so the resolver
+ * and the page share the round trip.
+ */
+export const readStudentSession = cache(async (): Promise<StudentIdentity | null> => {
+  if (!(await resolveSessionCookie())) return null
   const response = await apiFetch(await withProfile('/api/v1/portal/me'))
-  if (!response.ok) return backToLogin()
+  if (!response.ok) return null
   return (await response.json()) as StudentIdentity
 })
 

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { isOwnerEmail } from '@/lib/backoffice/permissions'
 import { readStaffSession } from '@/lib/backoffice/session'
+import { readStudentSession } from '@/lib/portal/session'
 import { featureEnv, readFlagOverride } from './env'
 import { getFlagOverrides } from './overrides'
 import { PREVIEW_COOKIE, isPreviewTokenValid } from './preview'
@@ -42,6 +43,11 @@ export const getFeatureView = cache(async (surface: FeatureSurface): Promise<Fea
     preview,
     readViewerEmail: async () => (await readStaffSession())?.email ?? null,
     isOwnerEmail,
+    // A live demo's account sees every section of its portal (OOC-221).
+    readViewerIsDemo:
+      surface === 'portal'
+        ? async () => (await readStudentSession())?.isDemo === true
+        : async () => (await readStaffSession())?.isDemo === true,
   })
   return resolveFlags(
     { overrides, envOverride: readFlagOverride, appEnv: featureEnv.APP_ENV },
