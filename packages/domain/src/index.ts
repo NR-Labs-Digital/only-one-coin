@@ -1522,6 +1522,9 @@ export {
 // The supervisor's day (OOC-172)
 export {
   blocksOfSlot,
+  blockWindow,
+  slotInBlockWindow,
+  type BlockWindow,
   buildAgenda,
   hasClassOn,
   weekdayOf,
@@ -1533,6 +1536,7 @@ export {
 export {
   ChangeSupervisionAssignmentsUseCase,
   ListAssignableRunsUseCase,
+  type ListAssignableRunsInput,
   ListSupervisorsUseCase,
   type ChangeSupervisionAssignmentsInput,
 } from "./supervision/SupervisionAssignmentUseCases.js";

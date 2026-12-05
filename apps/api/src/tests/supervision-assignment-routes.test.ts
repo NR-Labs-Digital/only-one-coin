@@ -61,7 +61,7 @@ describe("the supervision assignment routes", () => {
       supervisors: vi.spyOn(container.useCases.supervision.assignments.supervisors, "run").mockResolvedValue([
         { userId: "maria", name: "María", email: "maria@example.com", role: "custom", profileId: "p" },
       ]),
-      runs: vi.spyOn(container.useCases.supervision.assignments.runs, "run").mockResolvedValue({ items: [], total: 0 }),
+      runs: vi.spyOn(container.useCases.supervision.assignments.runs, "run").mockResolvedValue({ items: [], total: 0, blocks: ["09:30"] }),
       change: vi
         .spyOn(container.useCases.supervision.assignments.change, "run")
         .mockResolvedValue({ added: [RUN], removed: [] }),
@@ -91,11 +91,14 @@ describe("the supervision assignment routes", () => {
     expect((await send(ROUTES[0]!)).json()).toEqual({ items: [{ userId: "maria", name: "María", email: "maria@example.com" }] });
     const list = await app.inject({
       method: "GET",
-      url: `/api/v1/supervision/assignments?page=2&unassigned=true&periodId=${RUN}`,
+      url: `/api/v1/supervision/assignments?page=2&unassigned=true&periodId=${RUN}&teacherId=${RUN}&block=09:30`,
       cookies,
     });
     expect(list.statusCode).toBe(200);
-    expect(spies.runs).toHaveBeenCalledWith({ page: 2, pageSize: 50, unassigned: true, periodId: RUN });
+    expect(list.json()).toMatchObject({ blocks: ["09:30"] });
+    expect(spies.runs).toHaveBeenCalledWith({ page: 2, pageSize: 50, unassigned: true, periodId: RUN, teacherId: RUN, block: "09:30" });
+    const badBlock = await app.inject({ method: "GET", url: "/api/v1/supervision/assignments?block=9h", cookies });
+    expect(badBlock.statusCode).toBe(400);
     const put = await send(ROUTES[2]!);
     expect(put.statusCode).toBe(200);
     expect(put.json()).toEqual({ added: [RUN], removed: [] });

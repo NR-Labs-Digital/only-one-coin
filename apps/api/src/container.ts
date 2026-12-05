@@ -1460,7 +1460,7 @@ function buildContainer(): AppContainer {
             const canSupervise: CanSupervise = (subject) => staffAccess.has(subject, "supervision.record_own");
             return {
               supervisors: new ListSupervisorsUseCase(assignments, canSupervise),
-              runs: new ListAssignableRunsUseCase(assignments, canSupervise),
+              runs: new ListAssignableRunsUseCase(assignments, canSupervise, () => supervisions.blocks()),
               change: new ChangeSupervisionAssignmentsUseCase(assignments, canSupervise),
             };
           })(),

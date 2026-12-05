@@ -12,6 +12,7 @@ import {
   supervisionAssignments,
   teachers,
 } from "@ooc/db";
+import { blockWindow } from "@ooc/domain";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import pg from "pg";
@@ -175,6 +176,22 @@ describe("DrizzleSupervisionAssignmentRepository", () => {
       });
       expect((await repo.assignableRuns({ periodId: PERIOD, supervisorUserId: MARIA, page: 1, pageSize: 50 })).total).toBe(1);
       expect((await repo.assignableRuns({ periodId: PERIOD, unassigned: true, page: 1, pageSize: 50 })).total).toBe(0);
+    });
+  });
+
+  it("filters by supervision block with the agenda's rule", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      const repo = new DrizzleSupervisionAssignmentRepository(tx);
+      // The run is Monday 19:00–20:30: nearest 19:00, and it still covers 20:10.
+      const blocks = ["07:00", "09:30", "17:45", "19:00", "20:10", "21:20"];
+      const totalIn = async (block: string) =>
+        (await repo.assignableRuns({ periodId: PERIOD, block: blockWindow(blocks, block)!, page: 1, pageSize: 50 })).total;
+      expect(await totalIn("19:00")).toBe(1);
+      expect(await totalIn("20:10")).toBe(1);
+      expect(await totalIn("17:45")).toBe(0);
+      expect(await totalIn("21:20")).toBe(0);
+      expect(await totalIn("07:00")).toBe(0);
     });
   });
 

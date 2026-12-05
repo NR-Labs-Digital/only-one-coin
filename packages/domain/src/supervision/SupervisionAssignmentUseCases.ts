@@ -1,4 +1,5 @@
 import { BaseUseCase } from "../shared/base/BaseUseCase.js";
+import { blockWindow } from "./agenda.js";
 import type { AssignableModuleRun, AssignableRunFilter, CanSupervise, StaffAccountRef } from "./Assignment.js";
 import { SupervisionModuleRunNotAssignableError, SupervisionSupervisorNotEligibleError } from "./errors.js";
 import type { ISupervisionAssignmentRepository } from "./ports/ISupervisionAssignmentRepository.js";
@@ -24,21 +25,35 @@ export class ListSupervisorsUseCase extends BaseUseCase<void, StaffAccountRef[]>
   }
 }
 
-/** The assignable runs, each supervisor marked by whether her cargo still records. */
+export type ListAssignableRunsInput = Omit<AssignableRunFilter, "block"> & {
+  /** A supervision block (`HH:MM`); one that is not among the blocks matches nothing. */
+  block?: string;
+};
+
+/**
+ * The assignable runs, each supervisor marked by whether her cargo still
+ * records — and the supervision blocks, which the board filters by.
+ */
 export class ListAssignableRunsUseCase extends BaseUseCase<
-  AssignableRunFilter,
-  { items: AssignableModuleRun[]; total: number }
+  ListAssignableRunsInput,
+  { items: AssignableModuleRun[]; total: number; blocks: string[] }
 > {
   constructor(
     private readonly assignments: ISupervisionAssignmentRepository,
     private readonly canSupervise: CanSupervise,
+    private readonly blocksOf: () => Promise<string[]>,
   ) {
     super();
   }
 
-  async run(filter: AssignableRunFilter): Promise<{ items: AssignableModuleRun[]; total: number }> {
-    const result = await this.assignments.assignableRuns(filter);
+  async run(input: ListAssignableRunsInput): Promise<{ items: AssignableModuleRun[]; total: number; blocks: string[] }> {
+    const blocks = await this.blocksOf();
+    const { block, ...rest } = input;
+    const window = block === undefined ? undefined : blockWindow(blocks, block);
+    if (window === null) return { items: [], total: 0, blocks };
+    const result = await this.assignments.assignableRuns({ ...rest, ...(window === undefined ? {} : { block: window }) });
     return {
+      blocks,
       total: result.total,
       items: result.items.map((run) => ({
         ...run,
