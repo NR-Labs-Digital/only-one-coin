@@ -207,6 +207,16 @@
         "O código vence em 10 minutos e só pode ser usado uma vez. Se não foi você, não o compartilhe com ninguém e troque sua senha: sem este código ninguém entra na sua conta."
       ]
     },
+    "student_survey_open": {
+      "subject": "Como estão as aulas com {teacherName}? Conte em 2 minutos",
+      "preheader": "A pesquisa de {courseName} está aberta até {closesAt}.",
+      "paragraphs": [
+        "A pesquisa sobre as aulas de {teacherName} em {courseName}, para {studentName}, já está aberta.",
+        "Marque de 1 a 5 o quanto você concorda com cada afirmação e, se quiser, deixe um comentário. Seu docente não verá o seu nome: a coordenação só vê os resultados do grupo.",
+        "Você pode responder pelo portal do aluno até {closesAt}."
+      ],
+      "action": "Responder à pesquisa"
+    },
     "grade_posted": {
       "subject": "Nota final de {courseName}: {grade} (em revisão)",
       "preheader": "A nota do exame final já foi registrada e está em revisão.",

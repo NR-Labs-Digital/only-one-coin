@@ -68,3 +68,5 @@ export { COURSE_ENDING_RENEWAL_QUEUE, COURSE_ENDING_RENEWAL_EVERY_MS } from "./j
 export { createCourseEndingRenewalQueue, scheduleCourseEndingRenewal } from "./producers/course-ending-renewal.producer.js";
 export { BACKUP_RESTORE_QUEUE, BACKUP_RESTORE_EVERY_MS } from "./jobs/backup-restore.job.js";
 export { createBackupRestoreQueue, scheduleBackupRestore } from "./producers/backup-restore.producer.js";
+export { STUDENT_SURVEY_QUEUE, STUDENT_SURVEY_EVERY_MS } from "./jobs/student-survey.job.js";
+export { createStudentSurveyQueue, scheduleStudentSurvey } from "./producers/student-survey.producer.js";

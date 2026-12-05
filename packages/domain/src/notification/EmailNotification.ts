@@ -128,6 +128,17 @@ export interface EmailTemplateVars {
     courseName: string;
     endsOn: string;
   };
+  /** The survey of the teacher opened (OOC-165). `closesAt` is an ISO
+   * instant, rendered as day and time in Lima; `surveyUrl` is the portal's
+   * survey screen, behind the button. */
+  student_survey_open: {
+    recipientName: string;
+    studentName: string;
+    courseName: string;
+    teacherName: string;
+    closesAt: string;
+    surveyUrl: string;
+  };
   /** The final grade was posted (OOC-38) — in review until coordination
    * confirms the register (OOC-180). `grade` is the 0–20 grade as typed (up to
    * two decimals); `passingGrade` is the pass mark from `platform_settings` at

@@ -311,6 +311,8 @@ export const AUDIT_ACTIONS = {
   // Metrics panel (OOC-175): the month and the names of the fields, never the text.
   "supervision.month_analysis_updated": { key: "supervision_month_analysis_updated", entity: "platform", subject: "none" },
   "supervision.metrics_settings_updated": { key: "supervision_metrics_settings_updated", entity: "platform", subject: "none" },
+  // The students' survey (OOC-165): the names of the settings changed.
+  "student_survey.settings_updated": { key: "student_survey_settings_updated", entity: "platform", subject: "none" },
 } as const satisfies Record<string, AuditActionEntry>;
 
 export type AuditStoredAction = keyof typeof AUDIT_ACTIONS;
