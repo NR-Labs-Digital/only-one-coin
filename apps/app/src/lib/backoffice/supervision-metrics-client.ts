@@ -5,6 +5,7 @@ import {
   type MetricsSettings,
   type MonthAnalysis,
   type MonthAnalysisBody,
+  type SurveySettings,
   type SupervisionLine,
 } from './supervision-metrics-shared'
 
@@ -46,4 +47,9 @@ export function saveMonthAnalysis(month: string, body: MonthAnalysisBody): Promi
 /** Saves the institutional percent (`supervision.configure`). */
 export function updateMetricsSettings(settings: MetricsSettings): Promise<Result<MetricsSettings>> {
   return put<MetricsSettings>('supervision/metrics/settings', settings)
+}
+
+/** Saves the students' survey switch and window (`supervision.configure`, OOC-165). */
+export function updateSurveySettings(settings: SurveySettings): Promise<Result<SurveySettings>> {
+  return put<SurveySettings>('supervision/survey/settings', settings)
 }

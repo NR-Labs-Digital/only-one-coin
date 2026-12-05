@@ -110,6 +110,7 @@ export type RequestStatus =
 
 export type NotificationKind =
   | 'monthly_payment_due'
+  | 'survey_open'
   | 'document_ready'
   | 'next_level_invite'
 
@@ -424,7 +425,16 @@ export interface PortalSession {
   procedures: ProcedureCatalogItem[]
   offers: ContinuationOffer[]
   notifications: PortalNotification[]
+  /** The teacher surveys open and not answered yet (OOC-165). */
+  surveysDue: SurveyDue[]
   nextClass: NextClassOccurrence | null
+}
+
+export interface SurveyDue {
+  enrollmentId: string
+  courseName: string
+  /** ISO UTC: the window closes. */
+  closesAt: string
 }
 
 export interface NextClassOccurrence {

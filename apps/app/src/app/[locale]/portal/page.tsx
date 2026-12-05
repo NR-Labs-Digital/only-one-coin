@@ -32,7 +32,7 @@ export default async function DashboardPage({
   const tb = await getTranslations('bo')
 
   const flags = await getFeatureFlags('portal')
-  const { student, enrollments, nextClass } = await getPortalView()
+  const { student, enrollments, nextClass, surveysDue } = await getPortalView()
   const current = enrollments.filter((e) => e.status !== 'completed')
 
   /* An action whose section is off is not a greyed card — it is not an
@@ -115,6 +115,35 @@ export default async function DashboardPage({
           </span>
         )}
       </header>
+
+      {/* The teacher survey (OOC-165): only while a window is open and the
+          survey of that enrollment is not answered — the push opens here. */}
+      {surveysDue.length > 0 && (
+        <section className="flex flex-col gap-3">
+          {surveysDue.map((survey) => (
+            <Card key={survey.enrollmentId} className="flex flex-wrap items-center justify-between gap-3 border-brand-yellow/60 bg-brand-yellow/10 p-5">
+              <div className="flex items-start gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-yellow-deep">
+                  <Icon name="star" size={20} />
+                </span>
+                <div>
+                  <p className="text-base font-semibold text-ink">{t('dashboard.survey_title')}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('dashboard.survey_body', { course: survey.courseName, when: formatDateTime(survey.closesAt, locale) })}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/portal/surveys"
+                className="inline-flex min-h-tap items-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-semibold text-white shadow-card transition hover:bg-brand-blue-deep"
+              >
+                {t('dashboard.survey_action')}
+                <Icon name="arrow-right" size={16} />
+              </Link>
+            </Card>
+          ))}
+        </section>
+      )}
 
       {/* The class slot — first thing on the page: the live class while one is
           on the air, else the next one, both in the teacher portal's navy hero. */}

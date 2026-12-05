@@ -92,7 +92,8 @@
     "notice": {
       "monthly_payment_due": "Tu módulo de {course} está pendiente de pago. Sube tu comprobante para retomar tus clases.",
       "next_level_invite": "¡Felicitaciones! Ya puedes matricularte en {course} desde el portal.",
-      "document_ready": "Tu certificado de {course} está listo para descargar."
+      "document_ready": "Tu certificado de {course} está listo para descargar.",
+      "survey_open": "La encuesta sobre tu docente de {course} está abierta. Te toma 2 minutos."
     },
     "relationship": {
       "mother": "Madre",
@@ -120,7 +121,10 @@
       "action_requests": "Iniciar un trámite",
       "action_documents": "Ver mis documentos",
       "action_profile": "Editar mi perfil",
-      "progress_label": "Progreso del curso"
+      "progress_label": "Progreso del curso",
+      "survey_title": "Encuesta sobre tu docente",
+      "survey_body": "Cuéntanos cómo van las clases de {course}. Está abierta hasta el {when}.",
+      "survey_action": "Responder"
     },
     "courses": {
       "title": "Mis cursos",
@@ -398,6 +402,39 @@
       "open": "Abrir Classroom",
       "open_course": "Classroom · {course}",
       "open_course_module": "Classroom · {course} · Módulo {module}"
+    },
+    "survey": {
+      "page_title": "Encuesta sobre tu docente",
+      "page_subtitle": "Marca del 1 al 5 qué tan de acuerdo estás con cada afirmación. Tu docente no verá tu nombre.",
+      "card_title": "Clases con {teacher}",
+      "course_module": "{course} · Módulo {module}",
+      "course_full": "{course} · Curso completo",
+      "closes_at": "Abierta hasta el {when}",
+      "scale_title": "Escala",
+      "scale": {
+        "5": "Totalmente de acuerdo",
+        "4": "De acuerdo",
+        "3": "Ni de acuerdo ni en desacuerdo",
+        "2": "En desacuerdo",
+        "1": "Totalmente en desacuerdo"
+      },
+      "comment_label": "Comentarios (opcional)",
+      "comment_placeholder": "¿Algo más que quieras contarnos sobre las clases?",
+      "submit": "Enviar respuestas",
+      "sending": "Enviando…",
+      "sent": "¡Gracias! Recibimos tus respuestas.",
+      "answered": "Ya respondiste esta encuesta. ¡Gracias!",
+      "none_title": "No hay encuestas abiertas",
+      "none_body": "Te avisaremos por correo y aquí en el portal unos días antes de que termine cada módulo.",
+      "load_error_title": "No pudimos cargar la encuesta",
+      "load_error_body": "Vuelve a intentarlo en unos minutos.",
+      "error": {
+        "not_open": "La encuesta ya cerró o no está disponible para este curso.",
+        "already_answered": "Esta encuesta ya fue respondida.",
+        "outdated": "La encuesta cambió. Recarga la página y vuelve a responder.",
+        "incomplete": "Marca una opción en cada afirmación.",
+        "generic": "No pudimos enviar tus respuestas. Inténtalo de nuevo."
+      }
     }
   }
 }

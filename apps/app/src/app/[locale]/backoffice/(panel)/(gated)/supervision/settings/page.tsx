@@ -5,7 +5,7 @@ import { canConfigureSupervision, canManageSupervisionReports, canViewSupervisio
 import { getSupervisionBlocks } from '@/lib/backoffice/supervision'
 import { listIncidentTypes } from '@/lib/backoffice/supervision-incidents'
 import { getRiskRules } from '@/lib/backoffice/supervision-risk'
-import { getMetricsSettings } from '@/lib/backoffice/supervision-metrics'
+import { getMetricsSettings, getSurveySettings } from '@/lib/backoffice/supervision-metrics'
 import { listReportTopics } from '@/lib/backoffice/supervision-reports'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { SupervisionTabs } from '../supervision-tabs'
@@ -14,6 +14,7 @@ import { IncidentTypesEditor } from './incident-types-editor'
 import { RiskRulesEditor } from './risk-rules-editor'
 import { ReportTopicsEditor } from './report-topics-editor'
 import { InstitutionalPercentEditor } from './institutional-percent-editor'
+import { SurveySettingsEditor } from './survey-settings-editor'
 
 /**
  * The supervision settings, for who holds `supervision.configure`: the time
@@ -21,7 +22,8 @@ import { InstitutionalPercentEditor } from './institutional-percent-editor'
  * pyramid rules (OOC-214). The rules are read by a route that needs
  * `supervision.metrics` (RouteBuilder takes one permission), so the block is
  * shown only to who also holds it — absent, never a load error, otherwise.
- * The teacher report topics (OOC-174) follow the same rule with
+ * The students' survey (OOC-165) is read the same way. The teacher report
+ * topics (OOC-174) follow the same rule with
  * `supervision.reports`, the permission their list route reads with. The
  * metrics panel's institutional percent (OOC-175) sits with the pyramid rules,
  * read by `supervision.metrics` the same way.
@@ -35,12 +37,13 @@ export default async function SupervisionSettingsPage({ params }: { params: Prom
 
   const showRiskRules = canViewSupervisionMetrics(staff)
   const showReportTopics = canManageSupervisionReports(staff)
-  const [blocks, types, risk, topics, metricsSettings] = await Promise.all([
+  const [blocks, types, risk, topics, metricsSettings, surveySettings] = await Promise.all([
     getSupervisionBlocks(),
     listIncidentTypes(),
     showRiskRules ? getRiskRules() : Promise.resolve(null),
     showReportTopics ? listReportTopics() : Promise.resolve(null),
     showRiskRules ? getMetricsSettings() : Promise.resolve(null),
+    showRiskRules ? getSurveySettings() : Promise.resolve(null),
   ])
 
   return (
@@ -74,6 +77,13 @@ export default async function SupervisionSettingsPage({ params }: { params: Prom
         </Card>
       ) : (
         <InstitutionalPercentEditor initial={metricsSettings} />
+      )}
+      {!showRiskRules ? null : surveySettings === null ? (
+        <Card className="p-4">
+          <EmptyState icon="alert" title={t('supervision.survey_settings.load_error')} body={t('supervision.pyramid.load_error_body')} />
+        </Card>
+      ) : (
+        <SurveySettingsEditor initial={surveySettings} />
       )}
       {!showReportTopics ? null : topics === null ? (
         <Card className="p-4">

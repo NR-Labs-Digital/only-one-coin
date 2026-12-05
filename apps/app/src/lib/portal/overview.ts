@@ -104,6 +104,8 @@ export interface OverviewResponse {
   guardianConsent?: GuardianConsentView
   procedures: { kind: ProcedureCatalogItem['type']; priceCents: number; currency: 'PEN'; eligible: ProcedureCatalogItem['eligible'] }[]
   requests: ApiProcedureRequest[]
+  /** Optional until every API in the air answers it (OOC-165). */
+  surveysDue?: { enrollmentId: string; courseName: string; closesAt: string }[]
 }
 
 export function toProcedure(row: OverviewResponse['procedures'][number]): ProcedureCatalogItem {

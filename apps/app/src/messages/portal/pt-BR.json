@@ -92,7 +92,8 @@
     "notice": {
       "monthly_payment_due": "Seu módulo de {course} está com pagamento pendente. Envie seu comprovante para retomar as aulas.",
       "next_level_invite": "Parabéns! Você já pode se matricular em {course} pelo portal.",
-      "document_ready": "Seu certificado de {course} está pronto para baixar."
+      "document_ready": "Seu certificado de {course} está pronto para baixar.",
+      "survey_open": "A pesquisa sobre seu docente de {course} está aberta. Leva 2 minutos."
     },
     "relationship": {
       "mother": "Mãe",
@@ -120,7 +121,10 @@
       "action_requests": "Iniciar uma solicitação",
       "action_documents": "Ver meus documentos",
       "action_profile": "Editar meu perfil",
-      "progress_label": "Progresso do curso"
+      "progress_label": "Progresso do curso",
+      "survey_title": "Pesquisa sobre seu docente",
+      "survey_body": "Conte como estão as aulas de {course}. Ela fica aberta até {when}.",
+      "survey_action": "Responder"
     },
     "courses": {
       "title": "Meus cursos",
@@ -398,6 +402,39 @@
       "open": "Abrir Classroom",
       "open_course": "Classroom · {course}",
       "open_course_module": "Classroom · {course} · Módulo {module}"
+    },
+    "survey": {
+      "page_title": "Pesquisa sobre seu docente",
+      "page_subtitle": "Marque de 1 a 5 o quanto você concorda com cada afirmação. Seu docente não verá o seu nome.",
+      "card_title": "Aulas com {teacher}",
+      "course_module": "{course} · Módulo {module}",
+      "course_full": "{course} · Curso completo",
+      "closes_at": "Aberta até {when}",
+      "scale_title": "Escala",
+      "scale": {
+        "5": "Concordo totalmente",
+        "4": "Concordo",
+        "3": "Nem concordo nem discordo",
+        "2": "Discordo",
+        "1": "Discordo totalmente"
+      },
+      "comment_label": "Comentários (opcional)",
+      "comment_placeholder": "Quer contar mais alguma coisa sobre as aulas?",
+      "submit": "Enviar respostas",
+      "sending": "Enviando…",
+      "sent": "Obrigado! Recebemos suas respostas.",
+      "answered": "Você já respondeu esta pesquisa. Obrigado!",
+      "none_title": "Nenhuma pesquisa aberta",
+      "none_body": "Vamos avisar por e-mail e aqui no portal alguns dias antes de cada módulo terminar.",
+      "load_error_title": "Não foi possível carregar a pesquisa",
+      "load_error_body": "Tente de novo em alguns minutos.",
+      "error": {
+        "not_open": "A pesquisa já fechou ou não está disponível para este curso.",
+        "already_answered": "Esta pesquisa já foi respondida.",
+        "outdated": "A pesquisa mudou. Recarregue a página e responda de novo.",
+        "incomplete": "Marque uma opção em cada afirmação.",
+        "generic": "Não foi possível enviar suas respostas. Tente de novo."
+      }
     }
   }
 }
