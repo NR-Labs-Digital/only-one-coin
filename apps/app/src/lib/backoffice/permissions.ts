@@ -238,6 +238,15 @@ export function canManageSupervisionReports(staff: StaffAccess): boolean {
   return has(staff, 'supervision.reports')
 }
 
+/**
+ * Who downloads a supervision view as CSV (OOC-179, `supervision.export`).
+ * The API also asks for the permission that reads the view, so each button
+ * checks that one too.
+ */
+export function canExportSupervision(staff: StaffAccess): boolean {
+  return has(staff, 'supervision.export')
+}
+
 /** Who corrects any supervision, adjusts a risk level and closes the month (`supervision.edit_all`). */
 export function canEditAllSupervisions(staff: StaffAccess): boolean {
   return has(staff, 'supervision.edit_all')

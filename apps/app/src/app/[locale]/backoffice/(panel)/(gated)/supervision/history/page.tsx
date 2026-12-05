@@ -2,7 +2,12 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canAssignSupervision, canRecordSupervision, canViewAllSupervisions } from '@/lib/backoffice/permissions'
+import {
+  canAssignSupervision,
+  canExportSupervision,
+  canRecordSupervision,
+  canViewAllSupervisions,
+} from '@/lib/backoffice/permissions'
 import {
   listSupervisions,
   listSupervisionTeachers,
@@ -15,6 +20,8 @@ import { Card, EmptyState, PageHeader, StatusBadge, TableShell, tdClass, thClass
 import { tabClass, tabStripClass } from '@/components/backoffice/tab-strip'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { SupervisionTabs } from '../supervision-tabs'
+import { SupervisionExportButton } from '../export-button'
+import { limaToday } from '@/lib/backoffice/supervision-export'
 
 const TABS = ['mine', 'all'] as const
 type Tab = (typeof TABS)[number]
@@ -176,6 +183,16 @@ export default async function SupervisionHistoryPage({
             </Link>
           )}
         </span>
+        {/* Everyone's history only: the export is coordination's tool (OOC-179). */}
+        {tab === 'all' && canExportSupervision(staff) && (
+          <span className="sm:ml-auto">
+            <SupervisionExportButton
+              view="supervisions"
+              query={{ month, teacherId, supervisorUserId }}
+              fileName={t('supervision.export.file_supervisions', { date: month || limaToday() })}
+            />
+          </span>
+        )}
       </form>
 
       {result === null ? (
