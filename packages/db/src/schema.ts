@@ -2393,6 +2393,15 @@ export const platformSettings = pgTable(
     // this percentage of its capacity — the team gets an e-mail and the panel
     // marks it. Compared in integers (100 × seats ≥ percent × capacity).
     classGroupAlmostFullPercent: integer("class_group_almost_full_percent").notNull().default(80),
+    // OOC-165: the students' survey of their teacher. Off until coordination
+    // switches it on (`supervision.configure`) — the window, the e-mail and
+    // the portal form all read it. It opens at 09:00 Lima this many days
+    // before the module run's end (`class_group_modules.module_ends_on`) and
+    // stays open this many hours. Read and written by the survey repository
+    // only, outside the PlatformSettings screen.
+    studentSurveyEnabled: boolean("student_survey_enabled").notNull().default(false),
+    studentSurveyDaysBeforeEnd: integer("student_survey_days_before_end").notNull().default(4),
+    studentSurveyOpenHours: integer("student_survey_open_hours").notNull().default(48),
     updatedBy: text("updated_by"),
     ...timestamps(),
   },
@@ -2504,6 +2513,14 @@ export const platformSettings = pgTable(
     check(
       "platform_settings_supervision_institutional_percent_check",
       sql`${table.supervisionInstitutionalPercent} between 1 and 100`,
+    ),
+    check(
+      "platform_settings_student_survey_days_before_end_check",
+      sql`${table.studentSurveyDaysBeforeEnd} between 0 and 30`,
+    ),
+    check(
+      "platform_settings_student_survey_open_hours_check",
+      sql`${table.studentSurveyOpenHours} between 1 and 336`,
     ),
     check(
       "platform_settings_risk_points_order_check",
@@ -3328,5 +3345,102 @@ export const supervisionMonthAnalyses = pgTable(
       sql`(${table.mainMessage} is null or length(${table.mainMessage}) between 1 and 5000) and (${table.conclusions} is null or length(${table.conclusions}) between 1 and 5000) and (${table.problems} is null or length(${table.problems}) between 1 and 5000) and (${table.actions} is null or length(${table.actions}) between 1 and 5000) and (${table.decisions} is null or length(${table.decisions}) between 1 and 5000)`,
     ),
     uniqueIndex("supervision_month_analyses_month_uidx").on(table.month),
+  ],
+);
+
+// The students' survey of their teacher (OOC-165). One question in the
+// three portal languages; the key stays while the question does, so the
+// metrics compare versions.
+export interface StudentSurveyItemJson {
+  key: string;
+  label: { "es-PE": string; "pt-BR": string; en: string };
+}
+
+export interface StudentSurveyGroupJson {
+  key: string;
+  label: { "es-PE": string; "pt-BR": string; en: string };
+  items: StudentSurveyItemJson[];
+}
+
+// A version of the students' survey (OOC-165). Append-only (0099): every
+// answer points to the version it was given with. The version in force is
+// the newest row.
+export const studentSurveyForms = pgTable("student_survey_forms", {
+  id: uuidPk(),
+  version: text("version").notNull().unique(),
+  groups: jsonb("groups").$type<StudentSurveyGroupJson[]>().notNull(),
+  createdAt: createdAt(),
+});
+
+// One answer to the survey (OOC-165): an enrollment, about the module run it
+// sat in, in one survey window — the window is the run's end day at the time
+// (`module_ends_on`), so an end date moved later opens a new one. The
+// teacher, module and full-course mark are copied from the run when it is
+// answered. Who answered is `respondent` (the student's own account or the
+// guardian's), never the account id. Append-only (0099): an answer is not
+// changed. The screens never say whose an answer is — only counts and
+// averages leave the API.
+export const studentSurveyResponses = pgTable(
+  "student_survey_responses",
+  {
+    id: uuidPk(),
+    formId: uuid("form_id")
+      .notNull()
+      .references(() => studentSurveyForms.id, { onDelete: "restrict" }),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "restrict" }),
+    classGroupModuleId: uuid("class_group_module_id").notNull(),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "restrict" }),
+    module: integer("module"),
+    fullCourse: boolean("full_course").notNull().default(false),
+    // The run's end day (Lima) the window was opened from: it names the window
+    // and decides the month of the metrics.
+    moduleEndsOn: date("module_ends_on", { mode: "string" }).notNull(),
+    respondent: text("respondent").notNull(),
+    comment: text("comment"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // Named by hand: the generated name passes Postgres' 63 characters.
+    foreignKey({
+      name: "student_survey_responses_class_group_module_fk",
+      columns: [table.classGroupModuleId],
+      foreignColumns: [classGroupModules.id],
+    }).onDelete("restrict"),
+    check("student_survey_responses_respondent_check", sql`${table.respondent} in ('student', 'guardian')`),
+    check(
+      "student_survey_responses_comment_check",
+      sql`${table.comment} is null or length(${table.comment}) between 1 and 2000`,
+    ),
+    check("student_survey_responses_module_check", sql`${table.module} is null or ${table.module} > 0`),
+    uniqueIndex("student_survey_responses_window_uidx").on(
+      table.enrollmentId,
+      table.classGroupModuleId,
+      table.moduleEndsOn,
+    ),
+    index("student_survey_responses_ends_on_idx").on(table.moduleEndsOn),
+  ],
+);
+
+// One rating of an answer (OOC-165), 1 to 5. Append-only with its answer.
+export const studentSurveyScores = pgTable(
+  "student_survey_scores",
+  {
+    responseId: uuid("response_id").notNull(),
+    itemKey: text("item_key").notNull(),
+    score: smallint("score").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.responseId, table.itemKey] }),
+    // Named by hand: the generated name passes Postgres' 63 characters.
+    foreignKey({
+      name: "student_survey_scores_response_fk",
+      columns: [table.responseId],
+      foreignColumns: [studentSurveyResponses.id],
+    }).onDelete("restrict"),
+    check("student_survey_scores_score_check", sql`${table.score} between 1 and 5`),
   ],
 );

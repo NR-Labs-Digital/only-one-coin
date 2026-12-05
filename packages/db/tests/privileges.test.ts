@@ -325,6 +325,30 @@ describe("application role (GRANT layer)", () => {
     expect(await answerTo(deleteFrom("supervision_report_sends"))).toBe(DENIED_BY_GRANT);
   });
 
+  it("refuses UPDATE on student_survey_forms", async () => {
+    expect(await answerTo(`update student_survey_forms set version = version where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses DELETE on student_survey_forms", async () => {
+    expect(await answerTo(deleteFrom("student_survey_forms"))).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses UPDATE on student_survey_responses", async () => {
+    expect(await answerTo(`update student_survey_responses set comment = comment where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses DELETE on student_survey_responses", async () => {
+    expect(await answerTo(deleteFrom("student_survey_responses"))).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses UPDATE on student_survey_scores", async () => {
+    expect(await answerTo(`update student_survey_scores set score = score where response_id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
+  it("refuses DELETE on student_survey_scores", async () => {
+    expect(await answerTo(`delete from student_survey_scores where response_id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_GRANT);
+  });
+
   it("refuses TRUNCATE on audit_log", async () => {
     expect(await answerTo("truncate audit_log")).toBe(DENIED_BY_GRANT);
   });
@@ -629,6 +653,41 @@ describe("table owner (TRIGGER layer)", () => {
   // Nothing points to supervision_report_sends, so the trigger is what refuses.
   it("blocks TRUNCATE on supervision_report_sends", async () => {
     expect(await answerTo("truncate supervision_report_sends")).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses UPDATE on student_survey_forms", async () => {
+    expect(await answerTo(`update student_survey_forms set version = version where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses DELETE on student_survey_forms", async () => {
+    expect(await answerTo(deleteFrom("student_survey_forms"))).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses UPDATE on student_survey_responses", async () => {
+    expect(await answerTo(`update student_survey_responses set comment = comment where id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses DELETE on student_survey_responses", async () => {
+    expect(await answerTo(deleteFrom("student_survey_responses"))).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses UPDATE on student_survey_scores", async () => {
+    expect(await answerTo(`update student_survey_scores set score = score where response_id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  it("refuses DELETE on student_survey_scores", async () => {
+    expect(await answerTo(`delete from student_survey_scores where response_id = '${NO_SUCH_ID}'`)).toBe(DENIED_BY_TRIGGER);
+  });
+
+  // Answers point to the form and ratings to the answer, so a plain TRUNCATE
+  // of either stops at the foreign key; the cascade reaches the trigger.
+  it("blocks TRUNCATE on student_survey_forms", async () => {
+    expect(await answerTo("truncate student_survey_forms cascade")).toBe(DENIED_BY_TRIGGER);
+  });
+
+  // Nothing points to student_survey_scores, so the trigger is what refuses.
+  it("blocks TRUNCATE on student_survey_scores", async () => {
+    expect(await answerTo("truncate student_survey_scores")).toBe(DENIED_BY_TRIGGER);
   });
 
   // supervision_risk_results points to the month, so a plain TRUNCATE stops at
