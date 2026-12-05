@@ -4103,7 +4103,12 @@
       "load_error_title": "No se pudieron cargar las cuentas",
       "load_error_body": "Recarga la página en un momento.",
       "locked_title": "Sin acceso a las cuentas de Classroom",
-      "locked_body": "Las cuentas las administra la coordinación de docentes."
+      "locked_body": "Las cuentas las administra la coordinación de docentes.",
+      "responsibility_title": "La contraseña la mantiene la coordinación",
+      "responsibility_body": "La plataforma solo guarda lo que se escribe aquí y se lo muestra a los docentes de cada cuenta: no se conecta con Google. Si cambian la contraseña en Google, cámbienla también aquí; mientras no coincidan, ningún docente de esa cuenta podrá entrar a Classroom. Un docente que deja una cuenta sigue sabiendo la contraseña hasta que la cambien. Mantener las cuentas y las contraseñas al día es responsabilidad de la coordinación de Only One Coin.",
+      "ack_save": "Entiendo que esta contraseña debe ser la misma que la de Google y que mantenerla al día es responsabilidad de la coordinación, no de la plataforma.",
+      "ack_copy_staff": "Entiendo que es la contraseña de una cuenta compartida: la entrego solo a los docentes de esta cuenta, y si la cambian en Google también hay que cambiarla aquí.",
+      "ack_copy_teacher": "Entiendo que esta cuenta es compartida con otros docentes: no cambiaré la contraseña ni la compartiré con nadie."
     },
     "classroom_access": {
       "open": "Ver mis accesos de Classroom",

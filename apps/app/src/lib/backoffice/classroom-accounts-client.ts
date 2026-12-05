@@ -5,7 +5,7 @@ import { parseFieldErrors } from '@/lib/field-errors'
 
 /** Why a write failed, as something the screen can say (CLAUDE.md §4). */
 export type ClassroomAccountFailure =
-  | { kind: 'invalid'; fields: Partial<Record<'email' | 'password', FieldErrorCode>> }
+  | { kind: 'invalid'; fields: Partial<Record<'email' | 'password' | 'responsibilityAcknowledged', FieldErrorCode>> }
   | { kind: 'exists' }
   | { kind: 'in_use' }
   /** The sealed password could not be opened (503): type it again. */
@@ -56,11 +56,18 @@ async function send<T>(url: string, method: 'POST' | 'PATCH', body?: unknown): P
   }
 }
 
-export function createClassroomAccount(body: { email: string; password: string }) {
+/**
+ * Every password write carries the person's acknowledgement (OOC-221): the
+ * API refuses a password without it.
+ */
+export function createClassroomAccount(body: { email: string; password: string; responsibilityAcknowledged: true }) {
   return send<{ id: string }>('/api/v1/classroom-accounts', 'POST', body)
 }
 
-export function updateClassroomAccount(id: string, body: { email?: string; password?: string }) {
+export function updateClassroomAccount(
+  id: string,
+  body: { email?: string } | { email?: string; password: string; responsibilityAcknowledged: true },
+) {
   return send<{ id: string }>(`/api/v1/classroom-accounts/${encodeURIComponent(id)}`, 'PATCH', body)
 }
 

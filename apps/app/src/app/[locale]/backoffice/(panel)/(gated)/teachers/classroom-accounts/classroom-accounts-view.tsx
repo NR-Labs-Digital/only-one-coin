@@ -19,7 +19,10 @@ import { BoIcon } from '@/components/backoffice/icons'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { FieldMessage } from '@/components/backoffice/field-message'
 import { AutoGrid } from '@/components/layout/auto-grid'
-import { ClassroomCredentialsCard } from '@/components/backoffice/teachers/classroom-credentials'
+import {
+  AcknowledgementCheckbox,
+  ClassroomCredentialsCard,
+} from '@/components/backoffice/teachers/classroom-credentials'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 const fieldClass =
@@ -51,7 +54,9 @@ function failureText(failure: ClassroomAccountFailure, t: ReturnType<typeof useT
 /**
  * The accounts list and its actions (OOC-196). The password is never part of
  * the list: "Ver contraseña" asks the API for it on the click, and that call
- * is the audit line.
+ * is the audit line. The responsibility notice stays on top (OOC-221): the
+ * platform only keeps what is typed here, and keeping it the same as Google's
+ * is the coordination's job.
  */
 export function ClassroomAccountsView({ list, canManage }: { list: ClassroomAccountList; canManage: boolean }) {
   const t = useTranslations('bo')
@@ -107,6 +112,17 @@ export function ClassroomAccountsView({ list, canManage }: { list: ClassroomAcco
             {t('classroom_accounts.new')}
           </button>
         )}
+      </div>
+
+      <div
+        role="note"
+        className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+      >
+        <BoIcon name="alert" size={18} className="mt-0.5 shrink-0" />
+        <div className="flex flex-col gap-1">
+          <p className="font-semibold">{t('classroom_accounts.responsibility_title')}</p>
+          <p>{t('classroom_accounts.responsibility_body')}</p>
+        </div>
       </div>
 
       {creating && (
@@ -256,7 +272,7 @@ export function ClassroomAccountsView({ list, canManage }: { list: ClassroomAcco
             <DialogTitle>{t('classroom_accounts.reveal_title')}</DialogTitle>
             <DialogDescription>{t('classroom_accounts.audit_note')}</DialogDescription>
           </DialogHeader>
-          {revealed && <ClassroomCredentialsCard credentials={revealed} />}
+          {revealed && <ClassroomCredentialsCard credentials={revealed} audience="staff" />}
         </DialogContent>
       </Dialog>
 
@@ -289,7 +305,11 @@ export function ClassroomAccountsView({ list, canManage }: { list: ClassroomAcco
   )
 }
 
-/** Registering an account, or changing one's e-mail or password. A blank new password keeps the current one. */
+/**
+ * Registering an account, or changing one's e-mail or password. A blank new
+ * password keeps the current one. Any password waits for the acknowledgement
+ * (OOC-221), which the API also requires.
+ */
 function AccountForm({
   mode,
   account,
@@ -304,11 +324,13 @@ function AccountForm({
   const t = useTranslations('bo')
   const [email, setEmail] = useState(account?.email ?? '')
   const [password, setPassword] = useState('')
+  const [acknowledged, setAcknowledged] = useState(false)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ClassroomAccountFailure | null>(null)
 
-  const ready = email.trim() !== '' && (mode === 'edit' || password !== '')
-  const fieldError = (key: 'email' | 'password') => (failure?.kind === 'invalid' ? failure.fields[key] : undefined)
+  const passwordGiven = password !== ''
+  const ready = email.trim() !== '' && (mode === 'edit' || passwordGiven) && (!passwordGiven || acknowledged)
+  const fieldError = (key: 'email' | 'password' | 'responsibilityAcknowledged') => (failure?.kind === 'invalid' ? failure.fields[key] : undefined)
 
   async function submit() {
     if (!ready || pending) return
@@ -316,10 +338,10 @@ function AccountForm({
     setFailure(null)
     const result =
       mode === 'create'
-        ? await createClassroomAccount({ email: email.trim(), password })
+        ? await createClassroomAccount({ email: email.trim(), password, responsibilityAcknowledged: true })
         : await updateClassroomAccount(account!.id, {
             ...(email.trim() !== account!.email ? { email: email.trim() } : {}),
-            ...(password !== '' ? { password } : {}),
+            ...(passwordGiven ? { password, responsibilityAcknowledged: true as const } : {}),
           })
     setPending(false)
     if (!result.ok) {
@@ -370,6 +392,14 @@ function AccountForm({
             <FieldMessage code={fieldError('password')} />
           </label>
         </AutoGrid>
+        {passwordGiven && (
+          <div className="flex flex-col gap-1">
+            <AcknowledgementCheckbox checked={acknowledged} onChange={setAcknowledged}>
+              {t('classroom_accounts.ack_save')}
+            </AcknowledgementCheckbox>
+            <FieldMessage code={fieldError('responsibilityAcknowledged')} />
+          </div>
+        )}
         {failure && failure.kind !== 'invalid' && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {failureText(failure, t)}

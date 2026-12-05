@@ -4103,7 +4103,12 @@
       "load_error_title": "Não foi possível carregar as contas",
       "load_error_body": "Recarregue a página em um instante.",
       "locked_title": "Sem acesso às contas do Classroom",
-      "locked_body": "As contas são administradas pela coordenação de docentes."
+      "locked_body": "As contas são administradas pela coordenação de docentes.",
+      "responsibility_title": "A senha é mantida pela coordenação",
+      "responsibility_body": "A plataforma só guarda o que é digitado aqui e o mostra aos docentes de cada conta: ela não se conecta ao Google. Se a senha for trocada no Google, troquem também aqui; enquanto não forem iguais, nenhum docente dessa conta consegue entrar no Classroom. Um docente que deixa uma conta continua sabendo a senha até que ela seja trocada. Manter as contas e as senhas em dia é responsabilidade da coordenação da Only One Coin.",
+      "ack_save": "Entendo que esta senha deve ser a mesma do Google e que mantê-la em dia é responsabilidade da coordenação, não da plataforma.",
+      "ack_copy_staff": "Entendo que é a senha de uma conta compartilhada: só a passo aos docentes desta conta, e se ela for trocada no Google também precisa ser trocada aqui.",
+      "ack_copy_teacher": "Entendo que esta conta é compartilhada com outros docentes: não vou trocar a senha nem compartilhá-la com ninguém."
     },
     "classroom_access": {
       "open": "Ver meus acessos do Classroom",
