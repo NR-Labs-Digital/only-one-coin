@@ -35,6 +35,10 @@ const FEEDBACK_FIELDS = ['positiveNotes', 'improvementNotes'] as const
 
 const SESSION_DATE_ID = 'supervision-sessionDate'
 
+/** A run's module as the *Módulo* picker groups it: the number, the full course, or none set. */
+const runModuleKey = (run: SupervisableRun): string =>
+  run.fullCourse ? 'full' : run.module === null ? 'none' : String(run.module)
+
 /** What the read-only header shows of the class supervised. */
 export interface SupervisedClass {
   teacherName: string
@@ -74,6 +78,8 @@ export function SupervisionForm({
   const router = useRouter()
   const [draft, setDraft] = useState<SupervisionDraft>(initial)
   const [runQuery, setRunQuery] = useState('')
+  const [runTeacher, setRunTeacher] = useState('')
+  const [runModule, setRunModule] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<SupervisionErrorKey | null>(null)
   const [saved, setSaved] = useState(false)
@@ -97,13 +103,39 @@ export function SupervisionForm({
       .filter(Boolean)
       .join(' · ')
 
+  // The teachers and modules of the assigned runs, for the two pickers above the list.
+  const teacherOptions = useMemo(
+    () =>
+      [...new Map(runs.map((run) => [run.teacherId, run.teacherName])).entries()].sort((a, b) =>
+        a[1].localeCompare(b[1], 'es'),
+      ),
+    [runs],
+  )
+  const moduleOptions = useMemo(
+    () =>
+      [...new Set(runs.map(runModuleKey))].sort((a, b) => {
+        const order = (key: string) => (key === 'full' ? 1000 : key === 'none' ? 1001 : Number(key))
+        return order(a) - order(b)
+      }),
+    [runs],
+  )
+  const moduleOptionLabel = (key: string) =>
+    key === 'full'
+      ? t('supervision.full_course')
+      : key === 'none'
+        ? t('supervision.no_module')
+        : t('supervision.module_n', { n: Number(key) })
+
   const visibleRuns = useMemo(() => {
     const query = runQuery.trim().toLocaleLowerCase()
-    if (!query) return runs
-    return runs.filter((run) =>
-      [run.teacherName, run.courseName, run.classGroupCode].some((text) => text.toLocaleLowerCase().includes(query)),
+    return runs.filter(
+      (run) =>
+        (!runTeacher || run.teacherId === runTeacher) &&
+        (!runModule || runModuleKey(run) === runModule) &&
+        (!query ||
+          [run.teacherName, run.courseName, run.classGroupCode].some((text) => text.toLocaleLowerCase().includes(query))),
     )
-  }, [runs, runQuery])
+  }, [runs, runQuery, runTeacher, runModule])
   const picked = runs.find((run) => run.classGroupModuleId === draft.classGroupModuleId) ?? supervisedClass ?? null
 
   async function submit() {
@@ -185,16 +217,48 @@ export function SupervisionForm({
               <RequiredMark label={t('common.required')} />
               <HelpHint what={t('help.supervision_run_what')} how={t('help.supervision_run_how')} />
             </span>
-            <input
-              type="search"
-              value={runQuery}
-              onChange={(event) => setRunQuery(event.target.value)}
-              placeholder={t('supervision.run_search_placeholder')}
-              aria-label={t('supervision.run_search_placeholder')}
-              className={inputClass}
-            />
+            {runs.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr]">
+                <select
+                  value={runTeacher}
+                  onChange={(event) => setRunTeacher(event.target.value)}
+                  aria-label={t('supervision.filter_teacher')}
+                  className={inputClass}
+                >
+                  <option value="">{t('supervision.all_teachers')}</option>
+                  {teacherOptions.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={runModule}
+                  onChange={(event) => setRunModule(event.target.value)}
+                  aria-label={t('supervision.filter_module')}
+                  className={inputClass}
+                >
+                  <option value="">{t('supervision.all_modules')}</option>
+                  {moduleOptions.map((key) => (
+                    <option key={key} value={key}>
+                      {moduleOptionLabel(key)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="search"
+                  value={runQuery}
+                  onChange={(event) => setRunQuery(event.target.value)}
+                  placeholder={t('supervision.run_search_placeholder')}
+                  aria-label={t('supervision.run_search_placeholder')}
+                  className={inputClass}
+                />
+              </div>
+            )}
             {runs.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('supervision.no_runs')}</p>
+            ) : visibleRuns.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('supervision.no_runs_match')}</p>
             ) : (
               <select
                 value={draft.classGroupModuleId ?? ''}

@@ -90,6 +90,8 @@ export async function listSupervisors(): Promise<SupervisorOption[] | null> {
 export function listSupervisionAssignments(query: AssignmentQuery): Promise<AssignableRunPage | null> {
   const params = new URLSearchParams({ page: String(query.page) })
   if (query.periodId) params.set('periodId', query.periodId)
+  if (query.teacherId) params.set('teacherId', query.teacherId)
+  if (query.block) params.set('block', query.block)
   if (query.supervisorUserId) params.set('supervisorUserId', query.supervisorUserId)
   if (query.unassigned) params.set('unassigned', 'true')
   return read<AssignableRunPage>(`/api/v1/supervision/assignments?${params.toString()}`)
