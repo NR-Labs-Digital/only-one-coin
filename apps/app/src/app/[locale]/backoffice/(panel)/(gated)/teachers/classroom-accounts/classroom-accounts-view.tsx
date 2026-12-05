@@ -116,12 +116,12 @@ export function ClassroomAccountsView({ list, canManage }: { list: ClassroomAcco
 
       <div
         role="note"
-        className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        className="flex items-start gap-3 rounded-lg border border-line border-l-4 border-l-amber-400 bg-white px-4 py-3 text-sm"
       >
-        <BoIcon name="alert" size={18} className="mt-0.5 shrink-0" />
-        <div className="flex flex-col gap-1">
-          <p className="font-semibold">{t('classroom_accounts.responsibility_title')}</p>
-          <p>{t('classroom_accounts.responsibility_body')}</p>
+        <BoIcon name="shield" size={18} className="mt-0.5 shrink-0 text-amber-600" />
+        <div className="flex max-w-prose flex-col gap-1">
+          <p className="font-semibold text-ink">{t('classroom_accounts.responsibility_title')}</p>
+          <p className="leading-relaxed text-muted-foreground">{t('classroom_accounts.responsibility_body')}</p>
         </div>
       </div>
 
@@ -267,24 +267,28 @@ export function ClassroomAccountsView({ list, canManage }: { list: ClassroomAcco
       )}
 
       <Dialog open={revealed !== null} onOpenChange={(open) => !open && setRevealed(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('classroom_accounts.reveal_title')}</DialogTitle>
+        <DialogContent closeLabel={t('classroom_accounts.close')} className="bg-white">
+          <DialogHeader className="gap-1 border-b border-line p-5 pr-14">
+            <DialogTitle className="text-base font-semibold text-ink">
+              {t('classroom_accounts.reveal_title')}
+            </DialogTitle>
             <DialogDescription>{t('classroom_accounts.audit_note')}</DialogDescription>
           </DialogHeader>
-          {revealed && <ClassroomCredentialsCard credentials={revealed} audience="staff" />}
+          <div className="p-5">
+            {revealed && <ClassroomCredentialsCard credentials={revealed} audience="staff" />}
+          </div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={retiring !== null} onOpenChange={(open) => !open && setRetiring(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('classroom_accounts.retire_title')}</DialogTitle>
+        <DialogContent closeLabel={t('classroom_accounts.close')} className="bg-white">
+          <DialogHeader className="gap-1 border-b border-line p-5 pr-14">
+            <DialogTitle className="text-base font-semibold text-ink">{t('classroom_accounts.retire_title')}</DialogTitle>
             <DialogDescription>
               {retiring ? t('classroom_accounts.retire_body', { email: retiring.email }) : ''}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 p-5">
             <button type="button" onClick={() => setRetiring(null)} className={secondaryClass}>
               {t('classroom_accounts.cancel')}
             </button>

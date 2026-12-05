@@ -16,7 +16,7 @@ import {
 export type FeatureFlagState = Readonly<Record<FeatureFlagKey, boolean>>
 
 /**
- * The two ways *we* see what is off for everybody else.
+ * The ways a request sees what is off for everybody else.
  *
  * - `preview` — the internal-unlock cookie (`preview.ts`). Every flag, every
  *   surface: it is the only way into the student portal, where nobody of ours
@@ -25,8 +25,16 @@ export type FeatureFlagState = Readonly<Record<FeatureFlagKey, boolean>>
  *   same rule that opens Funcionalidades). Staff surfaces only: the panel and
  *   the docente portal, where that session exists. The student portal runs on
  *   a student's session and keeps answering to the cookie alone.
+ * - `demo` — the account of a live demo access (OOC-221, the owners' demo
+ *   accounts for clients): the portals it runs on, docente and student, show
+ *   every section, so a demonstration is the whole product. Never the
+ *   backoffice, and never marked as "off for the others" — the client is
+ *   looking at it.
  */
-export type FlagUnlock = 'preview' | 'owner'
+export type FlagUnlock = 'preview' | 'owner' | 'demo'
+
+/** The surfaces a demo account browses (OOC-221). */
+const DEMO_SURFACES: ReadonlySet<FeatureSurface> = new Set(['teacher', 'portal'])
 
 /** The surfaces a staff session browses — the ones the owner unlock covers. */
 const STAFF_SURFACES: ReadonlySet<FeatureSurface> = new Set(['backoffice', 'teacher'])
@@ -43,15 +51,18 @@ export function surfaceOf(key: FeatureFlagKey): FeatureSurface {
 export function unlocks(unlock: FlagUnlock | null, key: FeatureFlagKey): boolean {
   if (unlock === 'preview') return true
   if (unlock === 'owner') return isStaffSurface(surfaceOf(key))
+  if (unlock === 'demo') return DEMO_SURFACES.has(surfaceOf(key))
   return false
 }
 
 /**
  * Which unlock this request carries, for a screen of `surface`.
  *
- * The cookie wins when both are there — it unlocks more. The session is read
- * only for a staff surface, so a portal page never pays a `/me` round trip,
- * and a reader that fails or finds nobody is "not an owner", never an error:
+ * The cookie wins when both are there — it unlocks more. The staff session is
+ * read only for a staff surface; on the student portal the only question is
+ * whether the account is a demo's, answered by the same `/portal/me` every
+ * portal page already makes (OOC-221). A reader that fails or finds nobody is
+ * "no unlock", never an error:
  * the resolver runs on pages with no session at all (the invite, the docente
  * login) and must not take them down (`apps/app/CLAUDE.md`, 09/09/2026).
  */
@@ -60,23 +71,31 @@ export async function resolveUnlock({
   preview,
   readViewerEmail,
   isOwnerEmail,
+  readViewerIsDemo,
 }: {
   surface: FeatureSurface
   preview: boolean
   readViewerEmail: () => Promise<string | null>
   isOwnerEmail: (email: string) => boolean
+  /**
+   * Whether the session on this surface is a live demo's (OOC-221) — the
+   * staff one on the docente portal, the student one on the portal. Read
+   * only on a surface a demo browses, and only after the owner check.
+   */
+  readViewerIsDemo?: () => Promise<boolean>
 }): Promise<FlagUnlock | null> {
   if (preview) return 'preview'
-  if (!isStaffSurface(surface)) return null
 
-  let email: string | null
   try {
-    email = await readViewerEmail()
+    if (isStaffSurface(surface)) {
+      const email = await readViewerEmail()
+      if (email !== null && isOwnerEmail(email)) return 'owner'
+    }
+    if (DEMO_SURFACES.has(surface) && readViewerIsDemo && (await readViewerIsDemo())) return 'demo'
   } catch (error) {
     console.warn('[feature-flags] could not read the session; resolving as anybody else.', error)
-    return null
   }
-  return email !== null && isOwnerEmail(email) ? 'owner' : null
+  return null
 }
 
 export interface FlagInputs {
@@ -172,6 +191,8 @@ export function resolveFlags(inputs: FlagInputs, unlock: FlagUnlock | null): Fea
  * find it" starts.
  */
 export function isHiddenFromEverybody(view: FeatureFlagView, key: FeatureFlagKey): boolean {
+  // A demo account sees the product as it will be, with no "unreleased" marks (OOC-221).
+  if (view.unlock === 'demo') return false
   return view.flags[key] && !view.everybody[key]
 }
 

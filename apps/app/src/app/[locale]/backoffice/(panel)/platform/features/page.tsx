@@ -100,6 +100,7 @@ export default async function FeatureFlagsPage({
   })
 
   return (
-    <FeaturesView rows={rows} appEnv={featureEnv.APP_ENV} unlock={view.unlock} />
+    // A demo unlock never reaches the backoffice (OOC-221): it is a portal's.
+    <FeaturesView rows={rows} appEnv={featureEnv.APP_ENV} unlock={view.unlock === 'demo' ? null : view.unlock} />
   )
 }

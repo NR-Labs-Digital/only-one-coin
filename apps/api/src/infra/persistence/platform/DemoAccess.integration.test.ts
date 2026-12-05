@@ -1,11 +1,13 @@
 import * as schema from "@ooc/db";
-import { academicPeriods, classGroups, courses, enrollments, planPrices, plans, students, teachers } from "@ooc/db";
+import { academicPeriods, classGroups, classroomAccounts, courses, enrollments, planPrices, plans, students, teachers } from "@ooc/db";
 import { DemoCourseUnavailableError } from "@ooc/domain";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/infra/db/client.js";
+import { AesGcmCredentialCipher } from "@/infra/crypto/AesGcmCredentialCipher.js";
+import { ListClassroomAccountsQuery } from "@/infra/persistence/teacher/ListClassroomAccountsQuery.js";
 import { ClassGroupRosterQuery } from "@/infra/persistence/catalog/ClassGroupRosterQuery.js";
 import { GetPublicCatalogQuery } from "@/infra/persistence/catalog/GetPublicCatalogQuery.js";
 import { ListClassGroupsQuery } from "@/infra/persistence/catalog/ListClassGroupsQuery.js";
@@ -29,6 +31,7 @@ if (!DATABASE_URL) {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
+const CIPHER = new AesGcmCredentialCipher("d".repeat(40));
 const OWNER = "usr_demo_access_integration";
 const PERIOD = "018f2b5c-5900-7000-8000-00000000d001";
 const COURSE = "018f2b5c-5900-7000-8000-00000000d002";
@@ -95,7 +98,7 @@ describe("demo accesses", () => {
   it("a student's kit is a confirmed seat in a demo class group in progress, with no payment", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const repo = new DrizzleDemoAccessRepository(tx);
+      const repo = new DrizzleDemoAccessRepository(tx, CIPHER);
       const kit = await repo.createStudentKit({ ...KIT, email: "rick.demo.ooc@gmail.com" });
 
       const [group] = await tx.select().from(classGroups).where(eq(classGroups.id, kit.classGroupId));
@@ -118,7 +121,7 @@ describe("demo accesses", () => {
   it("no staff list sees it, and nothing sells it", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const repo = new DrizzleDemoAccessRepository(tx);
+      const repo = new DrizzleDemoAccessRepository(tx, CIPHER);
       const kit = await repo.createStudentKit({ ...KIT, email: "rick.demo.ooc@gmail.com" });
 
       const directory = await new ListStudentsQuery(tx).directory({ status: "all" } as never);
@@ -139,11 +142,19 @@ describe("demo accesses", () => {
   it("a teacher's kit runs the demo class group with a fictitious roster nobody can e-mail", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const repo = new DrizzleDemoAccessRepository(tx);
+      const repo = new DrizzleDemoAccessRepository(tx, CIPHER);
       const kit = await repo.createTeacherKit({ ...KIT, email: "rick@onlyonecoin.edu.pe" });
 
       const [teacher] = await tx.select().from(teachers).where(eq(teachers.id, kit.ownerId));
       expect(teacher).toMatchObject({ isDemo: true, status: "active", nationalId: null });
+
+      // A fictional Classroom login on the file (OOC-221), sealed, that the team's list leaves out.
+      const [account] = await tx.select().from(classroomAccounts).where(eq(classroomAccounts.id, teacher!.classroomAccountId!));
+      expect(account).toMatchObject({ isDemo: true, deletedAt: null });
+      expect(account!.email).toMatch(/@demo\.invalid$/);
+      expect(CIPHER.open(account!.passwordCiphertext)).toMatch(/^Demo-/);
+      const accounts = await new ListClassroomAccountsQuery(tx, { get: async () => ({ classroomAccountMaxTeachers: 12 }) } as never).run();
+      expect(accounts.items.map((row) => row.id)).not.toContain(account!.id);
 
       const roster = await tx
         .select({ email: students.email, isDemo: students.isDemo })
@@ -171,7 +182,7 @@ describe("demo accesses", () => {
   it("refuses a course with no one-off plan priced", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const repo = new DrizzleDemoAccessRepository(tx);
+      const repo = new DrizzleDemoAccessRepository(tx, CIPHER);
       await expect(repo.createStudentKit({ ...KIT, courseId: MONTHLY_COURSE, email: "rick.demo.ooc@gmail.com" })).rejects.toBeInstanceOf(
         DemoCourseUnavailableError,
       );
@@ -184,7 +195,7 @@ describe("demo accesses", () => {
   it("revoking closes the account, the invite and the class group, once", async () => {
     await inRolledBackTransaction(async (tx) => {
       await seed(tx);
-      const repo = new DrizzleDemoAccessRepository(tx);
+      const repo = new DrizzleDemoAccessRepository(tx, CIPHER);
       const kit = await repo.createTeacherKit({ ...KIT, email: "rick@onlyonecoin.edu.pe" });
       await tx.execute(sql`
         insert into "staff_invites" ("email", "first_name", "last_name", "role", "token", "invited_by", "teacher_id", "expires_at")
@@ -198,6 +209,8 @@ describe("demo accesses", () => {
       expect(group!.deletedAt).not.toBeNull();
       const [teacher] = await tx.select().from(teachers).where(eq(teachers.id, kit.ownerId));
       expect(teacher!.status).toBe("inactive");
+      const [account] = await tx.select().from(classroomAccounts).where(eq(classroomAccounts.id, teacher!.classroomAccountId!));
+      expect(account!.deletedAt).not.toBeNull();
       const invite = await tx.execute(sql`select "status" from "staff_invites" where "teacher_id" = ${kit.ownerId}`);
       expect(invite.rows[0]).toEqual({ status: "cancelled" });
       // The address is free again for a real account.

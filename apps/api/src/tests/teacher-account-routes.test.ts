@@ -44,6 +44,7 @@ function signIn(role: Role): void {
   const user: AuthenticatedUser = { id: "usr_79", email: "ana@example.com", name: "Ana Quispe", role, twoFactorEnabled: true };
   vi.spyOn(container.identity.currentSession, "resolve").mockResolvedValue(user);
   vi.spyOn(container.identity.userPreferenceRepository, "findPreferredLocale").mockResolvedValue(null);
+  vi.spyOn(container.useCases.platform.demo.repository, "isDemoAccount").mockResolvedValue(false);
 }
 
 function teacherFile(): Teacher {
@@ -295,7 +296,18 @@ describe("teacher onboarding over HTTP (OOC-103)", () => {
 
     const response = await app.inject({ method: "GET", url: "/api/v1/me", cookies });
 
-    expect(response.json()).toMatchObject({ teacherId: TEACHER_ID, teacherOnboardingPending: true });
+    expect(response.json()).toMatchObject({ teacherId: TEACHER_ID, teacherOnboardingPending: true, isDemo: false });
+  });
+
+  it("tells /me a live demo's teacher account is a demo (OOC-221)", async () => {
+    signIn("teacher");
+    vi.spyOn(container.repositories.teacher, "findByUserId").mockResolvedValue(pendingFile());
+    const demo = vi.spyOn(container.useCases.platform.demo.repository, "isDemoAccount").mockResolvedValue(true);
+
+    const response = await app.inject({ method: "GET", url: "/api/v1/me", cookies });
+
+    expect(response.json()).toMatchObject({ isDemo: true });
+    expect(demo).toHaveBeenCalledWith("usr_79");
   });
 
   it("completes the file linked to the session, never an id from the client", async () => {

@@ -540,6 +540,8 @@ export const classroomAccounts = pgTable(
     passwordCiphertext: text("password_ciphertext").notNull(),
     passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }).notNull().defaultNow(),
     releasedAt: timestamp("released_at", { withTimezone: true }),
+    // The fictional login a demo teacher kit carries (OOC-221): hidden from every staff list, like the rest of a demo.
+    isDemo: boolean("is_demo").notNull().default(false),
     ...softDeletable(),
   },
   (table) => [

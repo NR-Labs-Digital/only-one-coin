@@ -1,6 +1,6 @@
 import { classroomAccounts, teachers } from "@ooc/db";
 import type { IPlatformSettingsRepository } from "@ooc/domain";
-import { asc, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/infra/db/client.js";
 
 export interface ClassroomAccountRow {
@@ -49,7 +49,8 @@ export class ListClassroomAccountsQuery {
           ), '[]'::json)`,
         })
         .from(classroomAccounts)
-        .where(isNull(classroomAccounts.deletedAt))
+        // A demo kit's fictional login is not the team's (OOC-221).
+        .where(and(isNull(classroomAccounts.deletedAt), eq(classroomAccounts.isDemo, false)))
         .orderBy(asc(sql`lower(${classroomAccounts.email})`)),
       this.settings.get(),
     ]);

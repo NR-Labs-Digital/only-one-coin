@@ -1,5 +1,5 @@
 {
-  "id": "c981dac3-3a2b-4b96-8bdd-0acff304241d",
+  "id": "fb38c2bb-e166-46dd-a5eb-f31585c21161",
   "prevId": "09b3b2e2-d380-4077-940f-19a46195ac14",
   "version": "7",
   "dialect": "postgresql",
@@ -1093,6 +1093,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_demo": {
+          "name": "is_demo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -5905,27 +5912,6 @@
           "notNull": true,
           "default": 80
         },
-        "student_survey_enabled": {
-          "name": "student_survey_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "student_survey_days_before_end": {
-          "name": "student_survey_days_before_end",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 4
-        },
-        "student_survey_open_hours": {
-          "name": "student_survey_open_hours",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 48
-        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -6072,14 +6058,6 @@
         "platform_settings_supervision_institutional_percent_check": {
           "name": "platform_settings_supervision_institutional_percent_check",
           "value": "\"platform_settings\".\"supervision_institutional_percent\" between 1 and 100"
-        },
-        "platform_settings_student_survey_days_before_end_check": {
-          "name": "platform_settings_student_survey_days_before_end_check",
-          "value": "\"platform_settings\".\"student_survey_days_before_end\" between 0 and 30"
-        },
-        "platform_settings_student_survey_open_hours_check": {
-          "name": "platform_settings_student_survey_open_hours_check",
-          "value": "\"platform_settings\".\"student_survey_open_hours\" between 1 and 336"
         },
         "platform_settings_risk_points_order_check": {
           "name": "platform_settings_risk_points_order_check",
@@ -7867,302 +7845,6 @@
         "staff_profiles_role_key_check": {
           "name": "staff_profiles_role_key_check",
           "value": "\"staff_profiles\".\"role_key\" is null or \"staff_profiles\".\"role_key\" in ('master', 'admin', 'analyst', 'enrollment_supervisor', 'academic_supervisor', 'academic_assistant', 'teacher', 'sales', 'support', 'billing')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.student_survey_forms": {
-      "name": "student_survey_forms",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "version": {
-          "name": "version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "groups": {
-          "name": "groups",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "student_survey_forms_version_unique": {
-          "name": "student_survey_forms_version_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "version"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.student_survey_responses": {
-      "name": "student_survey_responses",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "form_id": {
-          "name": "form_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enrollment_id": {
-          "name": "enrollment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "class_group_module_id": {
-          "name": "class_group_module_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "teacher_id": {
-          "name": "teacher_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "module": {
-          "name": "module",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "full_course": {
-          "name": "full_course",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "module_ends_on": {
-          "name": "module_ends_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "respondent": {
-          "name": "respondent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "comment": {
-          "name": "comment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "student_survey_responses_window_uidx": {
-          "name": "student_survey_responses_window_uidx",
-          "columns": [
-            {
-              "expression": "enrollment_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "class_group_module_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "module_ends_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "student_survey_responses_ends_on_idx": {
-          "name": "student_survey_responses_ends_on_idx",
-          "columns": [
-            {
-              "expression": "module_ends_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "student_survey_responses_form_id_student_survey_forms_id_fk": {
-          "name": "student_survey_responses_form_id_student_survey_forms_id_fk",
-          "tableFrom": "student_survey_responses",
-          "tableTo": "student_survey_forms",
-          "columnsFrom": [
-            "form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "student_survey_responses_enrollment_id_enrollments_id_fk": {
-          "name": "student_survey_responses_enrollment_id_enrollments_id_fk",
-          "tableFrom": "student_survey_responses",
-          "tableTo": "enrollments",
-          "columnsFrom": [
-            "enrollment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "student_survey_responses_teacher_id_teachers_id_fk": {
-          "name": "student_survey_responses_teacher_id_teachers_id_fk",
-          "tableFrom": "student_survey_responses",
-          "tableTo": "teachers",
-          "columnsFrom": [
-            "teacher_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "student_survey_responses_class_group_module_fk": {
-          "name": "student_survey_responses_class_group_module_fk",
-          "tableFrom": "student_survey_responses",
-          "tableTo": "class_group_modules",
-          "columnsFrom": [
-            "class_group_module_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "student_survey_responses_respondent_check": {
-          "name": "student_survey_responses_respondent_check",
-          "value": "\"student_survey_responses\".\"respondent\" in ('student', 'guardian')"
-        },
-        "student_survey_responses_comment_check": {
-          "name": "student_survey_responses_comment_check",
-          "value": "\"student_survey_responses\".\"comment\" is null or length(\"student_survey_responses\".\"comment\") between 1 and 2000"
-        },
-        "student_survey_responses_module_check": {
-          "name": "student_survey_responses_module_check",
-          "value": "\"student_survey_responses\".\"module\" is null or \"student_survey_responses\".\"module\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.student_survey_scores": {
-      "name": "student_survey_scores",
-      "schema": "",
-      "columns": {
-        "response_id": {
-          "name": "response_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "item_key": {
-          "name": "item_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "score": {
-          "name": "score",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "student_survey_scores_response_fk": {
-          "name": "student_survey_scores_response_fk",
-          "tableFrom": "student_survey_scores",
-          "tableTo": "student_survey_responses",
-          "columnsFrom": [
-            "response_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "student_survey_scores_response_id_item_key_pk": {
-          "name": "student_survey_scores_response_id_item_key_pk",
-          "columns": [
-            "response_id",
-            "item_key"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "student_survey_scores_score_check": {
-          "name": "student_survey_scores_score_check",
-          "value": "\"student_survey_scores\".\"score\" between 1 and 5"
         }
       },
       "isRLSEnabled": false

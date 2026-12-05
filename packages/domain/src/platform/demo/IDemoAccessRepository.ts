@@ -41,5 +41,11 @@ export interface IDemoAccessRepository {
    */
   revoke(id: string, actorId: string, at: Date): Promise<RevokedDemoAccess | null>;
   list(): Promise<DemoAccessView[]>;
+  /**
+   * Whether this account is a live demo's (OOC-221): a demo access, not
+   * revoked, whose student or teacher file the account is. The portals then
+   * show everything a flag still hides from everybody else.
+   */
+  isDemoAccount(userId: string): Promise<boolean>;
   courseOptions(): Promise<DemoCourseOption[]>;
 }

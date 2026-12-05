@@ -1242,7 +1242,7 @@ function buildContainer(): AppContainer {
     issueAccess: new IssuePortalAccessUseCase(portalAccessRepository, portalLinkBuilder, auditLogRepository),
   };
 
-  const demoAccessRepository = new DrizzleDemoAccessRepository(db);
+  const demoAccessRepository = new DrizzleDemoAccessRepository(db, credentialCipher);
   const demo = {
     repository: demoAccessRepository,
     create: new CreateDemoAccessUseCase(demoAccessRepository, portal.issueAccess, createInvite, auditLogRepository),
