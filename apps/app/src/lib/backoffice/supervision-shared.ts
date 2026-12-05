@@ -113,13 +113,18 @@ export interface AssignableRunPage {
   total: number
   page: number
   pageSize: number
+  /** The supervision blocks (`HH:MM`), the options of the *Horario* filter. */
+  blocks: string[]
 }
 
 export interface AssignmentQuery {
   page: number
   periodId?: string
+  teacherId?: string
   supervisorUserId?: string
   unassigned?: boolean
+  /** A supervision block, `HH:MM`: the runs with a slot in it, by the agenda's rule. */
+  block?: string
 }
 
 export interface SupervisorPickerOption {

@@ -42,6 +42,11 @@ const ListQuerySchema = z.object({
     .enum(["true", "false"])
     .optional()
     .transform((value) => (value === undefined ? undefined : value === "true")),
+  /** A supervision block, `HH:MM`: the runs with a slot in it, by the agenda's rule. */
+  block: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .optional(),
 });
 
 const ChangeBodySchema = z
@@ -73,13 +78,22 @@ export const listSupervisionAssignmentsRoute = RouteBuilder.get("/supervision/as
     tags: ["Supervision"],
     summary: "Assignable module runs with their supervisors",
     description:
-      "Runs alive in a class group that is not closed, retired, erased or demo — newest period first, then code and module. `unassigned=true` keeps the runs nobody supervises.",
+      "Runs alive in a class group that is not closed, retired, erased or demo — newest period first, then code and module. `unassigned=true` keeps the runs nobody supervises; `block` keeps the runs with a slot in that supervision block (the agenda's rule) — a block not configured matches nothing. `blocks` are the configured blocks, for the filter.",
   })
   .can("supervision.assign")
   .query(ListQuerySchema)
-  .response(200, z.object({ items: z.array(AssignableRunSchema), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }))
+  .response(
+    200,
+    z.object({
+      items: z.array(AssignableRunSchema),
+      total: z.number().int(),
+      page: z.number().int(),
+      pageSize: z.number().int(),
+      blocks: z.array(z.string()),
+    }),
+  )
   .handler(async (request, reply) => {
-    const { page, periodId, teacherId, supervisorUserId, unassigned } = request.query;
+    const { page, periodId, teacherId, supervisorUserId, unassigned, block } = request.query;
     const result = await container.useCases.supervision.assignments.runs.run({
       page,
       pageSize: PAGE_SIZE,
@@ -87,6 +101,7 @@ export const listSupervisionAssignmentsRoute = RouteBuilder.get("/supervision/as
       ...(teacherId === undefined ? {} : { teacherId }),
       ...(supervisorUserId === undefined ? {} : { supervisorUserId }),
       ...(unassigned === undefined ? {} : { unassigned }),
+      ...(block === undefined ? {} : { block }),
     });
     reply.status(200).send({
       items: result.items.map((run) => ({
@@ -96,6 +111,7 @@ export const listSupervisionAssignmentsRoute = RouteBuilder.get("/supervision/as
       total: result.total,
       page,
       pageSize: PAGE_SIZE,
+      blocks: result.blocks,
     });
   });
 

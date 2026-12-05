@@ -9,6 +9,7 @@ import {
   supervisorPickerOptions,
   type AssignableRun,
   type AssignableRunPage,
+  type SupervisionTeacher,
   type SupervisorOption,
 } from '@/lib/backoffice/supervision-shared'
 import type { SupervisionErrorKey } from '@/lib/backoffice/supervision-form'
@@ -27,6 +28,9 @@ const pageLinkClass =
 
 interface Filters {
   periodId: string
+  teacherId: string
+  /** A supervision block, `HH:MM`. */
+  block: string
   supervisorUserId: string
   unassigned: boolean
 }
@@ -39,6 +43,7 @@ export function AssignmentBoard({
   board,
   supervisors,
   periods,
+  teachers,
   filters,
   currentUserId,
 }: {
@@ -46,6 +51,8 @@ export function AssignmentBoard({
   supervisors: SupervisorOption[]
   /** Empty when the cargo cannot read the catalog: the period filter is left out. */
   periods: { id: string; name: string }[]
+  /** Empty when the cargo cannot read the teacher list: the teacher filter is left out. */
+  teachers: SupervisionTeacher[]
   filters: Filters
   currentUserId: string
 }) {
@@ -67,6 +74,8 @@ export function AssignmentBoard({
       const merged = { ...filters, ...next }
       const params = new URLSearchParams()
       if (merged.periodId) params.set('period', merged.periodId)
+      if (merged.teacherId) params.set('teacher', merged.teacherId)
+      if (merged.block) params.set('block', merged.block)
       if (merged.supervisorUserId) params.set('supervisor', merged.supervisorUserId)
       if (merged.unassigned) params.set('unassigned', '1')
       if (next.page && next.page > 1) params.set('page', String(next.page))
@@ -132,6 +141,44 @@ export function AssignmentBoard({
               ))}
             </select>
           </label>
+        )}
+        {teachers.length > 0 && (
+          <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
+            {t('supervision.assign.filter_teacher')}
+            <select
+              className={inputClass}
+              value={filters.teacherId}
+              onChange={(event) => router.push(hrefOf({ teacherId: event.target.value }))}
+            >
+              <option value="">{t('supervision.assign.all_teachers')}</option>
+              {teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {board.blocks.length > 0 && (
+          <div className="flex flex-col gap-1 text-sm font-semibold text-ink">
+            <span className="flex items-center gap-1.5">
+              <label htmlFor="assign-block">{t('supervision.assign.filter_block')}</label>
+              <HelpHint what={t('help.supervision_assign_block_what')} how={t('help.supervision_assign_block_how')} />
+            </span>
+            <select
+              id="assign-block"
+              className={inputClass}
+              value={filters.block}
+              onChange={(event) => router.push(hrefOf({ block: event.target.value }))}
+            >
+              <option value="">{t('supervision.assign.all_blocks')}</option>
+              {board.blocks.map((time) => (
+                <option key={time} value={time}>
+                  {t('supervision.assign.block_option', { time })}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
           {t('supervision.assign.filter_supervisor')}

@@ -29,7 +29,7 @@ import {
   type SupervisionForm,
   type SupervisionRecord,
 } from "@ooc/domain";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * The class supervision form (OOC-168) in the domain: what a filled-in form
@@ -450,7 +450,7 @@ describe("supervision assignments (OOC-169)", () => {
         ],
       }),
     ];
-    const result = await new ListAssignableRunsUseCase(repo, canSupervise).run({ page: 1, pageSize: 50 });
+    const result = await new ListAssignableRunsUseCase(repo, canSupervise, async () => []).run({ page: 1, pageSize: 50 });
     expect(result.items[0]!.supervisors.map((s) => [s.userId, s.eligible])).toEqual([
       ["maria", true],
       ["bea", false],
@@ -464,8 +464,40 @@ describe("supervision assignments (OOC-169)", () => {
         supervisors: [{ userId: "lia", name: "Lía", role: "academic_supervisor", profileId: null, active: false, eligible: true }],
       }),
     ];
-    const result = await new ListAssignableRunsUseCase(repo, canSupervise).run({ page: 1, pageSize: 50 });
+    const result = await new ListAssignableRunsUseCase(repo, canSupervise, async () => []).run({ page: 1, pageSize: 50 });
     expect(result.items[0]!.supervisors[0]!.eligible).toBe(false);
+  });
+});
+
+describe("the assignment board's block filter", () => {
+  const BLOCKS = ["07:00", "09:30", "19:00"];
+
+  it("hands the repository the block's window and answers the blocks", async () => {
+    const assignableRuns = vi.fn().mockResolvedValue({ items: [], total: 0 });
+    const repo = { assignableRuns } as unknown as ISupervisionAssignmentRepository;
+    const result = await new ListAssignableRunsUseCase(repo, () => true, async () => BLOCKS).run({
+      page: 1,
+      pageSize: 50,
+      block: "09:30",
+    });
+    expect(assignableRuns).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 50,
+      block: { minutes: 570, twiceAfter: 420 + 570, twiceAtMost: 570 + 1140 },
+    });
+    expect(result.blocks).toEqual(BLOCKS);
+  });
+
+  it("matches nothing for a block that is not configured, without asking the repository", async () => {
+    const assignableRuns = vi.fn();
+    const repo = { assignableRuns } as unknown as ISupervisionAssignmentRepository;
+    const result = await new ListAssignableRunsUseCase(repo, () => true, async () => BLOCKS).run({
+      page: 1,
+      pageSize: 50,
+      block: "10:00",
+    });
+    expect(result).toEqual({ items: [], total: 0, blocks: BLOCKS });
+    expect(assignableRuns).not.toHaveBeenCalled();
   });
 });
 

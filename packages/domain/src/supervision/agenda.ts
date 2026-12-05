@@ -40,6 +40,49 @@ export function blocksOfSlot(blocks: string[], slot: WeeklySlot): string[] {
   return [sorted[nearest]!, ...sorted.slice(nearest + 1).filter((block) => minutesOf(block) < end)];
 }
 
+/**
+ * A block as a condition on a slot's minutes, for a filter that runs in SQL
+ * (the assignment board's *Horario*): a slot occupies the block exactly when
+ * `blocksOfSlot` would put it there. Bounds are doubled minutes, so a midpoint
+ * between two blocks stays an integer.
+ *
+ * The slot occupies it when its start is nearest this block —
+ * `twiceAfter < 2·start <= twiceAtMost` (a tie goes to the earlier block) —
+ * or when its start is nearest an earlier block (`2·start <= twiceAfter`) and
+ * the block starts before the slot ends (`minutes < end`). Null bounds are
+ * open: the first block has no lower one, the last no upper one.
+ */
+export interface BlockWindow {
+  minutes: number;
+  twiceAfter: number | null;
+  twiceAtMost: number | null;
+}
+
+/** The window of `block`, or null when it is not one of the blocks. */
+export function blockWindow(blocks: string[], block: string): BlockWindow | null {
+  if (!/^\d{2}:\d{2}$/.test(block)) return null;
+  const sorted = [...new Set(blocks)].map(minutesOf).sort((a, b) => a - b);
+  const minutes = minutesOf(block);
+  const index = sorted.indexOf(minutes);
+  if (index === -1) return null;
+  const previous = sorted[index - 1];
+  const next = sorted[index + 1];
+  return {
+    minutes,
+    twiceAfter: previous === undefined ? null : previous + minutes,
+    twiceAtMost: next === undefined ? null : minutes + next,
+  };
+}
+
+/** Whether the slot occupies the block of `window` — `blocksOfSlot`, read from the window. */
+export function slotInBlockWindow(window: BlockWindow, slot: WeeklySlot): boolean {
+  const twiceStart = minutesOf(slot.startTime) * 2;
+  const afterLower = window.twiceAfter === null || twiceStart > window.twiceAfter;
+  const atMostUpper = window.twiceAtMost === null || twiceStart <= window.twiceAtMost;
+  if (afterLower) return atMostUpper;
+  return window.minutes < minutesOf(slot.endTime);
+}
+
 /** An assigned run as the agenda reads it: one per run and supervisor. */
 export interface AgendaRun {
   classGroupModuleId: string;

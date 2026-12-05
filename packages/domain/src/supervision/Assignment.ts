@@ -1,3 +1,4 @@
+import type { BlockWindow } from "./agenda.js";
 import type { ClassGroupStatus } from "../catalog/ClassGroup.js";
 import type { WeeklySlot } from "../catalog/classGroupTeaching.js";
 import type { Role } from "../identity/Role.js";
@@ -58,6 +59,8 @@ export interface AssignableRunFilter {
   supervisorUserId?: string;
   /** Only the runs with no live assignment at all. */
   unassigned?: boolean;
+  /** Only the runs with a slot in this supervision block — the agenda's rule (`blocksOfSlot`). */
+  block?: BlockWindow;
   page: number;
   pageSize: number;
 }

@@ -1,4 +1,4 @@
-import { blocksOfSlot, buildAgenda, hasClassOn, weekdayOf, type AgendaRun } from "@ooc/domain";
+import { blockWindow, blocksOfSlot, buildAgenda, slotInBlockWindow, hasClassOn, weekdayOf, type AgendaRun } from "@ooc/domain";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -135,5 +135,29 @@ describe("buildAgenda", () => {
     });
     expect(agenda.classrooms.map((entry) => entry.classGroupModuleId)).toEqual(["run-1"]);
     expect(agenda.blocks.every((block) => block.entries.length === 0)).toBe(true);
+  });
+});
+
+describe("blockWindow", () => {
+  it("is not a window for a block that is not configured or not HH:MM", () => {
+    expect(blockWindow(BLOCKS, "10:00")).toBeNull();
+    expect(blockWindow(BLOCKS, "9:30")).toBeNull();
+  });
+
+  it("puts a slot in a block exactly when blocksOfSlot does", () => {
+    const times: string[] = [];
+    for (let minutes = 6 * 60; minutes <= 23 * 60 + 30; minutes += 5) {
+      times.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
+    }
+    for (const startTime of times) {
+      for (const endTime of times.filter((time) => time > startTime).filter((_, i) => i % 6 === 0)) {
+        const occupied = blocksOfSlot(BLOCKS, slot(startTime, endTime));
+        for (const block of BLOCKS) {
+          expect(slotInBlockWindow(blockWindow(BLOCKS, block)!, slot(startTime, endTime)), `${startTime}-${endTime} ${block}`).toBe(
+            occupied.includes(block),
+          );
+        }
+      }
+    }
   });
 });

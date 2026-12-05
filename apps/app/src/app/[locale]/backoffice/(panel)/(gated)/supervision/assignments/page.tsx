@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { canAssignSupervision } from '@/lib/backoffice/permissions'
-import { listSupervisionAssignments, listSupervisors } from '@/lib/backoffice/supervision'
+import { listSupervisionAssignments, listSupervisionTeachers, listSupervisors } from '@/lib/backoffice/supervision'
 import { listCatalogPeriods } from '@/lib/backoffice/catalog'
 import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { HelpHint } from '@/components/backoffice/help-hint'
@@ -35,14 +35,18 @@ export default async function SupervisionAssignmentsPage({
   const query = await searchParams
   const page = Math.max(1, Number.parseInt(one(query.page) ?? '1', 10) || 1)
   const periodId = one(query.period) || undefined
+  const teacherId = one(query.teacher) || undefined
+  const block = one(query.block) || undefined
   const supervisorUserId = one(query.supervisor) || undefined
   const unassigned = one(query.unassigned) === '1'
 
-  const [board, supervisors, periods] = await Promise.all([
-    listSupervisionAssignments({ page, periodId, supervisorUserId, unassigned }),
+  const [board, supervisors, periods, teachers] = await Promise.all([
+    listSupervisionAssignments({ page, periodId, teacherId, block, supervisorUserId, unassigned }),
     listSupervisors(),
     // The period filter needs the catalog; a cargo without it gets the board without the filter.
     listCatalogPeriods(),
+    // The teacher list is `supervision.record_own`; a cargo without it gets the board without the filter.
+    listSupervisionTeachers(),
   ])
 
   return (
@@ -59,11 +63,18 @@ export default async function SupervisionAssignmentsPage({
       ) : (
         <AssignmentBoard
           // A new filter or page remounts the board: a selection never carries over runs no longer on screen.
-          key={`${periodId ?? ''}|${supervisorUserId ?? ''}|${unassigned}|${page}`}
+          key={`${periodId ?? ''}|${teacherId ?? ''}|${block ?? ''}|${supervisorUserId ?? ''}|${unassigned}|${page}`}
           board={board}
           supervisors={supervisors}
           periods={(periods ?? []).map((period) => ({ id: period.id, name: period.name }))}
-          filters={{ periodId: periodId ?? '', supervisorUserId: supervisorUserId ?? '', unassigned }}
+          teachers={teachers ?? []}
+          filters={{
+            periodId: periodId ?? '',
+            teacherId: teacherId ?? '',
+            block: block ?? '',
+            supervisorUserId: supervisorUserId ?? '',
+            unassigned,
+          }}
           currentUserId={staff.id}
         />
       )}

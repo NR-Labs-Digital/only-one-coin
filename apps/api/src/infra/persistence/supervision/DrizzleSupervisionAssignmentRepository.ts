@@ -12,6 +12,7 @@ import type {
   AssignableModuleRun,
   AssignableRunFilter,
   AssignedSupervisor,
+  BlockWindow,
   ClassGroupStatus,
   ISupervisionAssignmentRepository,
   Role,
@@ -52,6 +53,21 @@ const studentCount = sql<number>`(
     and e.seat_status = 'confirmed'
     and e.deleted_at is null
 )`;
+
+/** `HH:MM` of a slot field, in minutes. */
+const slotMinutes = (field: "startTime" | "endTime") =>
+  sql`(split_part(s.value->>${field}, ':', 1)::int * 60 + split_part(s.value->>${field}, ':', 2)::int)`;
+
+/** Some slot of the run occupies the block — `slotInBlockWindow` in SQL. */
+function inBlock(window: BlockWindow): SQL {
+  const twiceStart = sql`(2 * ${slotMinutes("startTime")})`;
+  const afterLower = window.twiceAfter === null ? sql`true` : sql`${twiceStart} > ${window.twiceAfter}`;
+  const atMostUpper = window.twiceAtMost === null ? sql`true` : sql`${twiceStart} <= ${window.twiceAtMost}`;
+  return sql`exists (
+    select 1 from jsonb_array_elements(${classGroupModules.slots}) s
+    where case when ${afterLower} then ${atMostUpper} else ${window.minutes} < ${slotMinutes("endTime")} end
+  )`;
+}
 
 interface StaffRow extends Record<string, unknown> {
   userId: string;
@@ -100,6 +116,7 @@ export class DrizzleSupervisionAssignmentRepository implements ISupervisionAssig
         ? undefined
         : exists(this.db.select({ one: sql`1` }).from(supervisionAssignments).where(liveAssignment(filter.supervisorUserId))),
       filter.unassigned ? not(exists(this.db.select({ one: sql`1` }).from(supervisionAssignments).where(liveAssignment()))) : undefined,
+      filter.block === undefined ? undefined : inBlock(filter.block),
     )!;
 
     const base = () =>
