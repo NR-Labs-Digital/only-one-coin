@@ -17,6 +17,13 @@ import { getPortalMeRoute } from "@/http/portal/GetPortalMeRoute.js";
 import { getPortalOverviewRoute } from "@/http/portal/GetPortalOverviewRoute.js";
 import { acceptGuardianConsentRoute } from "@/http/portal/AcceptGuardianConsentRoute.js";
 import { updateOwnPhoneRoute } from "@/http/portal/UpdateOwnPhoneRoute.js";
+import {
+  getSurveyMetricsRoute,
+  getSurveySettingsRoute,
+  listPortalSurveysRoute,
+  submitPortalSurveyRoute,
+  updateSurveySettingsRoute,
+} from "@/http/survey/StudentSurveyRoutes.js";
 import { getPortalPushRoute, subscribePortalPushRoute, unsubscribePortalPushRoute } from "@/http/portal/PortalPushRoutes.js";
 import { getPortalPaymentReceiptRoute } from "@/http/portal/GetPortalPaymentReceiptRoute.js";
 import { registerStudentRoute } from "@/http/student/RegisterStudentRoute.js";
@@ -379,6 +386,9 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(getPortalOverviewRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(acceptGuardianConsentRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateOwnPhoneRoute);
+        // The students' survey of their teacher (OOC-165).
+        instance.withTypeProvider<ZodTypeProvider>().route(listPortalSurveysRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(submitPortalSurveyRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getPortalPushRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(subscribePortalPushRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(unsubscribePortalPushRoute);
@@ -475,6 +485,10 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(updateMonthAnalysisRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getMetricsSettingsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateMetricsSettingsRoute);
+        // The students' survey in the metrics panel (OOC-165).
+        instance.withTypeProvider<ZodTypeProvider>().route(getSurveyMetricsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(getSurveySettingsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(updateSurveySettingsRoute);
         // Monthly teacher reports (OOC-174).
         instance.withTypeProvider<ZodTypeProvider>().route(listSupervisionReportsRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(generateSupervisionReportsRoute);
