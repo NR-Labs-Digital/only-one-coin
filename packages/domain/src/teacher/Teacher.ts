@@ -290,6 +290,19 @@ export class Teacher extends SoftDeletableModel {
   }
 
   /**
+   * Points the file at a shared Classroom account (OOC-221, the load from the
+   * coordination's spreadsheet) without rewriting the rest of it — older files
+   * would fail today's full check. False when it already points there. The
+   * repository still holds the seat cap under the account's lock.
+   */
+  assignClassroomAccount(accountId: string): boolean {
+    if (this.classroomAccountId === accountId) return false;
+    this.classroomAccountId = accountId;
+    this.touch();
+    return true;
+  }
+
+  /**
    * Whether the profile fields are on the file (OOC-103). False only for a file
    * coordination left for the teacher to complete, until they do — the
    * database keeps the profile all-or-nothing, so the document stands for it.

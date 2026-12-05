@@ -66,7 +66,7 @@ export function OwnClassroomAccess() {
                   : t('classroom_access.error')}
             </DialogDescription>
           </DialogHeader>
-          {state.kind === 'shown' && <ClassroomCredentialsCard credentials={state.credentials} />}
+          {state.kind === 'shown' && <ClassroomCredentialsCard credentials={state.credentials} audience="teacher" />}
         </DialogContent>
       </Dialog>
     </>

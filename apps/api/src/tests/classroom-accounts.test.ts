@@ -95,7 +95,7 @@ describe("Classroom account usecases", () => {
   it("stores the e-mail normalized and the password sealed, and audits no value", async () => {
     const { create, accounts, cipher, audit } = setup();
 
-    const account = await create.run({ actorId: "staff", account: { email: " Aulas.Ooc01@Gmail.com ", password: "s3creta" } });
+    const account = await create.run({ actorId: "staff", account: { email: " Aulas.Ooc01@Gmail.com ", password: "s3creta" }, responsibilityAcknowledged: true });
 
     const stored = accounts.rows.get(account.id)!;
     expect(stored.email).toBe("aulas.ooc01@gmail.com");
@@ -107,7 +107,7 @@ describe("Classroom account usecases", () => {
 
   it("refuses an empty password and a bad e-mail, naming the fields", async () => {
     const { create } = setup();
-    const error = await create.run({ actorId: "staff", account: { email: "nope", password: "   " } }).catch((e: unknown) => e);
+    const error = await create.run({ actorId: "staff", account: { email: "nope", password: "   " }, responsibilityAcknowledged: true }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(InvalidFieldsError);
     expect((error as InvalidFieldsError).fields.map((field) => field.path).sort()).toEqual([
       "classroomAccount.email",
@@ -117,35 +117,84 @@ describe("Classroom account usecases", () => {
 
   it("a new password clears the 'change it' flag a departure raised", async () => {
     const { create, update, accounts, audit } = setup();
-    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "old" } });
+    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "old" }, responsibilityAcknowledged: true });
     const stored = accounts.rows.get(account.id)!;
     stored.passwordChangedAt = new Date(Date.now() - 10_000);
     stored.releasedAt = new Date(Date.now() - 5_000);
     expect(stored.passwordChangeDue).toBe(true);
 
-    await update.run({ actorId: "staff", id: account.id, changes: { password: "new" } });
+    await update.run({ actorId: "staff", id: account.id, changes: { password: "new" }, responsibilityAcknowledged: true });
 
     expect(accounts.rows.get(account.id)!.passwordChangeDue).toBe(false);
     expect(audit.appended.at(-1)).toMatchObject({ action: "classroom_account.updated", metadata: { fields: ["password"] } });
   });
 
+  it("refuses a password saved without the acknowledgement, and stores nothing (OOC-221)", async () => {
+    const { create, update, accounts, audit } = setup();
+    const error = await create
+      .run({ actorId: "staff", account: { email: "aulas.ooc03@gmail.com", password: "pw" } })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(InvalidFieldsError);
+    expect((error as InvalidFieldsError).fields).toEqual([
+      { path: "classroomAccount.responsibilityAcknowledged", code: "required" },
+    ]);
+    expect(accounts.rows.size).toBe(0);
+
+    const account = await create.run({
+      actorId: "staff",
+      account: { email: "aulas.ooc03@gmail.com", password: "pw" },
+      responsibilityAcknowledged: true,
+    });
+    const before = accounts.rows.get(account.id)!.passwordCiphertext;
+    const refused = await update
+      .run({ actorId: "staff", id: account.id, changes: { password: "new" } })
+      .catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(InvalidFieldsError);
+    expect(accounts.rows.get(account.id)!.passwordCiphertext).toBe(before);
+    expect(audit.appended).toHaveLength(1);
+  });
+
+  it("an e-mail-only change needs no acknowledgement; a password change records it", async () => {
+    const { create, update, audit } = setup();
+    const account = await create.run({
+      actorId: "staff",
+      account: { email: "aulas.ooc04@gmail.com", password: "pw" },
+      responsibilityAcknowledged: true,
+    });
+    expect(audit.appended[0]).toMatchObject({ metadata: { responsibilityAcknowledged: true } });
+
+    await update.run({ actorId: "staff", id: account.id, changes: { email: "aulas.ooc05@gmail.com" } });
+    expect(audit.appended.at(-1)).toMatchObject({ metadata: { fields: ["email"] } });
+    expect(audit.appended.at(-1)!.metadata).not.toHaveProperty("responsibilityAcknowledged");
+
+    await update.run({
+      actorId: "staff",
+      id: account.id,
+      changes: { password: "new" },
+      responsibilityAcknowledged: true,
+    });
+    expect(audit.appended.at(-1)).toMatchObject({
+      metadata: { fields: ["password"], responsibilityAcknowledged: true },
+    });
+  });
+
   it("writes nothing when the e-mail is the same and no password came", async () => {
     const { create, update, audit } = setup();
-    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "x" } });
+    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "x" }, responsibilityAcknowledged: true });
     await update.run({ actorId: "staff", id: account.id, changes: { email: "AULAS.OOC02@gmail.com" } });
     expect(audit.appended).toHaveLength(1);
   });
 
   it("refuses to retire an account a teacher still uses", async () => {
     const { create, retire, accounts } = setup();
-    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "x" } });
+    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "x" }, responsibilityAcknowledged: true });
     accounts.teachersOn.set(account.id, 1);
     await expect(retire.run({ actorId: "staff", id: account.id })).rejects.toBeInstanceOf(ClassroomAccountInUseError);
   });
 
   it("audits every password reveal, without the password", async () => {
     const { create, reveal, audit } = setup();
-    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "pw-123" } });
+    const account = await create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "pw-123" }, responsibilityAcknowledged: true });
 
     const shown = await reveal.run({ actorId: "staff-2", id: account.id });
 
@@ -163,7 +212,7 @@ describe("Classroom account usecases", () => {
 describe("GetOwnClassroomAccessUseCase", () => {
   async function withAccount() {
     const base = setup();
-    const account = await base.create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "pw" } });
+    const account = await base.create.run({ actorId: "staff", account: { email: "aulas.ooc02@gmail.com", password: "pw" }, responsibilityAcknowledged: true });
     return { ...base, account };
   }
 

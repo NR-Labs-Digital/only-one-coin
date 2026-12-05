@@ -1,5 +1,6 @@
 import type { IAuditLogRepository } from "../../identity/ports/IAuditLogRepository.js";
 import { BaseUseCase } from "../../shared/base/BaseUseCase.js";
+import { InvalidFieldsError } from "../../shared/base/errors/InvalidFieldsError.js";
 import { ClassroomAccountInUseError, ClassroomAccountNotFoundError } from "../errors.js";
 import type { ITeacherRepository } from "../TeacherRepository.js";
 import {
@@ -13,11 +14,24 @@ import type { IClassroomAccountRepository, ICredentialCipher } from "./ports.js"
 /**
  * The shared Classroom logins (OOC-196). Every audit line names the fields,
  * never a value — and never the password, sealed or not (CLAUDE.md §8).
+ *
+ * Saving a password takes the person's acknowledgement (OOC-221): the
+ * platform only keeps what is typed here, and keeping it the same as Google's
+ * is the institution's job. The audit line records that it was given.
  */
+
+/** Refuses a password saved without the acknowledgement, on its own field path. */
+function requireAcknowledgement(acknowledged: boolean | undefined): void {
+  if (acknowledged !== true) {
+    throw new InvalidFieldsError([{ path: "classroomAccount.responsibilityAcknowledged", code: "required" }]);
+  }
+}
 
 export interface CreateClassroomAccountInput {
   actorId: string;
   account: ClassroomAccountFieldsDTO;
+  /** The person read and accepted that the password's upkeep is theirs. */
+  responsibilityAcknowledged?: boolean;
 }
 
 export class CreateClassroomAccountUseCase extends BaseUseCase<CreateClassroomAccountInput, ClassroomAccount> {
@@ -31,13 +45,14 @@ export class CreateClassroomAccountUseCase extends BaseUseCase<CreateClassroomAc
 
   async run(input: CreateClassroomAccountInput): Promise<ClassroomAccount> {
     const fields = ClassroomAccount.parse(input.account);
+    requireAcknowledgement(input.responsibilityAcknowledged);
     const account = ClassroomAccount.create({ email: fields.email, passwordCiphertext: this.cipher.seal(fields.password) });
     await this.accounts.create(account);
     await this.auditLog.append({
       actorId: input.actorId,
       action: "classroom_account.created",
       targetId: account.id,
-      metadata: {},
+      metadata: { responsibilityAcknowledged: true },
       at: account.createdAt,
     });
     return account;
@@ -48,6 +63,8 @@ export interface UpdateClassroomAccountInput {
   actorId: string;
   id: string;
   changes: ClassroomAccountChangesDTO;
+  /** Needed only when a new password comes. */
+  responsibilityAcknowledged?: boolean;
 }
 
 export class UpdateClassroomAccountUseCase extends BaseUseCase<UpdateClassroomAccountInput, ClassroomAccount> {
@@ -64,6 +81,7 @@ export class UpdateClassroomAccountUseCase extends BaseUseCase<UpdateClassroomAc
     if (!account) throw new ClassroomAccountNotFoundError();
 
     const changes = ClassroomAccount.parseChanges(input.changes);
+    if (changes.password !== undefined) requireAcknowledgement(input.responsibilityAcknowledged);
     const fields: ClassroomAccountField[] = [];
     if (changes.email !== undefined && account.changeEmail(changes.email)) fields.push("email");
     if (changes.password !== undefined) {
@@ -77,7 +95,7 @@ export class UpdateClassroomAccountUseCase extends BaseUseCase<UpdateClassroomAc
       actorId: input.actorId,
       action: "classroom_account.updated",
       targetId: account.id,
-      metadata: { fields },
+      metadata: fields.includes("password") ? { fields, responsibilityAcknowledged: true } : { fields },
       at: account.updatedAt,
     });
     return account;
