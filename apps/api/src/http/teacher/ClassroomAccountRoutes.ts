@@ -47,10 +47,17 @@ export const createClassroomAccountRoute = RouteBuilder.post("/classroom-account
   .docs({
     tags: ["Teachers"],
     summary: "Register a shared Classroom account",
-    description: "The password is sealed (AES-256-GCM) before it is stored. 409 classroom_account.exists for a live e-mail.",
+    description:
+      "The password is sealed (AES-256-GCM) before it is stored, and only with responsibilityAcknowledged: true (OOC-221). 409 classroom_account.exists for a live e-mail.",
   })
   .can("teachers.classroom_accounts")
-  .body(z.object({ email: z.string().optional(), password: z.string().optional() }))
+  .body(
+    z.object({
+      email: z.string().optional(),
+      password: z.string().optional(),
+      responsibilityAcknowledged: z.boolean().optional(),
+    }),
+  )
   .response(201, IdResponseSchema)
   .response(400, ErrorResponseSchema)
   .response(409, ErrorResponseSchema)
@@ -60,6 +67,7 @@ export const createClassroomAccountRoute = RouteBuilder.post("/classroom-account
       actorId: request.currentUser!.id,
       // Missing fields reach the domain as empty, so the answer says `required` on their path.
       account: { email: request.body.email ?? "", password: request.body.password ?? "" },
+      responsibilityAcknowledged: request.body.responsibilityAcknowledged,
     });
     reply.status(201).send({ id: account.id });
   });
@@ -68,11 +76,18 @@ export const updateClassroomAccountRoute = RouteBuilder.patch("/classroom-accoun
   .docs({
     tags: ["Teachers"],
     summary: "Change a Classroom account's e-mail or password",
-    description: "Left out = kept. A new password clears the 'change the password' flag.",
+    description:
+      "Left out = kept. A new password clears the 'change the password' flag and needs responsibilityAcknowledged: true (OOC-221).",
   })
   .can("teachers.classroom_accounts")
   .params(IdParamsSchema)
-  .body(z.object({ email: z.string().optional(), password: z.string().optional() }))
+  .body(
+    z.object({
+      email: z.string().optional(),
+      password: z.string().optional(),
+      responsibilityAcknowledged: z.boolean().optional(),
+    }),
+  )
   .response(200, IdResponseSchema)
   .response(400, ErrorResponseSchema)
   .response(409, ErrorResponseSchema)
@@ -81,7 +96,8 @@ export const updateClassroomAccountRoute = RouteBuilder.patch("/classroom-accoun
     const account = await container.useCases.classroomAccount.update.run({
       actorId: request.currentUser!.id,
       id: request.params.id,
-      changes: request.body,
+      changes: { email: request.body.email, password: request.body.password },
+      responsibilityAcknowledged: request.body.responsibilityAcknowledged,
     });
     reply.status(200).send({ id: account.id });
   });
