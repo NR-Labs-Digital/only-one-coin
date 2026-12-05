@@ -19,6 +19,7 @@
     "import:legacy": "tsx --conditions=development --env-file=.env src/scripts/import-legacy-enrollments.ts",
     "storage:cors": "tsx --conditions=development --env-file=.env src/scripts/apply-bucket-cors.ts",
     "report:duplicate-students": "tsx --conditions=development --env-file=.env src/scripts/report-duplicate-students.ts",
+    "import:classroom-accounts": "tsx --conditions=development --env-file-if-exists=.env src/scripts/import-classroom-accounts.ts",
     "ocr:show": "tsx --conditions=development --env-file=.env src/scripts/show-receipt-ocr.ts",
     "env:required": "tsx --conditions=development src/scripts/list-required-env.ts",
     "ocr:eval": "tsx --conditions=development --env-file-if-exists=.env src/scripts/evaluate-receipt-ocr.ts",
