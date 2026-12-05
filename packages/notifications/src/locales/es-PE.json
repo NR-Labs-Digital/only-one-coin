@@ -209,11 +209,11 @@
     },
     "student_survey_open": {
       "subject": "¿Cómo te va con {teacherName}? Cuéntanos en 2 minutos",
-      "preheader": "La encuesta de {courseName} está abierta hasta el {closesAt}.",
+      "preheader": "La encuesta de {courseName} está abierta hasta el {closesAt} (hora de Lima).",
       "paragraphs": [
         "Ya está abierta la encuesta sobre las clases de {teacherName} en {courseName}, para {studentName}.",
         "Marca del 1 al 5 qué tan de acuerdo estás con cada afirmación y, si quieres, deja un comentario. Tu docente no verá tu nombre: la coordinación solo ve los resultados del grupo.",
-        "Puedes responder desde el portal del alumno hasta el {closesAt}."
+        "Puedes responder desde el portal del alumno hasta el {closesAt} (hora de Lima)."
       ],
       "action": "Responder la encuesta"
     },
