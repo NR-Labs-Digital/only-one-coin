@@ -207,6 +207,16 @@
         "The code expires in 10 minutes and works only once. If this was not you, do not share it with anyone and change your password: without this code nobody gets into your account."
       ]
     },
+    "student_survey_open": {
+      "subject": "How are classes with {teacherName} going? Tell us in 2 minutes",
+      "preheader": "The {courseName} survey is open until {closesAt} (Lima time).",
+      "paragraphs": [
+        "The survey about {teacherName}'s classes in {courseName}, for {studentName}, is now open.",
+        "Rate from 1 to 5 how much you agree with each statement and, if you like, leave a comment. Your teacher will not see your name: the coordination only sees the group's results.",
+        "You can answer from the student portal until {closesAt} (Lima time)."
+      ],
+      "action": "Answer the survey"
+    },
     "grade_posted": {
       "subject": "Final grade for {courseName}: {grade} (in review)",
       "preheader": "The final exam grade is recorded and in review.",

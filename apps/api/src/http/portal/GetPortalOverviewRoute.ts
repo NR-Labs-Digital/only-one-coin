@@ -121,6 +121,8 @@ const PortalOverviewSchema = z.object({
       eligible: z.array(z.object({ enrollmentId: z.string().uuid(), courseName: z.string() })),
     }),
   ),
+  /** The teacher surveys open and not answered yet (OOC-165): the bell's notice. */
+  surveysDue: z.array(z.object({ enrollmentId: z.string().uuid(), courseName: z.string(), closesAt: z.string().datetime() })),
   requests: z.array(
     z.object({
       id: z.string().uuid(),
@@ -188,6 +190,7 @@ export const getPortalOverviewRoute = RouteBuilder.get("/portal/overview")
       throw new ForbiddenError({ reason: "portal.no_student_record", message: "No student file is linked to this account.", path: request.url });
     }
     const { student } = overview;
+    const surveys = await container.useCases.survey.listPortal.run({ userId: request.currentUser!.id, profileId: overview.profileId });
 
     reply.status(200).send({
       profileId: overview.profileId,
@@ -251,6 +254,9 @@ export const getPortalOverviewRoute = RouteBuilder.get("/portal/overview")
           : null,
       })),
       passingGrade: overview.passingGrade,
+      surveysDue: surveys.surveys
+        .filter((survey) => !survey.answered)
+        .map((survey) => ({ enrollmentId: survey.enrollmentId, courseName: survey.courseName, closesAt: survey.closesAt.toISOString() })),
       guardianConsent: { ...overview.guardianConsent, version: CURRENT_CONSENT_VERSION },
       procedures: overview.procedures.map((procedure) => ({ ...procedure, currency: "PEN" as const })),
       requests: overview.requests.map((item) => ({

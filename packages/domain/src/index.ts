@@ -1708,3 +1708,60 @@ export {
 
 export { isAlmostFull, almostFullEmails, ALMOST_FULL_STATUSES } from "./catalog/almostFull.js";
 export type { AlmostFullClassGroupFacts, AlmostFullRecipient } from "./catalog/almostFull.js";
+
+// The students' survey of their teacher (OOC-165)
+export {
+  MAX_SURVEY_COMMENT_LENGTH,
+  SURVEY_OPENS_AT_HOUR,
+  SURVEY_OVERALL_LOWEST,
+  SURVEY_RULE_BOUNDS,
+  SURVEY_SCORE_MAX,
+  SURVEY_SCORE_MIN,
+  SURVEY_TEACHER_LOWEST,
+  changedSurveyRules,
+  computeSurveyMetrics,
+  isSurveyOpen,
+  normalizeSurveyAnswer,
+  normalizeSurveyRules,
+  openSurveyEndDays,
+  surveyItemKeys,
+  surveyOpenEmails,
+  surveyWindow,
+  type SurveyAnswer,
+  type SurveyForm,
+  type SurveyGroup,
+  type SurveyItem,
+  type SurveyItemAverage,
+  type SurveyMetricsMonth,
+  type SurveyMetricsResponseInput,
+  type SurveyRespondent,
+  type SurveyRuleField,
+  type SurveyRules,
+  type SurveyTeacherMetrics,
+  type SurveyText,
+  type SurveyTotals,
+} from "./survey/studentSurvey.js";
+export type {
+  IStudentSurveyRepository,
+  PortalSurveyCandidate,
+  SurveyCandidate,
+} from "./survey/ports/IStudentSurveyRepository.js";
+export {
+  GetSurveyMetricsUseCase,
+  GetSurveyRulesUseCase,
+  ListPortalSurveysUseCase,
+  SendSurveyInvitationsUseCase,
+  SubmitSurveyAnswerUseCase,
+  UpdateSurveyRulesUseCase,
+  type PortalSurvey,
+  type PortalSurveysView,
+  type SurveyMetricsView,
+} from "./survey/StudentSurveyUseCases.js";
+export {
+  StudentSurveyAlreadyAnsweredError,
+  StudentSurveyAnswerInvalidError,
+  StudentSurveyFormMissingError,
+  StudentSurveyNotOpenError,
+  StudentSurveyOutdatedError,
+  StudentSurveyRulesInvalidError,
+} from "./survey/errors.js";

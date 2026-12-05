@@ -70,6 +70,7 @@ export const getPortalView = cache(async (): Promise<PortalSession> => {
   const overview = (await response.json()) as OverviewResponse
 
   const enrollments = overview.enrollments.map(toEnrollment)
+  const surveysDue = overview.surveysDue ?? []
   return {
     // An API from before OOC-147 sends neither: the app and the API do not
     // deploy at the same instant, and a portal that waits for the other half
@@ -84,15 +85,25 @@ export const getPortalView = cache(async (): Promise<PortalSession> => {
     requests: overview.requests.map(toRequest),
     procedures: overview.procedures.map(toProcedure),
     offers: [],
-    notifications: enrollments
-      .filter((enrollment) => enrollment.classAccessLock === 'monthly_payment_due')
-      .map((enrollment) => ({
-        id: `monthly_payment_due:${enrollment.id}`,
-        kind: 'monthly_payment_due' as const,
-        // The notice is about now: it holds while the lock does.
+    notifications: [
+      ...enrollments
+        .filter((enrollment) => enrollment.classAccessLock === 'monthly_payment_due')
+        .map((enrollment) => ({
+          id: `monthly_payment_due:${enrollment.id}`,
+          kind: 'monthly_payment_due' as const,
+          // The notice is about now: it holds while the lock does.
+          createdAt: new Date().toISOString(),
+          courseName: enrollment.course.name,
+        })),
+      // A teacher survey open and not answered (OOC-165): it holds while the window does.
+      ...surveysDue.map((survey) => ({
+        id: `survey_open:${survey.enrollmentId}`,
+        kind: 'survey_open' as const,
         createdAt: new Date().toISOString(),
-        courseName: enrollment.course.name,
+        courseName: survey.courseName,
       })),
+    ],
+    surveysDue,
     nextClass: nextClassOf(enrollments, new Date()),
   }
 })

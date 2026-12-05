@@ -1,8 +1,15 @@
+import { DrizzleStudentSurveyRepository } from "@/infra/persistence/survey/DrizzleStudentSurveyRepository.js";
 import { DrizzleEmailTemplateRepository } from "@/infra/persistence/notification/DrizzleEmailTemplateRepository.js";
 import type { OutboxAttachmentResolver, PublishedEmailWording } from "@/workers/deliverOutboxEmail.js";
 import { emailTemplateChecker } from "@/http/email/emailTemplateChecker.js";
 import type { FastifyBaseLogger } from "fastify";
 import {
+  GetSurveyMetricsUseCase,
+  GetSurveyRulesUseCase,
+  ListPortalSurveysUseCase,
+  SendSurveyInvitationsUseCase,
+  SubmitSurveyAnswerUseCase,
+  UpdateSurveyRulesUseCase,
   AttachmentAccess,
   FileComplaintUseCase,
   CorrectSupervisionUseCase,
@@ -446,6 +453,16 @@ export interface AppRepositories {
 }
 
 export interface AppUseCases {
+  /** The students' survey of their teacher (OOC-165). */
+  survey: {
+    listPortal: ListPortalSurveysUseCase;
+    submit: SubmitSurveyAnswerUseCase;
+    /** Run by the `student-survey` worker, never a route. */
+    sendInvitations: SendSurveyInvitationsUseCase;
+    metrics: GetSurveyMetricsUseCase;
+    settings: GetSurveyRulesUseCase;
+    updateSettings: UpdateSurveyRulesUseCase;
+  };
   /** The complaints book's public form (OOC-63). */
   complaint: {
     file: FileComplaintUseCase;
@@ -1380,6 +1397,17 @@ function buildContainer(): AppContainer {
       templates: documentTemplateRepository,
     },
     useCases: {
+      survey: (() => {
+        const surveys = new DrizzleStudentSurveyRepository(db);
+        return {
+          listPortal: new ListPortalSurveysUseCase(surveys),
+          submit: new SubmitSurveyAnswerUseCase(surveys),
+          sendInvitations: new SendSurveyInvitationsUseCase(surveys, `${config.PORTAL_PUBLIC_URL}/portal/surveys`),
+          metrics: new GetSurveyMetricsUseCase(surveys),
+          settings: new GetSurveyRulesUseCase(surveys),
+          updateSettings: new UpdateSurveyRulesUseCase(surveys),
+        };
+      })(),
       complaint: complaintUseCases(new DrizzleComplaintRepository(db), new DrizzleComplaintInboxRepository(db), platformSettingsRepository),
       supervision: (() => {
         const supervisions = new DrizzleSupervisionRepository(db);

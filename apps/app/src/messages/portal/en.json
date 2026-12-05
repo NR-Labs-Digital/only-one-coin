@@ -92,7 +92,8 @@
     "notice": {
       "monthly_payment_due": "Your {course} module payment is due. Upload your receipt to get back to class.",
       "next_level_invite": "Congratulations! You can now enroll in {course} from the portal.",
-      "document_ready": "Your {course} certificate is ready to download."
+      "document_ready": "Your {course} certificate is ready to download.",
+      "survey_open": "The survey about your {course} teacher is open. It takes 2 minutes."
     },
     "relationship": {
       "mother": "Mother",
@@ -120,7 +121,10 @@
       "action_requests": "Start a request",
       "action_documents": "View my documents",
       "action_profile": "Edit my profile",
-      "progress_label": "Course progress"
+      "progress_label": "Course progress",
+      "survey_title": "Survey about your teacher",
+      "survey_body": "Tell us how the {course} classes are going. You have until {when} to answer.",
+      "survey_action": "Answer"
     },
     "courses": {
       "title": "My courses",
@@ -398,6 +402,39 @@
       "open": "Open Classroom",
       "open_course": "Classroom · {course}",
       "open_course_module": "Classroom · {course} · Module {module}"
+    },
+    "survey": {
+      "page_title": "Survey about your teacher",
+      "page_subtitle": "Rate from 1 to 5 how much you agree with each statement. Your teacher will not see your name.",
+      "card_title": "Classes with {teacher}",
+      "course_module": "{course} · Module {module}",
+      "course_full": "{course} · Full course",
+      "closes_at": "Open until {when}",
+      "scale_title": "Scale",
+      "scale": {
+        "5": "Strongly agree",
+        "4": "Agree",
+        "3": "Neither agree nor disagree",
+        "2": "Disagree",
+        "1": "Strongly disagree"
+      },
+      "comment_label": "Comments (optional)",
+      "comment_placeholder": "Anything else you want to tell us about the classes?",
+      "submit": "Send answers",
+      "sending": "Sending…",
+      "sent": "Thank you! We received your answers.",
+      "answered": "You already answered this survey. Thank you!",
+      "none_title": "No open surveys",
+      "none_body": "We will let you know by e-mail and here in the portal a few days before each module ends.",
+      "load_error_title": "We could not load the survey",
+      "load_error_body": "Try again in a few minutes.",
+      "error": {
+        "not_open": "The survey has closed or is not available for this course.",
+        "already_answered": "This survey was already answered.",
+        "outdated": "The survey changed. Reload the page and answer again.",
+        "incomplete": "Pick an option for every statement.",
+        "generic": "We could not send your answers. Try again."
+      }
     }
   }
 }

@@ -191,10 +191,53 @@ export function metricsErrorOf(reason: string | undefined): MetricsErrorKey {
     case 'supervision.metrics_month_invalid':
       return 'month_invalid'
     case 'supervision.metrics_settings_invalid':
+    case 'student_survey.settings_invalid':
       return 'settings_invalid'
     case 'supervision.metrics_analysis_invalid':
       return 'analysis_invalid'
     default:
       return 'failed'
   }
+}
+
+/* ── The students' survey (OOC-165), `GET /supervision/survey/metrics` ───── */
+
+/** A survey text in the three portal languages: data, not copy. */
+export interface SurveyText {
+  'es-PE': string
+  'pt-BR': string
+  en: string
+}
+
+export interface SurveyItemAverage {
+  key: string
+  label: SurveyText
+  groupKey: string
+  scoreSum: number
+  scoreCount: number
+}
+
+export interface SurveyTotals {
+  responses: number
+  scoreSum: number
+  scoreCount: number
+  /** Ratings of 4 or 5. */
+  highCount: number
+}
+
+export interface SurveyMetricsMonth {
+  month: string
+  enabled: boolean
+  /** Module runs in progress, with students, and no end day: no survey opens for them. */
+  runsWithoutEndDay: number
+  totals: SurveyTotals
+  items: SurveyItemAverage[]
+  lowestItems: SurveyItemAverage[]
+  teachers: (SurveyTotals & { teacherId: string; teacherName: string; lowestItems: SurveyItemAverage[] })[]
+}
+
+export interface SurveySettings {
+  enabled: boolean
+  daysBeforeEnd: number
+  openHours: number
 }

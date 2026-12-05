@@ -26,12 +26,14 @@ export interface NoticeItem {
 
 const noticeHref: Record<NotificationKind, string> = {
   monthly_payment_due: '/portal/payments',
+  survey_open: '/portal/surveys',
   next_level_invite: '/portal/continue',
   document_ready: '/portal/documents',
 }
 
 const noticeIcon: Record<NotificationKind, IconName> = {
   monthly_payment_due: 'lock',
+  survey_open: 'star',
   next_level_invite: 'star',
   document_ready: 'documents',
 }

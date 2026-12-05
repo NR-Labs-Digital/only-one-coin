@@ -136,12 +136,18 @@ export default async function PortalLayout({
      to a 404, so it is not rung at all. */
   const noticeSection = {
     monthly_payment_due: 'portal.payments',
+    // The survey has no flag: it is on while coordination switches it on
+    // (Configuración de la supervisión), and the API opens nothing otherwise.
+    survey_open: null,
     next_level_invite: 'portal.continue',
     document_ready: 'portal.documents',
-  } as const satisfies Record<NotificationKind, FeatureFlagKey>
+  } as const satisfies Record<NotificationKind, FeatureFlagKey | null>
 
   const noticeItems: NoticeItem[] = notifications
-    .filter((n) => flags[noticeSection[n.kind]])
+    .filter((n) => {
+      const section = noticeSection[n.kind]
+      return section === null || flags[section]
+    })
     .map((n) => ({
       id: n.id,
       kind: n.kind,

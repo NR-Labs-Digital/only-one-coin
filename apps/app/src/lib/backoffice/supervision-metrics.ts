@@ -1,5 +1,12 @@
 import { apiFetch } from './api-client'
-import type { MetricsMonth, MetricsSettings, MonthAnalysis, MyMetrics } from './supervision-metrics-shared'
+import type {
+  MetricsMonth,
+  MetricsSettings,
+  MonthAnalysis,
+  MyMetrics,
+  SurveyMetricsMonth,
+  SurveySettings,
+} from './supervision-metrics-shared'
 
 /**
  * The supervision metrics panel (OOC-175), read on the server from apps/api.
@@ -37,6 +44,16 @@ export function getMonthAnalysis(month: string): Promise<MonthAnalysis | null> {
 /** The panel's own setting (the institutional percent). */
 export function getMetricsSettings(): Promise<MetricsSettings | null> {
   return read<MetricsSettings>('/api/v1/supervision/metrics/settings')
+}
+
+/** The students' survey of a month (OOC-165), by the module run's end day. */
+export function getSurveyMetrics(month: string): Promise<SurveyMetricsMonth | null> {
+  return read<SurveyMetricsMonth>(`/api/v1/supervision/survey/metrics${monthQuery(month)}`)
+}
+
+/** Whether the students' survey is on, and its window (OOC-165). */
+export function getSurveySettings(): Promise<SurveySettings | null> {
+  return read<SurveySettings>('/api/v1/supervision/survey/settings')
 }
 
 export * from './supervision-metrics-shared'

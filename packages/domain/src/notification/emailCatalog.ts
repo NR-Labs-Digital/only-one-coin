@@ -80,6 +80,9 @@ export const EMAIL_CATALOG = {
   /* Seven days before the class group ends (OOC-53): an invitation to keep
      studying. Generic — the catalog names no next course of a course. */
   course_ending_renewal: { audience: "student", stage: "access", conditional: false, emitted: true },
+  /* The survey of the teacher (OOC-165): its window opened, days before
+     the module run ends. */
+  student_survey_open: { audience: "student", stage: "grades", conditional: false, emitted: true },
   /* The first approval opens the portal account. */
   portal_credentials: { audience: "student", stage: "access", conditional: false, emitted: true },
   /* The Classroom invitation, three days before the class group starts

@@ -44,6 +44,7 @@ export const ACTION_URL_VAR: Partial<Record<EmailTemplateKey, string>> = {
   staff_invite: "accessUrl",
   staff_password_reset: "resetUrl",
   class_group_almost_full: "classGroupUrl",
+  student_survey_open: "surveyUrl",
 };
 
 /** Intl wants a region to pick date/number conventions; `en` alone is fine. */
@@ -93,11 +94,11 @@ function placeholderValues(
       const label = copy.values[name][String(value)];
       if (label === undefined) throw new TemplateRenderError(`Var "${name}" has no label for its value`);
       values[name] = label;
-    } else if (name === "filedAt" && typeof value === "string") {
+    } else if ((name === "filedAt" || name === "closesAt") && typeof value === "string") {
       // An instant: the day and the time it happened, in Lima.
       const date = new Date(value);
       if (Number.isNaN(date.getTime())) throw new TemplateRenderError(`Var "${name}" is not a date`);
-      values.filedAt = new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeStyle: "short", timeZone: TIME_ZONE }).format(date);
+      values[name] = new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeStyle: "short", timeZone: TIME_ZONE }).format(date);
     } else if (name === "purchasedOn" && typeof value === "string") {
       // A calendar day (YYYY-MM-DD), not an instant: read in UTC so Lima's
       // offset never moves it to the day before.

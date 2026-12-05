@@ -90,6 +90,14 @@ export const EMAIL_PREVIEW_SAMPLES: EmailTemplateVars = {
     courseName: "Inglés Básico",
     months: 3,
   },
+  student_survey_open: {
+    recipientName: "María Fernanda",
+    studentName: "María Fernanda Quispe Rojas",
+    courseName: "Inglés Básico",
+    teacherName: "Ana Torres",
+    closesAt: "2026-12-18T14:00:00.000Z",
+    surveyUrl: "https://example.com/portal/surveys",
+  },
   course_ending_renewal: {
     recipientName: "María Fernanda",
     studentName: "María Fernanda Quispe Rojas",

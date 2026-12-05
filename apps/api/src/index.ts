@@ -15,6 +15,8 @@ import {
   scheduleFreezeReengagement,
   createCourseEndingRenewalQueue,
   scheduleCourseEndingRenewal,
+  createStudentSurveyQueue,
+  scheduleStudentSurvey,
   scheduleConstanciaIssue,
   createSendEmailQueue,
   createSendPushQueue,
@@ -53,6 +55,7 @@ import { startAttachmentSweepWorker } from "./workers/attachment-sweep.worker.js
 import { startConstanciaIssueWorker } from "./workers/constancia-issue.worker.js";
 import { startFreezeReengagementWorker } from "./workers/freeze-reengagement.worker.js";
 import { startCourseEndingRenewalWorker } from "./workers/course-ending-renewal.worker.js";
+import { startStudentSurveyWorker } from "./workers/student-survey.worker.js";
 import { startReportRefreshWorker } from "./workers/report-refresh.worker.js";
 import { startSendEmailWorker } from "./workers/send-email.worker.js";
 import { startSendPushWorker } from "./workers/send-push.worker.js";
@@ -169,6 +172,12 @@ await scheduleCourseEndingRenewal(courseEndingRenewalQueue);
 const courseEndingRenewalWorker = startCourseEndingRenewalWorker(connection, logger, {
   send: container.useCases.enrollment.sendCourseEndingRenewal,
 });
+// The students' survey of their teacher (OOC-165): the invitation when a window opens.
+const studentSurveyQueue = createStudentSurveyQueue(connection);
+await scheduleStudentSurvey(studentSurveyQueue);
+const studentSurveyWorker = startStudentSurveyWorker(connection, logger, {
+  send: container.useCases.survey.sendInvitations,
+});
 // Reports (OOC-40): the aggregation the screen reads is rebuilt every night,
 // and right away when the last build is stale (a missed night, or the first
 // boot with the tables empty) — so a deploy never leaves the screen blank.
@@ -257,7 +266,7 @@ logger.info(
         }
       : "off",
   },
-  "Workers started: outbox-relay, send-email, send-push (with push on), seat-hold-sweep, attachment-sweep, constancia-issue, backup-restore (when configured), freeze-reengagement, course-ending-renewal, report-refresh, receipt-upload-relay, receipt-normalize, receipt-screen, receipt-validate, receipt-extract, receipt-reread",
+  "Workers started: outbox-relay, send-email, send-push (with push on), seat-hold-sweep, attachment-sweep, constancia-issue, backup-restore (when configured), freeze-reengagement, course-ending-renewal, student-survey, report-refresh, receipt-upload-relay, receipt-normalize, receipt-screen, receipt-validate, receipt-extract, receipt-reread",
 );
 if (NODE_ENV === "production" && !pushSender) {
   logger.warn("VAPID keys are not set: the portal does not offer push notifications");
@@ -296,6 +305,7 @@ async function shutdown() {
   await backupRestoreWorker?.close();
   await freezeReengagementWorker.close();
   await courseEndingRenewalWorker.close();
+  await studentSurveyWorker.close();
   await reportRefreshWorker.close();
   await receiptUploadRelayWorker.close();
   await receiptNormalizeWorker.close();
@@ -312,6 +322,7 @@ async function shutdown() {
   await backupRestoreQueue.close();
   await freezeReengagementQueue.close();
   await courseEndingRenewalQueue.close();
+  await studentSurveyQueue.close();
   await reportRefreshQueue.close();
   await receiptUploadRelayQueue.close();
   await receiptNormalizeQueue.close();

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
 import { canEditAllSupervisions, canRecordSupervision, canViewSupervisionMetrics } from '@/lib/backoffice/permissions'
-import { getMetricsMonth, getMonthAnalysis, getMyMetrics } from '@/lib/backoffice/supervision-metrics'
+import { getMetricsMonth, getMonthAnalysis, getMyMetrics, getSurveyMetrics } from '@/lib/backoffice/supervision-metrics'
 import { getRiskMonth, shiftRiskMonth } from '@/lib/backoffice/supervision-risk'
 import { limaDayOf } from '@/lib/backoffice/supervision-form'
 import { formatMonthLong, type Locale } from '@/lib/format'
@@ -13,6 +13,7 @@ import { HelpHint } from '@/components/backoffice/help-hint'
 import { SupervisionTabs } from '../supervision-tabs'
 import { MetricsPanel } from './metrics-panel'
 import { MyNumbers } from './my-numbers'
+import { SurveyBlock } from './survey-block'
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const BASE = '/backoffice/supervision/metrics'
@@ -51,9 +52,9 @@ export default async function SupervisionMetricsPage({
   const next = shiftRiskMonth(month, 1)
   const monthLabel = formatMonthLong(month, locale as Locale)
 
-  const [metrics, risk, analysis, mine] = full
-    ? await Promise.all([getMetricsMonth(month), getRiskMonth(month), getMonthAnalysis(month), Promise.resolve(null)])
-    : await Promise.all([Promise.resolve(null), Promise.resolve(null), Promise.resolve(null), getMyMetrics(month)])
+  const [metrics, risk, analysis, mine, survey] = full
+    ? await Promise.all([getMetricsMonth(month), getRiskMonth(month), getMonthAnalysis(month), Promise.resolve(null), getSurveyMetrics(month)])
+    : await Promise.all([Promise.resolve(null), Promise.resolve(null), Promise.resolve(null), getMyMetrics(month), Promise.resolve(null)])
   const loaded = full ? metrics !== null : mine !== null
 
   return (
@@ -91,13 +92,17 @@ export default async function SupervisionMetricsPage({
           <EmptyState icon="alert" title={t('supervision.metrics.load_error')} body={t('supervision.pyramid.load_error_body')} />
         </Card>
       ) : metrics ? (
-        <MetricsPanel
-          key={month}
-          metrics={metrics}
-          risk={risk}
-          analysis={analysis}
-          canEditAnalysis={canEditAllSupervisions(staff)}
-        />
+        <>
+          <MetricsPanel
+            key={month}
+            metrics={metrics}
+            risk={risk}
+            analysis={analysis}
+            canEditAnalysis={canEditAllSupervisions(staff)}
+          />
+          {/* The students' survey (OOC-165): its own section, never the pyramid's. */}
+          <SurveyBlock survey={survey} locale={locale as Locale} />
+        </>
       ) : mine ? (
         <MyNumbers key={month} mine={mine} />
       ) : null}

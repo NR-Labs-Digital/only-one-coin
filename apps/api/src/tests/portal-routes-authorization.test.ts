@@ -35,6 +35,10 @@ const CASES: [string, string, Role][] = [
   ["PUT", "/api/v1/portal/push/subscription", "guardian"],
   ["DELETE", "/api/v1/portal/push/subscription", "master"],
   ["DELETE", "/api/v1/portal/push/subscription", "teacher"],
+  ["GET", "/api/v1/portal/surveys", "admin"],
+  ["GET", "/api/v1/portal/surveys", "teacher"],
+  ["POST", "/api/v1/portal/surveys", "academic_supervisor"],
+  ["POST", "/api/v1/portal/surveys", "teacher"],
 ];
 
 let app: FastifyInstance;
@@ -162,5 +166,18 @@ describe("portal routes refuse undeclared roles", () => {
     });
     expect(response.statusCode).toBe(200);
     expect(mint).toHaveBeenCalledWith({ paymentId: PAYMENT_ID, actorId: "u1" });
+  });
+
+  it("answers a survey as the session's account, never an id from the client", async () => {
+    as("student");
+    const submit = vi.spyOn(container.useCases.survey.submit, "run").mockResolvedValue();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/v1/portal/surveys",
+      cookies: { [SESSION_COOKIE_NAME]: "token" },
+      payload: { enrollmentId: STUDENT_ID, formVersion: "2027", scores: { A1: 5 }, comment: null, userId: "someone-else" },
+    });
+    expect(response.statusCode).toBe(204);
+    expect(submit).toHaveBeenCalledWith({ userId: "u1", enrollmentId: STUDENT_ID, formVersion: "2027", scores: { A1: 5 }, comment: null });
   });
 });
