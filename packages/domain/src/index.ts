@@ -1492,6 +1492,21 @@ export {
   type RiskMonthView,
   type RiskRowView,
 } from "./supervision/SupervisionRiskUseCases.js";
+// Exporting the module as CSV (OOC-179)
+export {
+  ExportIncidentsUseCase,
+  ExportReportSendsUseCase,
+  ExportRiskMonthUseCase,
+  ExportSupervisionsUseCase,
+  SUPERVISION_EXPORT_PAGE_SIZE,
+  SUPERVISION_EXPORT_VIEWS,
+  type ISupervisionExportLog,
+  type IncidentExportFilters,
+  type ReportSendExportRow,
+  type SupervisionExport,
+  type SupervisionExportFilters,
+  type SupervisionExportView,
+} from "./supervision/SupervisionExportUseCases.js";
 export {
   DEFAULT_RISK_RULES,
   MAX_RISK_REASON_LENGTH,

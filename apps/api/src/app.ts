@@ -131,6 +131,12 @@ import {
   updateRiskRulesRoute,
 } from "@/http/supervision/SupervisionRiskRoutes.js";
 import {
+  exportIncidentsRoute,
+  exportReportSendsRoute,
+  exportRiskMonthRoute,
+  exportSupervisionsRoute,
+} from "@/http/supervision/SupervisionExportRoutes.js";
+import {
   getMetricsMonthRoute,
   getMetricsSettingsRoute,
   getMonthAnalysisRoute,
@@ -467,6 +473,11 @@ export async function buildApp(): Promise<FastifyInstance> {
         instance.withTypeProvider<ZodTypeProvider>().route(closeRiskMonthRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(getRiskRulesRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(updateRiskRulesRoute);
+        // Supervision exports as CSV (OOC-179).
+        instance.withTypeProvider<ZodTypeProvider>().route(exportSupervisionsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(exportIncidentsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(exportReportSendsRoute);
+        instance.withTypeProvider<ZodTypeProvider>().route(exportRiskMonthRoute);
         // Supervision metrics panel (OOC-175).
         instance.withTypeProvider<ZodTypeProvider>().route(getMetricsMonthRoute);
         instance.withTypeProvider<ZodTypeProvider>().route(listSupervisorSupervisionsRoute);

@@ -191,6 +191,9 @@ export const PERMISSION_CATALOG = [
   { key: "supervision.reports_send", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
   // Supervision settings: time blocks (OOC-172), incident types (OOC-173) the risk pyramid rules (OOC-214) and the report themes (OOC-174).
   { key: "supervision.configure", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
+  // Taking the module out as CSV (OOC-179): the history, the incidents, the report
+  // sends and the pyramid. Each export also needs the permission that reads its view.
+  { key: "supervision.export", area: "supervision", access: "edit", defaultRoles: ["master", "admin", "academic_supervisor"] },
 
   // Dashboard, reports and the audit log.
   { key: "reports.dashboard", area: "reports", access: "view", defaultRoles: ["master", "admin", "analyst", "enrollment_supervisor", "academic_supervisor", "academic_assistant", "sales", "support"] },

@@ -2,7 +2,12 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canEditAllSupervisions, canViewAllSupervisions, canViewSupervisionMetrics } from '@/lib/backoffice/permissions'
+import {
+  canEditAllSupervisions,
+  canExportSupervision,
+  canViewAllSupervisions,
+  canViewSupervisionMetrics,
+} from '@/lib/backoffice/permissions'
 import { getRiskMonth, RISK_LEVEL_TONE, RISK_LEVELS, shiftRiskMonth } from '@/lib/backoffice/supervision-risk'
 import { limaDayOf } from '@/lib/backoffice/supervision-form'
 import { formatDateTime, formatMonthLong, type Locale } from '@/lib/format'
@@ -10,6 +15,7 @@ import { Card, EmptyState, PageHeader, StatusBadge } from '@/components/backoffi
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { SupervisionTabs } from '../supervision-tabs'
+import { SupervisionExportButton } from '../export-button'
 import { RiskTable } from './risk-table'
 import { CloseMonthButton } from './close-month-button'
 
@@ -103,6 +109,10 @@ export default async function SupervisionPyramidPage({
         )}
         {view && canEdit && open && month < currentMonth && (
           <CloseMonthButton month={month} monthLabel={monthLabel} teachers={view.rows.length} />
+        )}
+        {/* The month as the table shows it, one row per teacher (OOC-179). */}
+        {view && view.rows.length > 0 && canExportSupervision(staff) && (
+          <SupervisionExportButton view="risk" query={{ month }} fileName={t('supervision.export.file_risk', { month })} />
         )}
       </Card>
 

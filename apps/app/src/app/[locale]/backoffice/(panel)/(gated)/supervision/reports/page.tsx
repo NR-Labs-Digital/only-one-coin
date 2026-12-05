@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Link } from '@/i18n/navigation'
 import { getStaffSession } from '@/lib/backoffice/session'
-import { canManageSupervisionReports, canManageTeachers } from '@/lib/backoffice/permissions'
+import { canExportSupervision, canManageSupervisionReports, canManageTeachers } from '@/lib/backoffice/permissions'
 import { getSupervisionReports } from '@/lib/backoffice/supervision-reports'
 import { shiftRiskMonth } from '@/lib/backoffice/supervision-risk-shared'
 import { limaDayOf } from '@/lib/backoffice/supervision-form'
@@ -11,6 +11,7 @@ import { Card, EmptyState, PageHeader } from '@/components/backoffice/ui'
 import { BoIcon } from '@/components/backoffice/icons'
 import { HelpHint } from '@/components/backoffice/help-hint'
 import { SupervisionTabs } from '../supervision-tabs'
+import { SupervisionExportButton } from '../export-button'
 import { GenerateReportsButton, ReportsTable, SendReportsControls } from './reports-table'
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -88,6 +89,14 @@ export default async function SupervisionReportsPage({
               <HelpHint what={t('help.supervision_reports_month_open_what')} />
             </span>
           ))}
+        {/* Every send attempt of the month, by teacher (OOC-179). */}
+        {view && view.rows.length > 0 && canExportSupervision(staff) && (
+          <SupervisionExportButton
+            view="report_sends"
+            query={{ month }}
+            fileName={t('supervision.export.file_report_sends', { month })}
+          />
+        )}
       </Card>
 
       {view === null ? (
