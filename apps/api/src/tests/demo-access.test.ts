@@ -26,6 +26,7 @@ function setup(overrides: Partial<IDemoAccessRepository> = {}) {
     revoke: vi.fn().mockResolvedValue({ kind: "student", classGroupId: "cg" }),
     list: vi.fn().mockResolvedValue([]),
     courseOptions: vi.fn().mockResolvedValue([]),
+    isDemoAccount: vi.fn().mockResolvedValue(false),
     ...overrides,
   };
   const issuePortalAccess = { run: vi.fn().mockResolvedValue({ outcome: "created", guardian: null }) };

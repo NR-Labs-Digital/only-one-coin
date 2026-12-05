@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   classGroupModules,
   classGroups,
+  classroomAccounts,
   demoAccesses,
   enrollments,
   students,
@@ -19,6 +20,7 @@ import {
   type DemoCourseOption,
   type DemoKit,
   type DemoKitInput,
+  type ICredentialCipher,
   type IDemoAccessRepository,
   type RevokedDemoAccess,
   type WeeklySlot,
@@ -58,7 +60,11 @@ interface DemoGround {
  * `is_demo` set from the first insert, so no list ever sees them half-made.
  */
 export class DrizzleDemoAccessRepository implements IDemoAccessRepository {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    /** Seals the demo teacher's fictional Classroom password, like any other (OOC-196). */
+    private readonly cipher: ICredentialCipher,
+  ) {}
 
   async emailInUse(email: string): Promise<boolean> {
     const result = await this.db.execute<{ taken: boolean }>(sql`
@@ -86,12 +92,32 @@ export class DrizzleDemoAccessRepository implements IDemoAccessRepository {
   async createTeacherKit(input: DemoKitInput): Promise<DemoKit> {
     return this.db.transaction(async (tx) => {
       const ground = await this.ground(tx, input.courseId, input.at);
+      // A fictional shared Classroom login (OOC-221), so "Ver mis accesos de
+      // Classroom" has something to show. Never a real account: its address
+      // does not exist and its password opens nothing.
+      const tag = randomBytes(4).toString("hex");
+      const [classroomAccount] = await tx
+        .insert(classroomAccounts)
+        .values({
+          email: `classroom.${tag}@${DEMO_UNDELIVERABLE_DOMAIN}`,
+          passwordCiphertext: this.cipher.seal(`Demo-${randomBytes(3).toString("hex")}`),
+          isDemo: true,
+        })
+        .returning({ id: classroomAccounts.id });
+      if (!classroomAccount) throw new Error("Insert into classroom_accounts returned no row");
       // The rest of the file stays for the teacher to fill in (OOC-103): the
       // portal opens on the onboarding, as for any teacher the coordination
       // registers that way.
       const [teacher] = await tx
         .insert(teachers)
-        .values({ firstName: input.firstName, lastName: input.lastName, email: input.email, status: "active", isDemo: true })
+        .values({
+          firstName: input.firstName,
+          lastName: input.lastName,
+          email: input.email,
+          status: "active",
+          isDemo: true,
+          classroomAccountId: classroomAccount.id,
+        })
         .returning({ id: teachers.id });
       if (!teacher) throw new Error("Insert into teachers returned no row");
       await tx.insert(teacherLanguages).values({ teacherId: teacher.id, language: ground.language, languageId: ground.languageId });
@@ -146,6 +172,12 @@ export class DrizzleDemoAccessRepository implements IDemoAccessRepository {
            where "teacher_id" = ${row.teacher_id} and "status" = 'pending'
         `);
         await tx.execute(sql`update "teachers" set "status" = 'inactive', "updated_at" = now() where "id" = ${row.teacher_id}`);
+        // The kit's fictional Classroom login goes with it.
+        await tx.execute(sql`
+          update "classroom_accounts" set "deleted_at" = ${at.toISOString()}::timestamptz, "updated_at" = now()
+           where "is_demo" and "deleted_at" is null
+             and "id" = (select "classroom_account_id" from "teachers" where "id" = ${row.teacher_id})
+        `);
       }
       // The demo file lets go of the address too, so the same person can get a
       // new demo — or a real account — later. The access row keeps it.
@@ -166,6 +198,19 @@ export class DrizzleDemoAccessRepository implements IDemoAccessRepository {
       `);
       return { kind: row.kind, classGroupId: row.class_group_id };
     });
+  }
+
+  async isDemoAccount(userId: string): Promise<boolean> {
+    const result = await this.db.execute<{ demo: boolean }>(sql`
+      select exists (
+        select 1
+          from "demo_accesses" a
+          left join "students" s on s."id" = a."student_id"
+          left join "teachers" t on t."id" = a."teacher_id"
+         where a."revoked_at" is null and coalesce(s."user_id", t."user_id") = ${userId}
+      ) as "demo"
+    `);
+    return result.rows[0]?.demo === true;
   }
 
   async list(): Promise<DemoAccessView[]> {
