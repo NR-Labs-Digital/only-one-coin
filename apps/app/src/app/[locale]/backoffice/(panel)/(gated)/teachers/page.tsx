@@ -10,8 +10,7 @@ import {
   canViewClassroomAccounts,
 } from '@/lib/backoffice/permissions'
 import { EmptyState, PageHeader } from '@/components/backoffice/ui'
-import { BoIcon } from '@/components/backoffice/icons'
-import { Link } from '@/i18n/navigation'
+import { TeachersTabs } from '@/components/backoffice/teachers/teachers-tabs'
 import { TeachersView } from './teachers-view'
 
 /**
@@ -83,20 +82,8 @@ export default async function TeachersPage({
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title={t('teachers.title')}
-        actions={
-          classroomAccountsOn ? (
-            <Link
-              href="/backoffice/teachers/classroom-accounts"
-              className="inline-flex min-h-tap items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-cream"
-            >
-              <BoIcon name="key" size={16} />
-              {t('classroom_accounts.title')}
-            </Link>
-          ) : undefined
-        }
-      />
+      <PageHeader title={t('teachers.title')} />
+      {classroomAccountsOn && <TeachersTabs />}
       <TeachersView
         directory={directory}
         query={query}

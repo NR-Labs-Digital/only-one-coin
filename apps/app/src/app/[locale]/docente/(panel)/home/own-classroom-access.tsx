@@ -55,9 +55,9 @@ export function OwnClassroomAccess() {
         open={state.kind === 'shown' || state.kind === 'none' || state.kind === 'error'}
         onOpenChange={(next) => !next && setState({ kind: 'closed' })}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('classroom_access.title')}</DialogTitle>
+        <DialogContent closeLabel={t('classroom_accounts.close')} className="bg-white">
+          <DialogHeader className="gap-1 border-b border-line p-5 pr-14">
+            <DialogTitle className="text-base font-semibold text-ink">{t('classroom_access.title')}</DialogTitle>
             <DialogDescription>
               {state.kind === 'shown'
                 ? t('classroom_access.shared_note')
@@ -66,7 +66,11 @@ export function OwnClassroomAccess() {
                   : t('classroom_access.error')}
             </DialogDescription>
           </DialogHeader>
-          {state.kind === 'shown' && <ClassroomCredentialsCard credentials={state.credentials} audience="teacher" />}
+          {state.kind === 'shown' && (
+            <div className="p-5">
+              <ClassroomCredentialsCard credentials={state.credentials} audience="teacher" />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>
