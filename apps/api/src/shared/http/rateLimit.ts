@@ -48,6 +48,9 @@ export const RATE_LIMITS = {
   studentExport: { name: "student-export", by: "user", limit: 10, windowSeconds: 60 * MINUTE },
   /** The audit log as a file (OOC-122), per account — same reasoning as the student export. */
   auditExport: { name: "audit-export", by: "user", limit: 10, windowSeconds: 60 * MINUTE },
+  /** The supervision module as files (OOC-179), per account — the four views
+   * share it, so a month's set of downloads fits twice over. Provisional. */
+  supervisionExport: { name: "supervision-export", by: "user", limit: 20, windowSeconds: 60 * MINUTE },
 
   /** A proof of an automatic e-mail (OOC-89), per account — up to five
    * addresses each, so this is a reviewer's afternoon, not a mailing list. */

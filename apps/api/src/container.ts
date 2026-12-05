@@ -13,6 +13,10 @@ import {
   CreateIncidentTypeUseCase,
   GetIncidentUseCase,
   GetRiskMonthUseCase,
+  ExportIncidentsUseCase,
+  ExportReportSendsUseCase,
+  ExportRiskMonthUseCase,
+  ExportSupervisionsUseCase,
   GetMetricsMonthUseCase,
   GetMetricsSettingsUseCase,
   GetMonthAnalysisUseCase,
@@ -388,6 +392,7 @@ import { DrizzleSupervisionRiskRepository } from "./infra/persistence/supervisio
 import { DrizzleSupervisionMetricsRepository } from "./infra/persistence/supervision/DrizzleSupervisionMetricsRepository.js";
 import { DrizzleSupervisionAssignmentRepository } from "./infra/persistence/supervision/DrizzleSupervisionAssignmentRepository.js";
 import { DrizzleSupervisionReportRepository } from "./infra/persistence/supervision/DrizzleSupervisionReportRepository.js";
+import { DrizzleSupervisionExportLog } from "./infra/persistence/supervision/DrizzleSupervisionExportLog.js";
 import { IssuedDocumentService } from "./documents/IssuedDocumentService.js";
 import { GradeRegisterRecordService } from "./documents/GradeRegisterRecordService.js";
 import { DrizzleGradeRegisterRecordRepository } from "./infra/persistence/teaching/DrizzleGradeRegisterRecordRepository.js";
@@ -492,6 +497,13 @@ export interface AppUseCases {
       close: CloseRiskMonthUseCase;
       rules: GetRiskRulesUseCase;
       updateRules: UpdateRiskRulesUseCase;
+    };
+    /** The module as CSV files (OOC-179). */
+    exports: {
+      supervisions: ExportSupervisionsUseCase;
+      incidents: ExportIncidentsUseCase;
+      reportSends: ExportReportSendsUseCase;
+      risk: ExportRiskMonthUseCase;
     };
     /** The monthly metrics panel (OOC-175). */
     metrics: {
@@ -1395,6 +1407,15 @@ function buildContainer(): AppContainer {
           updateBlocks: new UpdateSupervisionBlocksUseCase(supervisions),
           retire: new RetireSupervisionUseCase(supervisions),
           teachers: new ListSupervisionTeachersUseCase(supervisions),
+          exports: (() => {
+            const log = new DrizzleSupervisionExportLog(db);
+            return {
+              supervisions: new ExportSupervisionsUseCase(supervisions, log),
+              incidents: new ExportIncidentsUseCase(new DrizzleSupervisionIncidentRepository(db), log),
+              reportSends: new ExportReportSendsUseCase(new DrizzleSupervisionReportRepository(db), log),
+              risk: new ExportRiskMonthUseCase(new GetRiskMonthUseCase(new DrizzleSupervisionRiskRepository(db)), log),
+            };
+          })(),
           incidents: (() => {
             const incidents = new DrizzleSupervisionIncidentRepository(db);
             return {
