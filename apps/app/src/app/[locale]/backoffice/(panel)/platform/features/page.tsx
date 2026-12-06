@@ -9,6 +9,7 @@ import {
   flagEnvVar,
   type FeatureFlagKey,
 } from '@/lib/feature-flags/registry'
+import { resolveFlags } from '@/lib/feature-flags/resolve'
 import { getFeatureView } from '@/lib/feature-flags/server'
 import { FeaturesView, type FlagRow } from './features-view'
 
@@ -49,8 +50,17 @@ export default async function FeatureFlagsPage({
   ])
   /* What everybody else gets, never what this reader does: whoever is on this
      screen is an owner, and an owner sees every staff flag on — reported as
-     what is on the air, every switch here would read "live". */
-  const effective = view.everybody
+     what is on the air, every switch here would read "live". Resolved from the
+     rows just read, not from the few-seconds shared copy the other screens use
+     (OOC-223): a switch flipped here shows its new state on the refresh. */
+  const effective = resolveFlags(
+    {
+      overrides: Object.fromEntries(overrides.map((row) => [row.key, row.enabled])),
+      envOverride: readFlagOverride,
+      appEnv: featureEnv.APP_ENV,
+    },
+    null,
+  ).everybody
 
   const byKey = new Map(overrides.map((row) => [row.key, row]))
 
