@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
@@ -68,6 +69,7 @@ function formatDateTime(iso: string, locale: string): string {
  */
 export function DocumentEditor({ kind, view }: { kind: DocumentKind; view: DocumentTemplateView }) {
   const t = useTranslations('bo')
+  const router = useRouter()
   const locale = useLocale()
 
   const initialBody = view.draft?.body ?? view.published?.body ?? view.starterBody
@@ -206,6 +208,7 @@ export function DocumentEditor({ kind, view }: { kind: DocumentKind; view: Docum
       // What was sent is what the screen shows; the API's copy differs only in
       // how it writes the markup, so comparing against it would never settle.
       setSavedBody(body)
+      router.refresh()
       setSavedAt(draft.updatedAt)
       setIssues(draft.issues)
       setNotice('saved')

@@ -10,6 +10,15 @@ const nextConfig: NextConfig = {
   // domain package's dist/. Only that subpath: the rest of the domain package
   // stays out of the browser.
   transpilePackages: ['@ooc/domain'],
+  // Back to a screen seen in the last 30 s comes from the browser's router
+  // cache, with no trip to the server (OOC-223): every API call still pays
+  // ~150 ms of rate limit (OOC-119), and a page makes 4 to 6. A write that
+  // calls `router.refresh()` or `revalidatePath` drops the cache, so the
+  // screen that changed is read again; a change made by someone else shows
+  // up to 30 s late, or at once on a reload.
+  experimental: {
+    staleTimes: { dynamic: 30 },
+  },
   // The domain package is NodeNext ESM: its relative imports say `./x.js` for
   // a `./x.ts` file. tsc resolves that; webpack does not without this alias
   // (`@ooc/domain/assessment` imports its error class that way, OOC-181).

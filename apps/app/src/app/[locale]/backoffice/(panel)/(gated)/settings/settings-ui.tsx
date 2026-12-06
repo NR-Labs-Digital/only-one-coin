@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import type { PlatformSettings } from '@/lib/backoffice/platform-settings'
@@ -112,6 +113,7 @@ export function SettingsActions({
  */
 export function useSettingsForm<T extends Partial<PlatformSettings>>(initial: T) {
   const t = useTranslations('bo')
+  const router = useRouter()
   const [saved, setSaved] = useState<T>(initial)
   const [draft, setDraft] = useState<T>(initial)
   const [saving, setSaving] = useState(false)
@@ -133,6 +135,7 @@ export function useSettingsForm<T extends Partial<PlatformSettings>>(initial: T)
     }
     setSaved(draft)
     setToast(t('settings.saved_toast'))
+    router.refresh()
   }
 
   return {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Editor } from '@tiptap/react'
@@ -73,6 +74,7 @@ export function EmailTemplateEditor({
   canSendProof: boolean
 }) {
   const t = useTranslations('bo')
+  const router = useRouter()
   const tRoot = useTranslations()
   const locale = useLocale() as Locale
   const template = view.key
@@ -210,6 +212,7 @@ export function EmailTemplateEditor({
         warnings: EmailTemplateIssue[]
       }
       setSaved(cloneContent(content))
+      router.refresh()
       setSavedAt(draft.updatedAt)
       setIssues(draft.issues)
       setWarnings(draft.warnings)

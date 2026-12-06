@@ -44,6 +44,12 @@ monitor do lado.
   (`components/page-skeleton.tsx`) — em `backoffice/(panel)/(gated)`,
   `docente/(panel)` e `portal`: o menu fica, e só a área do conteúdo espera.
   Seção nova dentro dessas três herda; shell novo ganha o seu `loading.tsx`.
+  **Voltar a uma tela vista há menos de 30 s vem do navegador** (cache do
+  router, `experimental.staleTimes.dynamic` em `next.config.ts`), sem ida ao
+  servidor. Toda escrita termina em `router.refresh()` (ou `revalidatePath`),
+  que derruba esse cache — tela nova que grava algo e não faz isso mostra o
+  dado velho por até 30 s. O que outra pessoa mudou aparece em até 30 s, ou no
+  recarregar.
 - Scroll horizontal mora no wrapper da tabela, nunca na página. O `<main>` do
   shell leva `min-w-0`: sem isso uma célula que não encolhe empurra o documento
   inteiro e arrasta o header sticky junto.
