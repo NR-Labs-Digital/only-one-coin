@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatMoney, type Locale } from '@/lib/format'
@@ -16,6 +17,7 @@ import { Row, SettingsActions, numberClass } from './settings-ui'
  */
 export function ConstanciaPriceForm({ amountCents }: { amountCents: number }) {
   const t = useTranslations('bo')
+  const router = useRouter()
   const locale = useLocale() as Locale
   const [saved, setSaved] = useState(amountCents)
   const [draft, setDraft] = useState(amountCents)
@@ -32,6 +34,7 @@ export function ConstanciaPriceForm({ amountCents }: { amountCents: number }) {
     }
     setSaved(draft)
     setToast(t('settings.constancia_fee_saved_toast'))
+    router.refresh()
   }
 
   return (

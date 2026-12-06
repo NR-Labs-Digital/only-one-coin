@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useCallback, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { saveMonthAnalysis } from '@/lib/backoffice/supervision-metrics-client'
@@ -43,6 +44,7 @@ export function AnalysisBlock({
   canEdit: boolean
 }) {
   const t = useTranslations('bo')
+  const router = useRouter()
   const locale = useLocale() as Locale
   const [analysis, setAnalysis] = useState<MonthAnalysis | null>(initial)
   const [editing, setEditing] = useState(false)
@@ -67,6 +69,7 @@ export function AnalysisBlock({
     setForm(formOf(result.value))
     setEditing(false)
     setToast(t('supervision.metrics.analysis_saved'))
+    router.refresh()
   }
 
   const written = analysis !== null && ANALYSIS_FIELDS.some((field) => analysis[field] !== null)
