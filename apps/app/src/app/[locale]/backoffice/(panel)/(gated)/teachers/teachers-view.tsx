@@ -135,8 +135,10 @@ export function TeachersView({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Not `SectionTabs`: those are real routes, and these two are one list
-          cut two ways — the same page, the same filters, no URL to bookmark. */}
+      {/* Not `SectionTabs`: the first two are one list cut two ways — the same
+          page, the same filters. The shared Classroom accounts (OOC-196) sit in
+          the same row as a third tab, a link to their own page, so Docentes
+          has one row of tabs, never two stacked (OOC-222). */}
       <nav className={tabStripClass}>
         {TABS.map((value) => {
           const active = query.status === value
@@ -152,6 +154,11 @@ export function TeachersView({
             </button>
           )
         })}
+        {classroomAccounts && (
+          <Link href="/backoffice/teachers/classroom-accounts" className={tabClass(false)}>
+            {t('classroom_accounts.tab')}
+          </Link>
+        )}
         {/* What the two tabs split: on the roster or off it. */}
         <span className="flex items-center px-2">
           <HelpHint what={t('help.teacher_status_what')} how={t('help.teacher_status_how')} />

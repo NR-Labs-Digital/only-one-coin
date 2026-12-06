@@ -1890,7 +1890,6 @@
       "exam_required": "Além da nota, o aluno precisa prestar o exame de certificação."
     },
     "teachers": {
-      "tab_roster": "Quadro",
       "title": "Docentes",
       "locked_title": "Sem acesso ao quadro de docentes",
       "locked_body": "O quadro é administrado pela administração e pela coordenação.",
@@ -2537,17 +2536,6 @@
       "other_modules_title": "Material dos outros módulos",
       "all_modules_title": "Material dos módulos",
       "title": "Acessos da aula"
-    },
-    "class_notices": {
-      "title": "Avisos para a turma",
-      "subtitle": "Chega como notificação para todos os alunos da turma, no portal do aluno.",
-      "placeholder": "Escreva um aviso para a turma…",
-      "count": "{count}/{max}",
-      "send": "Enviar aviso",
-      "empty": "Você ainda não enviou avisos para esta turma.",
-      "sent_local_only": "Aviso registrado só nesta tela: o envio ao portal do aluno ainda não está conectado.",
-      "history": "Histórico ({count})",
-      "closed": "Turma encerrada: não se enviam mais avisos."
     },
     "class_list": {
       "back": "Minhas turmas",
@@ -4466,8 +4454,7 @@
     "class_tabs": {
       "grades": "Notas",
       "grades_count": "Notas ({graded}/{total})",
-      "material": "Material do curso",
-      "notices": "Avisos"
+      "material": "Material do curso"
     },
     "supervision": {
       "title": "Supervisão de aulas",

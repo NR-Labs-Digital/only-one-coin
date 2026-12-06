@@ -1890,7 +1890,6 @@
       "exam_required": "On top of the grade, the student must sit the certification exam."
     },
     "teachers": {
-      "tab_roster": "Roster",
       "title": "Teachers",
       "locked_title": "No access to the teaching staff",
       "locked_body": "The roster is run by administration and coordination.",
@@ -2537,17 +2536,6 @@
       "other_modules_title": "Other modules' material",
       "all_modules_title": "Modules' material",
       "title": "Class access"
-    },
-    "class_notices": {
-      "title": "Notices to the class",
-      "subtitle": "Reaches every student in the class as a notification in the student portal.",
-      "placeholder": "Write a notice to the class…",
-      "count": "{count}/{max}",
-      "send": "Send notice",
-      "empty": "You have not sent this class any notice yet.",
-      "sent_local_only": "Notice recorded on this screen only: sending it to the student portal is not connected yet.",
-      "history": "History ({count})",
-      "closed": "Class closed: no more notices are sent."
     },
     "class_list": {
       "back": "My classes",
@@ -4466,8 +4454,7 @@
     "class_tabs": {
       "grades": "Grades",
       "grades_count": "Grades ({graded}/{total})",
-      "material": "Course material",
-      "notices": "Notices"
+      "material": "Course material"
     },
     "supervision": {
       "title": "Class supervision",

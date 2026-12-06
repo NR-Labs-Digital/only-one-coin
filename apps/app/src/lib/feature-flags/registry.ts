@@ -205,12 +205,6 @@ export const FEATURE_FLAGS = {
     parent: 'teacher',
     production: true,
   },
-  /** Notices to the class group. No ticket yet. */
-  'teacher.notices': {
-    surface: 'teacher',
-    parent: 'teacher',
-    production: false,
-  },
   /** The class group's Classroom (real since OOC-98); the module's material joins with OOC-100. */
   'teacher.class_links': {
     surface: 'teacher',

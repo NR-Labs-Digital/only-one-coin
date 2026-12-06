@@ -666,7 +666,6 @@ sessão nenhuma.
 | `teacher.agenda` | docente | Calendário do docente (`/docente/calendar`; a "Agenda" até 30/11/2026, `/docente/agenda` redireciona) — semana e mês, derivado das turmas dele (dado real desde a OOC-82); clicar numa aula abre um modal. **`production: false`**: ligar é decisão do dono |
 | `teacher.class_tools` | docente | Ferramentas de aula (`/docente/tools`), **protótipo** (30/11/2026): sortear aluno, formar grupos, cronômetro e ordem de participação sobre os nomes da própria turma; nada é gravado nem enviado. **`production: false`** |
 | `teacher.grades` | docente | Ficha de notas (nota do exame final, DA, lote, observações, relatório CSV). **`production: false`** até OOC-38/OOC-102 — grava só na tela |
-| `teacher.notices` | docente | Avisos à turma. **`production: false`**, sem ticket — grava só na tela |
 | `teacher.class_links` | docente | Classroom da turma (real, OOC-98) e material do módulo (aparece quando a OOC-100 trouxer o dado). **`production: true`** desde a OOC-98 |
 
 Todas as de cima, menos as `teacher.*` filhas, nasceram com `production: true` porque **já estavam no ar**: o

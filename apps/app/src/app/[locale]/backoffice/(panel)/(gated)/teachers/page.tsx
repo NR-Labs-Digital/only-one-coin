@@ -10,7 +10,6 @@ import {
   canViewClassroomAccounts,
 } from '@/lib/backoffice/permissions'
 import { EmptyState, PageHeader } from '@/components/backoffice/ui'
-import { TeachersTabs } from '@/components/backoffice/teachers/teachers-tabs'
 import { TeachersView } from './teachers-view'
 
 /**
@@ -83,7 +82,6 @@ export default async function TeachersPage({
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={t('teachers.title')} />
-      {classroomAccountsOn && <TeachersTabs />}
       <TeachersView
         directory={directory}
         query={query}
