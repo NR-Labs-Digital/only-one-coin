@@ -38,6 +38,12 @@ monitor do lado.
   **todo tamanho do checkout é rem**: nada de `text-[15px]` nem ícone em px
   (`CheckoutIcon`/`WhatsAppMark` recebem `size` em px de 16 e desenham em rem).
   O que ficar em px não cresce e encolhe ao lado do texto.
+- **Clique tem resposta na hora (OOC-223, 05/12/2026).** Toda tela é montada no
+  servidor a cada visita, e cada chamada à API ainda custa ~150 ms (OOC-119).
+  Por isso o conteúdo do shell tem `loading.tsx` com o `PageSkeleton`
+  (`components/page-skeleton.tsx`) — em `backoffice/(panel)/(gated)`,
+  `docente/(panel)` e `portal`: o menu fica, e só a área do conteúdo espera.
+  Seção nova dentro dessas três herda; shell novo ganha o seu `loading.tsx`.
 - Scroll horizontal mora no wrapper da tabela, nunca na página. O `<main>` do
   shell leva `min-w-0`: sem isso uma célula que não encolhe empurra o documento
   inteiro e arrasta o header sticky junto.
@@ -166,6 +172,11 @@ aquilo não está ativo para mais ninguém.
   administra a escola. Na API é uma declaração de rota própria, `.owners()`, ao
   lado de `.roles(...)` e `.public()` — deny-by-default continua valendo — e o
   usecase repete a checagem antes de escrever.
+- **O estado do painel é lido uma vez a cada 10 s por instância (OOC-223).**
+  `getFlagOverrides` guarda a leitura de `GET /feature-flags/state` em memória
+  (é igual para todo mundo, nada pessoal) e uma leitura que falha não fica
+  guardada. Um interruptor mudado em Funcionalidades chega às outras telas em
+  até 10 s; a própria Funcionalidades resolve com as linhas que acabou de ler.
 - **Ordem de resolução:** `OOC_FLAG_<CHAVE>` (env, *scoped* por ambiente na
   Vercel) → interruptor do painel → fora de produção tudo ligado → padrão do
   registro → pai. A env **ganha do painel** de propósito: é o caminho de volta
